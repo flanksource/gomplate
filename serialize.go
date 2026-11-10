@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	"cel.dev/cel-go/common/types/ref"
 	"github.com/google/uuid"
 	"github.com/ohler55/ojg"
 	"github.com/ohler55/ojg/alt"
@@ -59,6 +60,8 @@ func Serialize(in map[string]any) (out map[string]any, err error) {
 		}
 
 		switch v := value.(type) {
+		case ref.Val:
+			add(v)
 		case AsMapper:
 			add(v.AsMap())
 		case uuid.UUID:
