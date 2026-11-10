@@ -14,6 +14,7 @@ import (
 	"github.com/flanksource/commons/context"
 	"github.com/flanksource/commons/logger"
 
+	"github.com/flanksource/gomplate/v4/celvalues"
 	"github.com/flanksource/gomplate/v4/conv"
 	"github.com/flanksource/gomplate/v4/funcs"
 	"github.com/flanksource/gomplate/v4/kubernetes"

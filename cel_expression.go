@@ -11,6 +11,7 @@ import (
 	"cel.dev/cel-go/common/types/ref"
 	commonsContext "github.com/flanksource/commons/context"
 	"github.com/flanksource/commons/properties"
+	"github.com/flanksource/gomplate/v4/celvalues"
 	"github.com/patrickmn/go-cache"
 	"github.com/samber/oops"
 )
@@ -135,7 +136,7 @@ func celEnvOptions(data map[string]any, template Template, nativeTypes *nativeTy
 				if !ok {
 					return types.WrapErr(fmt.Errorf("%s is expected to be of type func() any", functionName))
 				}
-				return types.DefaultTypeAdapter.NativeToValue(function())
+				return celvalues.NewAdapter(types.DefaultTypeAdapter).NativeToValue(function())
 			}),
 		)))
 	}
