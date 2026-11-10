@@ -223,19 +223,14 @@ func dynVariables(names []string) []cel.EnvOption {
 	return options
 }
 
-// celCacheKey keys the program cache. The auto-derived key includes the function declarations,
+// celCacheKey keys the program cache, length-prefixing the caller's key so it cannot collide
+// with the strict and native-type fields. The auto-derived key includes the function declarations,
 // so two templates that differ only in them never share a program; an explicit CacheKey is the
 // caller's assertion and is used as given.
 func (t Template) celCacheKey(environment map[string]any, nativeTypeGeneration uint64, functions []CelFunction) string {
-	profile := ""
-	if t.Strict {
-		profile = "strict:"
+	key := t.cacheKey(environment)
+	if t.CacheKey == "" && len(functions) > 0 {
+		key += "\x00" + celFunctionSignature(functions)
 	}
-	if nativeTypeGeneration != 0 {
-		profile += strconv.FormatUint(nativeTypeGeneration, 10) + ":"
-	}
-	if t.CacheKey != "" || len(functions) == 0 {
-		return profile + t.cacheKey(environment)
-	}
-	return profile + t.cacheKey(environment) + "\x00" + celFunctionSignature(functions)
+	return strconv.FormatBool(t.Strict) + ":" + strconv.FormatUint(nativeTypeGeneration, 10) + ":" + strconv.Itoa(len(key)) + ":" + key
 }
