@@ -2,6 +2,7 @@ package gomplate
 
 import (
 	"fmt"
+	"maps"
 	"strconv"
 	"strings"
 	"time"
@@ -34,14 +35,12 @@ func RunExpressionContext(ctx commonsContext.Context, environment map[string]any
 	}
 
 	nativeTypes := currentNativeTypes()
-	data, err := serializeForCEL(environment, nativeTypes)
-	if err != nil {
-		return "", err
-	}
+	data := celInput(environment, nativeTypes)
 	cacheKey := template.celCacheKey(environment, nativeTypes.generation)
 
 	var program cel.Program
 	var ast *cel.Ast
+	var err error
 	if tracker == nil && template.IsCacheable() {
 		cached, found := celExpressionCache.Get(cacheKey)
 		if found {
