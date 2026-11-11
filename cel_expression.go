@@ -3,13 +3,14 @@ package gomplate
 import (
 	"fmt"
 	"maps"
+	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"cel.dev/cel-go/cel"
 	"cel.dev/cel-go/common/types"
-	"cel.dev/cel-go/common/types/ref"
 	commonsContext "github.com/flanksource/commons/context"
 	"github.com/flanksource/commons/properties"
 	"github.com/flanksource/gomplate/v4/celvalues"
@@ -34,13 +35,17 @@ func RunExpressionContext(ctx commonsContext.Context, environment map[string]any
 		defer tracker.abort()
 	}
 
+	functions := template.celFunctions()
+	impls, err := celFunctionImpls(functions)
+	if err != nil {
+		return nil, oops.With("template", template.Expression).Wrap(err)
+	}
 	nativeTypes := currentNativeTypes()
 	data := celInput(environment, nativeTypes)
-	cacheKey := template.celCacheKey(environment, nativeTypes.generation)
+	cacheKey := template.celCacheKey(environment, nativeTypes.generation, functions)
 
 	var program cel.Program
 	var ast *cel.Ast
-	var err error
 	if tracker == nil && template.IsCacheable() {
 		cached, found := celExpressionCache.Get(cacheKey)
 		if found {
@@ -60,7 +65,13 @@ func RunExpressionContext(ctx commonsContext.Context, environment map[string]any
 		}
 	}
 
-	out, details, err := program.Eval(data)
+	var activation any = data
+	if impls != nil {
+		if activation, err = cel.FunctionVars(data, impls); err != nil {
+			return nil, oops.With("template", template.Expression).Wrap(err)
+		}
+	}
+	out, details, err := program.Eval(activation)
 	if tracker != nil {
 		tracker.complete(ast, details, out)
 	}
@@ -75,16 +86,7 @@ func RunExpressionContext(ctx commonsContext.Context, environment map[string]any
 
 // compileCELProgram applies strictness, native types and optional state tracking to compilation.
 func compileCELProgram(data map[string]any, template Template, nativeTypes *nativeTypeSnapshot, trackState bool) (cel.Program, *cel.Ast, error) {
-	base, err := baseCelEnv()
-	if template.Strict {
-		base, err = strictBaseCelEnv()
-	}
-	if err != nil {
-		return nil, nil, err
-	}
-
-	envOptions := celEnvOptions(data, template, nativeTypes)
-	env, err := base.Extend(envOptions...)
+	env, err := extendedCelEnv(data, template, nativeTypes)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -123,22 +125,7 @@ func celEnvOptions(data map[string]any, template Template, nativeTypes *nativeTy
 	for key := range data {
 		envOptions = append(envOptions, cel.Variable(key, cel.DynType))
 	}
-	for name, function := range template.Functions {
-		functionName := name
-		registeredFunction := function
-		envOptions = append(envOptions, cel.Function(functionName, cel.Overload(
-			functionName,
-			nil,
-			cel.AnyType,
-			cel.FunctionBinding(func(_ ...ref.Val) ref.Val {
-				function, ok := registeredFunction.(func() any)
-				if !ok {
-					return types.WrapErr(fmt.Errorf("%s is expected to be of type func() any", functionName))
-				}
-				return celvalues.NewAdapter(types.DefaultTypeAdapter).NativeToValue(function())
-			}),
-		)))
-	}
+	envOptions = append(envOptions, celFunctionDeclarations(functions)...)
 	envOptions = append(envOptions, template.CelEnvs...)
 	return envOptions
 }
