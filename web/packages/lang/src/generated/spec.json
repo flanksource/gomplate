@@ -18,7 +18,8 @@
       "strings",
       "test",
       "time",
-      "uuid"
+      "uuid",
+      "yaml"
     ],
     "keywords": [
       "as",
@@ -595,11 +596,37 @@
         ]
       },
       {
+        "name": "base64.decodeUrl",
+        "namespace": "base64",
+        "overloads": [
+          {
+            "id": "base64_decode_url_string",
+            "args": [
+              "string"
+            ],
+            "result": "bytes"
+          }
+        ]
+      },
+      {
         "name": "base64.encode",
         "namespace": "base64",
         "overloads": [
           {
             "id": "base64_encode_bytes",
+            "args": [
+              "bytes"
+            ],
+            "result": "string"
+          }
+        ]
+      },
+      {
+        "name": "base64.encodeUrl",
+        "namespace": "base64",
+        "overloads": [
+          {
+            "id": "base64_encode_url_bytes",
             "args": [
               "bytes"
             ],
@@ -1831,6 +1858,66 @@
         ]
       },
       {
+        "name": "hasAll",
+        "memberOnly": true,
+        "overloads": [
+          {
+            "id": "list_hasAll_list",
+            "args": [
+              "list(\u003cT\u003e)",
+              "list(\u003cT\u003e)"
+            ],
+            "result": "bool",
+            "member": true
+          }
+        ]
+      },
+      {
+        "name": "hasAny",
+        "memberOnly": true,
+        "overloads": [
+          {
+            "id": "list_hasAny_list",
+            "args": [
+              "list(\u003cT\u003e)",
+              "list(\u003cT\u003e)"
+            ],
+            "result": "bool",
+            "member": true
+          }
+        ]
+      },
+      {
+        "name": "hasExactly",
+        "memberOnly": true,
+        "overloads": [
+          {
+            "id": "list_hasExactly_list",
+            "args": [
+              "list(\u003cT\u003e)",
+              "list(\u003cT\u003e)"
+            ],
+            "result": "bool",
+            "member": true
+          }
+        ]
+      },
+      {
+        "name": "hasOnly",
+        "memberOnly": true,
+        "overloads": [
+          {
+            "id": "list_hasOnly_list",
+            "args": [
+              "list(\u003cT\u003e)",
+              "list(\u003cT\u003e)"
+            ],
+            "result": "bool",
+            "member": true
+          }
+        ]
+      },
+      {
         "name": "hasValue",
         "memberOnly": true,
         "doc": "determine whether the optional contains a value",
@@ -2145,6 +2232,27 @@
               "dyn"
             ],
             "result": "string"
+          }
+        ]
+      },
+      {
+        "name": "json.parse",
+        "namespace": "json",
+        "overloads": [
+          {
+            "id": "json_parse_string",
+            "args": [
+              "string"
+            ],
+            "result": "optional_type(dyn)"
+          },
+          {
+            "id": "json_parse_string_type",
+            "args": [
+              "string",
+              "type(\u003cT\u003e)"
+            ],
+            "result": "optional_type(\u003cT\u003e)"
           }
         ]
       },
@@ -4037,6 +4145,27 @@
             "result": "string"
           },
           {
+            "id": "string_bigdecimal.Money",
+            "args": [
+              "bigdecimal.Money"
+            ],
+            "result": "string"
+          },
+          {
+            "id": "string_decimal.Money",
+            "args": [
+              "decimal.Money"
+            ],
+            "result": "string"
+          },
+          {
+            "id": "string_gomplate.Date",
+            "args": [
+              "gomplate.Date"
+            ],
+            "result": "string"
+          },
+          {
             "id": "string_to_string",
             "args": [
               "string"
@@ -4959,6 +5088,40 @@
               "string"
             ],
             "result": "dyn"
+          }
+        ]
+      },
+      {
+        "name": "yaml.encode",
+        "namespace": "yaml",
+        "overloads": [
+          {
+            "id": "yaml_encode_dyn",
+            "args": [
+              "dyn"
+            ],
+            "result": "string"
+          }
+        ]
+      },
+      {
+        "name": "yaml.parse",
+        "namespace": "yaml",
+        "overloads": [
+          {
+            "id": "yaml_parse_string",
+            "args": [
+              "string"
+            ],
+            "result": "optional_type(dyn)"
+          },
+          {
+            "id": "yaml_parse_string_type",
+            "args": [
+              "string",
+              "type(\u003cT\u003e)"
+            ],
+            "result": "optional_type(\u003cT\u003e)"
           }
         ]
       }
