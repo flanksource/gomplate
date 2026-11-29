@@ -9,12 +9,25 @@ Flanksource Gomplate is a fork of [hairyhenderson/gomplate](https://github.com/h
 - **CEL (Common Expression Language)** – [CEL](https://cel.dev/) support with:
   - Standard CEL operators and built-ins
   - [cel-go extensions](https://github.com/cel-expr/cel-go/tree/v0.31.0/ext) (strings, encoders, lists, math, sets)
-  - Kubernetes-specific helpers (`k8s.*`)
+  - Kubernetes-specific helpers (`k8s.*`); health, status, neat and topology are [opt-in](#optional-function-groups)
   - AWS helpers (`aws.*`)
   - Many gomplate functions remapped into CEL (`base64`, `math`, `random`, `regexp`, `filepath`, `crypto`, `sets`, etc.)
   - Optional-type support (`obj.?field.orValue("default")`)
-- **JavaScript (otto)** – Lightweight JS evaluation via [otto](https://github.com/robertkrimen/otto)
+- **JavaScript (otto)** – Lightweight JS evaluation via [otto](https://github.com/robertkrimen/otto), [opt-in](#optional-function-groups)
 - **Struct templating** – Walk Go structs/maps and apply templates to string fields in-place
+
+## Optional function groups
+
+The Kubernetes health, status, neat and topology functions and JavaScript templates pull in
+Kubernetes, Lua and otto dependencies, so the core package does not import them. A program
+that needs them imports `github.com/flanksource/gomplate/v4/kubernetes` and
+`github.com/flanksource/gomplate/v4/js` and registers them once at startup with
+`gomplate.Register(kubernetes.Extension(), js.Extension())`.
+
+Without `kubernetes.Extension()`, CEL expressions such as `k8s.isHealthy(pod)` fail with an
+undeclared reference and Go templates fail to parse `isHealthy`. Without `js.Extension()`,
+`Template.Javascript` returns an error. `k8s.cpuAsMillicores`, `k8s.memoryAsBytes` and the
+list, URL and regex functions stay in the core.
 
 ## Quick Reference
 
@@ -51,7 +64,7 @@ true ? "yes" : "no"
 obj.?field.orValue("default")
 obj.?a.?b.orValue("fallback")
 
-# Kubernetes
+# Kubernetes (k8s.isHealthy needs kubernetes.Extension())
 k8s.isHealthy(pod)
 k8s.cpuAsMillicores("500m")       // 500
 k8s.memoryAsBytes("1Gi")

@@ -257,5 +257,4 @@ var importConf = map[string][]PkgImport{
 var notNamespaced = map[string]struct{}{
 	"coll.go":    {},
 	"strings.go": {},
-	"k8s.go":     {},
 }

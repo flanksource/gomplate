@@ -10,9 +10,13 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/flanksource/gomplate/v4"
-	_ "github.com/flanksource/gomplate/v4/js"
+	"github.com/flanksource/gomplate/v4/js"
 	"github.com/flanksource/gomplate/v4/kubernetes"
 )
+
+func init() {
+	gomplate.Register(kubernetes.Extension(), js.Extension())
+}
 
 func TestGomplateFunctions(t *testing.T) {
 	funcs := map[string]any{

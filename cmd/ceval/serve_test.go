@@ -5,6 +5,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	gomplate "github.com/flanksource/gomplate/v4"
+	"github.com/flanksource/gomplate/v4/js"
+	"github.com/flanksource/gomplate/v4/kubernetes"
 	"github.com/flanksource/gomplate/v4/playground"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -12,6 +15,7 @@ import (
 
 func TestServe(t *testing.T) {
 	RegisterFailHandler(Fail)
+	gomplate.Register(kubernetes.Extension(), js.Extension())
 	RunSpecs(t, "ceval serve")
 }
 

@@ -17,10 +17,14 @@ import (
 	"path/filepath"
 	"sort"
 
+	gomplate "github.com/flanksource/gomplate/v4"
 	"github.com/flanksource/gomplate/v4/genmonarch"
+	"github.com/flanksource/gomplate/v4/js"
+	"github.com/flanksource/gomplate/v4/kubernetes"
 )
 
 func main() {
+	gomplate.Register(kubernetes.Extension(), js.Extension())
 	out := flag.String("out", "web/packages/lang/src/generated", "directory to write the generated definitions into")
 	check := flag.Bool("check", false, "verify the checked-in files are up to date instead of writing them; exits non-zero on drift")
 	flag.Parse()

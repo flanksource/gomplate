@@ -2,9 +2,16 @@
 
 package main
 
-import "syscall/js"
+import (
+	"syscall/js"
+
+	gomplate "github.com/flanksource/gomplate/v4"
+	gomplatejs "github.com/flanksource/gomplate/v4/js"
+	"github.com/flanksource/gomplate/v4/kubernetes"
+)
 
 func main() {
+	gomplate.Register(kubernetes.Extension(), gomplatejs.Extension())
 	evaluate := js.FuncOf(func(_ js.Value, args []js.Value) any {
 		if len(args) != 1 || args[0].Type() != js.TypeString {
 			return `{"result":"","durationMs":0,"error":{"message":"expected one JSON request string"}}`

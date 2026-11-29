@@ -1,4 +1,4 @@
-package kubernetes
+package library
 
 import (
 	"strings"
@@ -9,7 +9,7 @@ import (
 	"github.com/flanksource/gomplate/v4/conv"
 )
 
-func _k8sCPUAsMillicores(objVal string) int64 {
+func CPUAsMillicores(objVal string) int64 {
 	if strings.HasSuffix(objVal, "m") {
 		return conv.ToInt64(strings.ReplaceAll(objVal, "m", ""))
 	}
@@ -21,20 +21,20 @@ func _k8sCPUAsMillicores(objVal string) int64 {
 	return int64(conv.ToFloat64(objVal) * 1000)
 }
 
-func k8sCPUAsMillicores() cel.EnvOption {
+func cpuAsMillicoresFunction() cel.EnvOption {
 	return cel.Function("k8s.cpuAsMillicores",
 		cel.Overload("k8s.cpuAsMillicores_string",
 			[]*cel.Type{cel.StringType},
 			cel.IntType,
 			cel.UnaryBinding(func(obj ref.Val) ref.Val {
 				objVal := conv.ToString(obj.Value())
-				return types.Int(_k8sCPUAsMillicores(objVal))
+				return types.Int(CPUAsMillicores(objVal))
 			}),
 		),
 	)
 }
 
-func _k8sMemoryAsBytes(objVal string) int64 {
+func MemoryAsBytes(objVal string) int64 {
 	objVal = strings.ToLower(objVal)
 
 	var memory int64
@@ -51,14 +51,14 @@ func _k8sMemoryAsBytes(objVal string) int64 {
 	return memory
 }
 
-func k8sMemoryAsBytes() cel.EnvOption {
+func memoryAsBytesFunction() cel.EnvOption {
 	return cel.Function("k8s.memoryAsBytes",
 		cel.Overload("k8s.memoryAsBytes_string",
 			[]*cel.Type{cel.StringType},
 			cel.IntType,
 			cel.UnaryBinding(func(obj ref.Val) ref.Val {
 				objVal := conv.ToString(obj.Value())
-				return types.Int(_k8sMemoryAsBytes(objVal))
+				return types.Int(MemoryAsBytes(objVal))
 			}),
 		),
 	)

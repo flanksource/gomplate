@@ -8,6 +8,8 @@ import (
 	"os"
 
 	"github.com/flanksource/gomplate/v4"
+	"github.com/flanksource/gomplate/v4/js"
+	"github.com/flanksource/gomplate/v4/kubernetes"
 	"github.com/flanksource/gomplate/v4/version"
 	"gopkg.in/yaml.v3"
 )
@@ -105,5 +107,6 @@ func run(args []string, stdout, stderr io.Writer) int {
 }
 
 func main() {
+	gomplate.Register(kubernetes.Extension(), js.Extension())
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
 }

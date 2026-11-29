@@ -13,11 +13,15 @@ import (
 	"os"
 	"time"
 
+	gomplate "github.com/flanksource/gomplate/v4"
+	"github.com/flanksource/gomplate/v4/js"
+	"github.com/flanksource/gomplate/v4/kubernetes"
 	"github.com/flanksource/gomplate/v4/playground"
 	"github.com/flanksource/gomplate/v4/web/packages/lang"
 )
 
 func main() {
+	gomplate.Register(kubernetes.Extension(), js.Extension())
 	addr := flag.String("addr", ":8321", "address to listen on")
 	timeout := flag.Duration("timeout", 5*time.Second, "ceiling on one evaluation")
 	flag.Parse()
