@@ -87,7 +87,7 @@ import (
 //	['a', 'b', 'b', 'c'].lastIndexOf('b') // returns 2
 //	[1.0].indexOf(1.1) // returns -1
 //	[].indexOf('string') // returns -1
-func celListsLibrary() cel.EnvOption {
+func Lists() cel.EnvOption {
 	return cel.Lib(listsLib)
 }
 
@@ -99,7 +99,7 @@ func (*lists) LibraryName() string {
 	return "k8s.lists"
 }
 
-var listParamA = cel.TypeParamType("A")
+var paramA = cel.TypeParamType("A")
 
 // CEL typeParams can be used to constraint to a specific trait (e.g. traits.ComparableType) if the 1st operand is the type to constrain.
 // But the functions we need to constrain are <list<paramType>>, not just <paramType>.
@@ -138,12 +138,12 @@ var comparableTypes = []namedCELType{
 var listsLibraryDecls = map[string][]cel.FunctionOpt{
 	"isSorted": templatedOverloads(comparableTypes, func(name string, paramType *cel.Type) cel.FunctionOpt {
 		return cel.MemberOverload(fmt.Sprintf("list_%s_is_sorted_bool", name),
-			[]*cel.Type{cel.ListType(paramType)}, cel.BoolType, cel.UnaryBinding(listIsSorted))
+			[]*cel.Type{cel.ListType(paramType)}, cel.BoolType, cel.UnaryBinding(isSorted))
 	}),
 	"sum": templatedOverloads(summableTypes, func(name string, paramType *cel.Type) cel.FunctionOpt {
 		return cel.MemberOverload(fmt.Sprintf("list_%s_sum_%s", name, name),
 			[]*cel.Type{cel.ListType(paramType)}, paramType, cel.UnaryBinding(func(list ref.Val) ref.Val {
-				return listSum(
+				return sum(
 					func() ref.Val {
 						return zeroValuesOfSummableTypes[name]
 					})(list)
@@ -158,17 +158,17 @@ var listsLibraryDecls = map[string][]cel.FunctionOpt{
 			[]*cel.Type{cel.ListType(paramType)}, paramType, cel.UnaryBinding(listMin()))
 	}),
 	"indexOf": {
-		cel.MemberOverload("list_a_index_of_int", []*cel.Type{cel.ListType(listParamA), listParamA}, cel.IntType,
-			cel.BinaryBinding(listIndexOf)),
+		cel.MemberOverload("list_a_index_of_int", []*cel.Type{cel.ListType(paramA), paramA}, cel.IntType,
+			cel.BinaryBinding(indexOf)),
 	},
 
 	"contains": {
-		cel.MemberOverload("list_a_contains_bool", []*cel.Type{cel.ListType(listParamA), listParamA}, cel.BoolType,
-			cel.BinaryBinding(listContains)),
+		cel.MemberOverload("list_a_contains_bool", []*cel.Type{cel.ListType(paramA), paramA}, cel.BoolType,
+			cel.BinaryBinding(contains)),
 	},
 	"lastIndexOf": {
-		cel.MemberOverload("list_a_last_index_of_int", []*cel.Type{cel.ListType(listParamA), listParamA}, cel.IntType,
-			cel.BinaryBinding(listLastIndexOf)),
+		cel.MemberOverload("list_a_last_index_of_int", []*cel.Type{cel.ListType(paramA), paramA}, cel.IntType,
+			cel.BinaryBinding(lastIndexOf)),
 	},
 }
 
@@ -184,7 +184,7 @@ func (*lists) ProgramOptions() []cel.ProgramOption {
 	return []cel.ProgramOption{}
 }
 
-func listIsSorted(val ref.Val) ref.Val {
+func isSorted(val ref.Val) ref.Val {
 	var prev traits.Comparer
 	iterable, ok := val.(traits.Iterable)
 	if !ok {
@@ -207,7 +207,7 @@ func listIsSorted(val ref.Val) ref.Val {
 	return types.True
 }
 
-func listSum(init func() ref.Val) functions.UnaryOp {
+func sum(init func() ref.Val) functions.UnaryOp {
 	return func(val ref.Val) ref.Val {
 		i := init()
 		acc, ok := i.(traits.Adder)
@@ -243,14 +243,14 @@ func listSum(init func() ref.Val) functions.UnaryOp {
 }
 
 func listMin() functions.UnaryOp {
-	return listCmp("min", types.IntOne)
+	return cmp("min", types.IntOne)
 }
 
 func listMax() functions.UnaryOp {
-	return listCmp("max", types.IntNegOne)
+	return cmp("max", types.IntNegOne)
 }
 
-func listCmp(opName string, opPreferCmpResult ref.Val) functions.UnaryOp {
+func cmp(opName string, opPreferCmpResult ref.Val) functions.UnaryOp {
 	return func(val ref.Val) ref.Val {
 		var result traits.Comparer
 		iterable, ok := val.(traits.Iterable)
@@ -281,7 +281,7 @@ func listCmp(opName string, opPreferCmpResult ref.Val) functions.UnaryOp {
 }
 
 //nolint:unconvert
-func listIndexOf(list ref.Val, item ref.Val) ref.Val {
+func indexOf(list ref.Val, item ref.Val) ref.Val {
 	lister, ok := list.(traits.Lister)
 	if !ok {
 		return types.MaybeNoSuchOverloadErr(list)
@@ -296,7 +296,7 @@ func listIndexOf(list ref.Val, item ref.Val) ref.Val {
 }
 
 //nolint:unconvert
-func listContains(list ref.Val, item ref.Val) ref.Val {
+func contains(list ref.Val, item ref.Val) ref.Val {
 	lister, ok := list.(traits.Lister)
 	if !ok {
 		return types.MaybeNoSuchOverloadErr(list)
@@ -311,7 +311,7 @@ func listContains(list ref.Val, item ref.Val) ref.Val {
 }
 
 //nolint:unconvert
-func listLastIndexOf(list ref.Val, item ref.Val) ref.Val {
+func lastIndexOf(list ref.Val, item ref.Val) ref.Val {
 	lister, ok := list.(traits.Lister)
 	if !ok {
 		return types.MaybeNoSuchOverloadErr(list)

@@ -105,23 +105,23 @@ import (
 //	url('https://example.com/path?key with spaces=value with spaces').getQuery() // returns { 'key with spaces': ['value with spaces']}
 //	url('https://example.com/path?').getQuery() // returns {}
 //	url('https://example.com/path').getQuery() // returns {}
-func celURLsLibrary() cel.EnvOption {
+func URLs() cel.EnvOption {
 	return cel.Lib(urlsLib)
 }
 
 // URL provides a CEL representation of a URL.
-type celURL struct {
+type URL struct {
 	*url.URL
 }
 
 var (
-	urlObject    = decls.NewObjectType("kubernetes.URL")
-	urlTypeValue = types.NewTypeValue("kubernetes.URL")
-	urlType      = cel.ObjectType("kubernetes.URL")
+	URLObject = decls.NewObjectType("kubernetes.URL")
+	typeValue = types.NewTypeValue("kubernetes.URL")
+	URLType   = cel.ObjectType("kubernetes.URL")
 )
 
 // ConvertToNative implements ref.Val.ConvertToNative.
-func (d celURL) ConvertToNative(typeDesc reflect.Type) (interface{}, error) {
+func (d URL) ConvertToNative(typeDesc reflect.Type) (interface{}, error) {
 	if reflect.TypeOf(d).AssignableTo(typeDesc) {
 		return d, nil
 	}
@@ -132,19 +132,19 @@ func (d celURL) ConvertToNative(typeDesc reflect.Type) (interface{}, error) {
 }
 
 // ConvertToType implements ref.Val.ConvertToType.
-func (d celURL) ConvertToType(typeVal ref.Type) ref.Val {
+func (d URL) ConvertToType(typeVal ref.Type) ref.Val {
 	switch typeVal {
-	case urlTypeValue:
+	case typeValue:
 		return d
 	case types.TypeType:
-		return urlTypeValue
+		return typeValue
 	}
-	return types.NewErr("type conversion error from '%s' to '%s'", urlTypeValue, typeVal)
+	return types.NewErr("type conversion error from '%s' to '%s'", typeValue, typeVal)
 }
 
 // Equal implements ref.Val.Equal.
-func (d celURL) Equal(other ref.Val) ref.Val {
-	otherDur, ok := other.(celURL)
+func (d URL) Equal(other ref.Val) ref.Val {
+	otherDur, ok := other.(URL)
 	if !ok {
 		return types.MaybeNoSuchOverloadErr(other)
 	}
@@ -152,12 +152,12 @@ func (d celURL) Equal(other ref.Val) ref.Val {
 }
 
 // Type implements ref.Val.Type.
-func (d celURL) Type() ref.Type {
-	return urlTypeValue
+func (d URL) Type() ref.Type {
+	return typeValue
 }
 
 // Value implements ref.Val.Value.
-func (d celURL) Value() interface{} {
+func (d URL) Value() interface{} {
 	return d.URL
 }
 
@@ -171,25 +171,25 @@ func (*urls) LibraryName() string {
 
 var urlLibraryDecls = map[string][]cel.FunctionOpt{
 	"url": {
-		cel.Overload("string_to_url", []*cel.Type{cel.StringType}, urlType,
+		cel.Overload("string_to_url", []*cel.Type{cel.StringType}, URLType,
 			cel.UnaryBinding(stringToURL))},
 	"getScheme": {
-		cel.MemberOverload("url_get_scheme", []*cel.Type{urlType}, cel.StringType,
+		cel.MemberOverload("url_get_scheme", []*cel.Type{URLType}, cel.StringType,
 			cel.UnaryBinding(getScheme))},
 	"getHost": {
-		cel.MemberOverload("url_get_host", []*cel.Type{urlType}, cel.StringType,
+		cel.MemberOverload("url_get_host", []*cel.Type{URLType}, cel.StringType,
 			cel.UnaryBinding(getHost))},
 	"getHostname": {
-		cel.MemberOverload("url_get_hostname", []*cel.Type{urlType}, cel.StringType,
+		cel.MemberOverload("url_get_hostname", []*cel.Type{URLType}, cel.StringType,
 			cel.UnaryBinding(getHostname))},
 	"getPort": {
-		cel.MemberOverload("url_get_port", []*cel.Type{urlType}, cel.StringType,
+		cel.MemberOverload("url_get_port", []*cel.Type{URLType}, cel.StringType,
 			cel.UnaryBinding(getPort))},
 	"getEscapedPath": {
-		cel.MemberOverload("url_get_escaped_path", []*cel.Type{urlType}, cel.StringType,
+		cel.MemberOverload("url_get_escaped_path", []*cel.Type{URLType}, cel.StringType,
 			cel.UnaryBinding(getEscapedPath))},
 	"getQuery": {
-		cel.MemberOverload("url_get_query", []*cel.Type{urlType},
+		cel.MemberOverload("url_get_query", []*cel.Type{URLType},
 			cel.MapType(cel.StringType, cel.ListType(cel.StringType)),
 			cel.UnaryBinding(getQuery))},
 	"isURL": {
@@ -227,7 +227,7 @@ func stringToURL(arg ref.Val) ref.Val {
 		// Errors are not expected here since Parse is a more lenient parser than ParseRequestURI.
 		return types.NewErr("URL parse error during conversion from string: %v", err)
 	}
-	return celURL{URL: u}
+	return URL{URL: u}
 }
 
 func getScheme(arg ref.Val) ref.Val {

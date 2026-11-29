@@ -37,7 +37,7 @@ const celRegexProgramSizeLimit = 10_000
 func staticCelEnvOptions() []cel.EnvOption {
 	var opts []cel.EnvOption //nolint:prealloc
 	opts = append(opts, funcs.CelEnvOption...)
-	opts = append(opts, celListsLibrary(), celURLsLibrary(), celRegexLibrary())
+	opts = append(opts, Lists(), URLs(), Regex())
 	opts = append(opts, cpuAsMillicoresFunction(), memoryAsBytesFunction())
 	// gomplate never estimates cost, and cel-go recompiles every registered cost model on each
 	// Env.Extend, so the extensions come from celext with their cost models left out.
