@@ -18,7 +18,6 @@ import (
 	"github.com/flanksource/gomplate/v4/celvalues"
 	"github.com/flanksource/gomplate/v4/conv"
 	"github.com/flanksource/gomplate/v4/funcs"
-	"github.com/flanksource/gomplate/v4/kubernetes/library"
 	"github.com/flanksource/gomplate/v4/nilsafe"
 	"github.com/flanksource/gomplate/v4/strings"
 )
@@ -26,7 +25,7 @@ import (
 const celRegexProgramSizeLimit = 10_000
 
 // staticCelEnvOptions returns the environment-independent CEL options: the
-// generated functions, the Kubernetes list, URL, regex and quantity library, the
+// generated functions, the list, URL, regex and quantity functions, the
 // cel-go extensions, the standard library, gomplate's own custom functions and
 // those of the registered extensions. They change only when Register is called,
 // so they are built once into the cached base environment (see baseCelEnv)
@@ -38,7 +37,8 @@ const celRegexProgramSizeLimit = 10_000
 func staticCelEnvOptions() []cel.EnvOption {
 	var opts []cel.EnvOption //nolint:prealloc
 	opts = append(opts, funcs.CelEnvOption...)
-	opts = append(opts, library.Library()...)
+	opts = append(opts, celListsLibrary(), celURLsLibrary(), celRegexLibrary())
+	opts = append(opts, cpuAsMillicoresFunction(), memoryAsBytesFunction())
 	// gomplate never estimates cost, and cel-go recompiles every registered cost model on each
 	// Env.Extend, so the extensions come from celext with their cost models left out.
 	opts = append(opts,

@@ -8,7 +8,6 @@ import (
 	"cel.dev/cel-go/common/types"
 	"cel.dev/cel-go/common/types/ref"
 	"github.com/flanksource/gomplate/v4/conv"
-	"github.com/flanksource/gomplate/v4/kubernetes/library"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 )
@@ -104,7 +103,7 @@ func getPodResources(input any, resourceType string, allocType string) int64 {
 		for _, container := range pod.Spec.Containers {
 			mem := container.Resources.Limits.Memory()
 			if mem != nil {
-				totalMemBytes += library.MemoryAsBytes(mem.String())
+				totalMemBytes += conv.MemoryAsBytes(mem.String())
 			}
 		}
 		return totalMemBytes
@@ -115,7 +114,7 @@ func getPodResources(input any, resourceType string, allocType string) int64 {
 		for _, container := range pod.Spec.Containers {
 			mem := container.Resources.Requests.Memory()
 			if mem != nil {
-				totalMemBytes += library.MemoryAsBytes(mem.String())
+				totalMemBytes += conv.MemoryAsBytes(mem.String())
 			}
 		}
 		return totalMemBytes
@@ -126,7 +125,7 @@ func getPodResources(input any, resourceType string, allocType string) int64 {
 		for _, container := range pod.Spec.Containers {
 			cpu := container.Resources.Limits.Cpu()
 			if cpu != nil {
-				totalCPU += library.CPUAsMillicores(cpu.String())
+				totalCPU += conv.CPUAsMillicores(cpu.String())
 			}
 		}
 		return totalCPU
@@ -138,7 +137,7 @@ func getPodResources(input any, resourceType string, allocType string) int64 {
 		for _, container := range pod.Spec.Containers {
 			cpu := container.Resources.Requests.Cpu()
 			if cpu != nil {
-				totalCPU += library.CPUAsMillicores(cpu.String())
+				totalCPU += conv.CPUAsMillicores(cpu.String())
 			}
 		}
 		return totalCPU
@@ -163,7 +162,7 @@ func PodComponentProperties(input any) []map[string]any {
 	for _, container := range pod.Spec.Containers {
 		cpu := container.Resources.Limits.Cpu()
 		if cpu != nil {
-			totalCPU += library.CPUAsMillicores(cpu.String())
+			totalCPU += conv.CPUAsMillicores(cpu.String())
 		}
 	}
 
@@ -171,7 +170,7 @@ func PodComponentProperties(input any) []map[string]any {
 	for _, container := range pod.Spec.Containers {
 		mem := container.Resources.Limits.Memory()
 		if mem != nil {
-			totalMemBytes += library.MemoryAsBytes(mem.String())
+			totalMemBytes += conv.MemoryAsBytes(mem.String())
 		}
 	}
 
@@ -211,9 +210,9 @@ func NodeComponentProperties(input any) []map[string]any {
 		return nil
 	}
 
-	totalCPU := library.CPUAsMillicores(node.Status.Allocatable.Cpu().String())
-	totalMemBytes := library.MemoryAsBytes(node.Status.Allocatable.Memory().String())
-	totalStorage := library.MemoryAsBytes(node.Status.Allocatable.StorageEphemeral().String())
+	totalCPU := conv.CPUAsMillicores(node.Status.Allocatable.Cpu().String())
+	totalMemBytes := conv.MemoryAsBytes(node.Status.Allocatable.Memory().String())
+	totalStorage := conv.MemoryAsBytes(node.Status.Allocatable.StorageEphemeral().String())
 
 	return []map[string]any{
 		{"name": "cpu", "max": totalCPU, "unit": "millicores", "headline": true},

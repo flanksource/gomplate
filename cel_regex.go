@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package library
+package gomplate
 
 import (
 	"regexp"
@@ -43,7 +43,7 @@ import (
 //	"123 abc 456".findAll('[0-9]*') // returns ['123', '456']
 //	"123 abc 456".findAll('[0-9]*', 1) // returns ['123']
 //	"123 abc 456".findAll('xyz') // returns []
-func Regex() cel.EnvOption {
+func celRegexLibrary() cel.EnvOption {
 	return cel.Lib(regexLib)
 }
 
@@ -58,26 +58,26 @@ func (*regex) LibraryName() string {
 var regexLibraryDecls = map[string][]cel.FunctionOpt{
 	"find": {
 		cel.MemberOverload("string_find_string", []*cel.Type{cel.StringType, cel.StringType}, cel.StringType,
-			cel.BinaryBinding(find))},
+			cel.BinaryBinding(regexFind))},
 	"replaceAllRegex": {
 		cel.MemberOverload("string_replaceAllRegex_string", []*cel.Type{cel.StringType, cel.StringType, cel.StringType}, cel.StringType,
-			cel.FunctionBinding(replaceAll))},
+			cel.FunctionBinding(regexReplaceAll))},
 	"splitRegex": {
 		cel.MemberOverload("string_splitRegex_string", []*cel.Type{cel.StringType, cel.StringType}, cel.ListType(cel.StringType),
 			cel.BinaryBinding(splitRegex))},
 	"match": {
 		cel.MemberOverload("string_match_string", []*cel.Type{cel.StringType, cel.StringType}, cel.BoolType,
-			cel.BinaryBinding(find))},
+			cel.BinaryBinding(regexFind))},
 	"findAll": {
 		cel.MemberOverload("string_find_all_string", []*cel.Type{cel.StringType, cel.StringType},
 			cel.ListType(cel.StringType),
 			cel.BinaryBinding(func(str, regex ref.Val) ref.Val {
-				return findAll(str, regex, types.Int(-1))
+				return regexFindAll(str, regex, types.Int(-1))
 			})),
 		cel.MemberOverload("string_find_all_string_int",
 			[]*cel.Type{cel.StringType, cel.StringType, cel.IntType},
 			cel.ListType(cel.StringType),
-			cel.FunctionBinding(findAll)),
+			cel.FunctionBinding(regexFindAll)),
 	},
 }
 
@@ -91,19 +91,19 @@ func (*regex) CompileOptions() []cel.EnvOption {
 
 func (*regex) ProgramOptions() []cel.ProgramOption {
 	return []cel.ProgramOption{
-		cel.OptimizeRegex(FindRegexOptimization, FindAllRegexOptimization, MatchRegexOptimization, ReplaceAllRegexOptimization),
+		cel.OptimizeRegex(findRegexOptimization, findAllRegexOptimization, matchRegexOptimization, replaceAllRegexOptimization),
 	}
 }
 
-func match(strVal ref.Val, regexVal ref.Val) ref.Val {
-	str, re, err := compile(strVal, regexVal)
+func regexMatch(strVal ref.Val, regexVal ref.Val) ref.Val {
+	str, re, err := regexCompile(strVal, regexVal)
 	if err != nil {
 		return err
 	}
 	return types.Bool(re.Match([]byte(str)))
 }
 
-func compile(strVal ref.Val, regexVal ref.Val) (string, *regexp.Regexp, ref.Val) {
+func regexCompile(strVal ref.Val, regexVal ref.Val) (string, *regexp.Regexp, ref.Val) {
 	var err error
 	str, ok := strVal.Value().(string)
 	if !ok {
@@ -121,18 +121,18 @@ func compile(strVal ref.Val, regexVal ref.Val) (string, *regexp.Regexp, ref.Val)
 }
 
 func splitRegex(strVal ref.Val, regexVal ref.Val) ref.Val {
-	str, re, err := compile(strVal, regexVal)
+	str, re, err := regexCompile(strVal, regexVal)
 	if err != nil {
 		return err
 	}
 	return types.DefaultTypeAdapter.NativeToValue(re.Split(str, 0))
 }
 
-func replaceAll(args ...ref.Val) ref.Val {
+func regexReplaceAll(args ...ref.Val) ref.Val {
 	strVal := args[0]
 	regexVal := args[1]
 	with := args[2]
-	str, re, err := compile(strVal, regexVal)
+	str, re, err := regexCompile(strVal, regexVal)
 	if err != nil {
 		return err
 	}
@@ -140,8 +140,8 @@ func replaceAll(args ...ref.Val) ref.Val {
 	return types.String(result)
 }
 
-func find(strVal ref.Val, regexVal ref.Val) ref.Val {
-	str, re, err := compile(strVal, regexVal)
+func regexFind(strVal ref.Val, regexVal ref.Val) ref.Val {
+	str, re, err := regexCompile(strVal, regexVal)
 	if err != nil {
 		return err
 	}
@@ -149,7 +149,7 @@ func find(strVal ref.Val, regexVal ref.Val) ref.Val {
 	return types.String(result)
 }
 
-func findAll(args ...ref.Val) ref.Val {
+func regexFindAll(args ...ref.Val) ref.Val {
 	argn := len(args)
 	if argn < 2 || argn > 3 {
 		return types.NoSuchOverloadErr()
@@ -183,7 +183,7 @@ func findAll(args ...ref.Val) ref.Val {
 // FindRegexOptimization optimizes the 'find' function by compiling the regex pattern and
 // reporting any compilation errors at program creation time, and using the compiled regex pattern for all function
 // call invocations.
-var FindRegexOptimization = &interpreter.RegexOptimization{
+var findRegexOptimization = &interpreter.RegexOptimization{
 	Function:   "find",
 	RegexIndex: 1,
 	Factory: func(call interpreter.InterpretableCall, regexPattern string) (interpreter.InterpretableCall, error) {
@@ -204,7 +204,7 @@ var FindRegexOptimization = &interpreter.RegexOptimization{
 	},
 }
 
-var MatchRegexOptimization = &interpreter.RegexOptimization{
+var matchRegexOptimization = &interpreter.RegexOptimization{
 	Function:   "match",
 	RegexIndex: 1,
 	Factory: func(call interpreter.InterpretableCall, regexPattern string) (interpreter.InterpretableCall, error) {
@@ -225,7 +225,7 @@ var MatchRegexOptimization = &interpreter.RegexOptimization{
 	},
 }
 
-var ReplaceAllRegexOptimization = &interpreter.RegexOptimization{
+var replaceAllRegexOptimization = &interpreter.RegexOptimization{
 	Function:   "replaceAll",
 	RegexIndex: 1,
 	Factory: func(call interpreter.InterpretableCall, regexPattern string) (interpreter.InterpretableCall, error) {
@@ -253,7 +253,7 @@ var ReplaceAllRegexOptimization = &interpreter.RegexOptimization{
 // FindAllRegexOptimization optimizes the 'findAll' function by compiling the regex pattern and
 // reporting any compilation errors at program creation time, and using the compiled regex pattern for all function
 // call invocations.
-var FindAllRegexOptimization = &interpreter.RegexOptimization{
+var findAllRegexOptimization = &interpreter.RegexOptimization{
 	Function:   "findAll",
 	RegexIndex: 1,
 	Factory: func(call interpreter.InterpretableCall, regexPattern string) (interpreter.InterpretableCall, error) {
