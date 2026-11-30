@@ -3444,6 +3444,21 @@
         ]
       },
       {
+        "name": "percentile",
+        "memberOnly": true,
+        "overloads": [
+          {
+            "id": "collection_percentile",
+            "args": [
+              "list(dyn)",
+              "dyn"
+            ],
+            "result": "double",
+            "member": true
+          }
+        ]
+      },
+      {
         "name": "pick",
         "memberOnly": true,
         "overloads": [
@@ -4103,6 +4118,20 @@
         ],
         "examples": [
           "'hello world'.startsWith('hello') // true\n'hello world'.startsWith('world') // false"
+        ]
+      },
+      {
+        "name": "stats",
+        "memberOnly": true,
+        "overloads": [
+          {
+            "id": "collection_stats",
+            "args": [
+              "list(dyn)"
+            ],
+            "result": "map(string, dyn)",
+            "member": true
+          }
         ]
       },
       {
