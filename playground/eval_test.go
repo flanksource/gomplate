@@ -12,12 +12,16 @@ import (
 	"cel.dev/cel-go/cel"
 	"cel.dev/cel-go/common/types"
 	"cel.dev/cel-go/common/types/ref"
+	gomplate "github.com/flanksource/gomplate/v4"
+	"github.com/flanksource/gomplate/v4/js"
+	"github.com/flanksource/gomplate/v4/kubernetes"
 	ginkgo "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 )
 
 func TestPlayground(t *testing.T) {
 	RegisterFailHandler(ginkgo.Fail)
+	gomplate.Register(kubernetes.Extension(), js.Extension())
 	ginkgo.RunSpecs(t, "playground")
 }
 

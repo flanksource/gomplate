@@ -7,8 +7,6 @@ import (
 	"time"
 
 	"cel.dev/cel-go/cel"
-	_ "github.com/flanksource/gomplate/v4/js"
-	_ "github.com/robertkrimen/otto/underscore"
 )
 
 func TestCacheKeyConsistency(t *testing.T) {

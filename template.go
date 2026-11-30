@@ -5,7 +5,6 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"os"
 	"sort"
 	"strconv"
 	"strings"
@@ -15,12 +14,8 @@ import (
 	commonsContext "github.com/flanksource/commons/context"
 	"github.com/flanksource/commons/logger"
 	"github.com/flanksource/commons/properties"
-	_ "github.com/flanksource/gomplate/v4/js"
 	gotemplate "github.com/flanksource/gomplate/v4/texttemplate"
 	"github.com/patrickmn/go-cache"
-	"github.com/robertkrimen/otto"
-	"github.com/robertkrimen/otto/registry"
-	_ "github.com/robertkrimen/otto/underscore"
 	"github.com/samber/oops"
 	"google.golang.org/protobuf/types/known/structpb"
 )
@@ -230,23 +225,11 @@ func RunTemplate(environment map[string]any, template Template) (string, error) 
 func RunTemplateContext(ctx commonsContext.Context, environment map[string]any, template Template) (string, error) {
 	// javascript
 	if template.Javascript != "" {
-		vm := otto.New()
-		for k, v := range environment {
-			if err := vm.Set(k, v); err != nil {
-				return "", fmt.Errorf("error setting %s: %w", k, err)
-			}
+		run := javascriptRunner()
+		if run == nil {
+			return "", fmt.Errorf("javascript templates are not enabled: call gomplate.Register(js.Extension())")
 		}
-
-		out, err := vm.Run(template.Javascript)
-		if err != nil {
-			return "", fmt.Errorf("failed to run javascript: %w", err)
-		}
-
-		if s, err := out.ToString(); err != nil {
-			return "", fmt.Errorf("failed to cast output to string: %w", err)
-		} else {
-			return s, nil
-		}
+		return run(environment, template.Javascript)
 	}
 
 	// gotemplate
@@ -352,6 +335,7 @@ func goTemplate(ctx commonsContext.Context, template Template, environment map[s
 		for k, v := range funcMap {
 			funcs[k] = v
 		}
+		addExtensionTemplateFuncs(funcs)
 		for k, v := range template.Functions {
 			funcs[k] = v
 		}
@@ -384,18 +368,6 @@ func goTemplate(ctx commonsContext.Context, template Template, environment map[s
 		ctx.Logger.V(4).Infof("templated %s ==> %s", template.ShortString(), out)
 	}
 	return out, nil
-}
-
-// LoadSharedLibrary loads a shared library for Otto
-func LoadSharedLibrary(source string) error {
-	source = strings.TrimSpace(source)
-	data, err := os.ReadFile(source)
-	if err != nil {
-		return fmt.Errorf("failed to read shared library %s: %s", source, err)
-	}
-
-	registry.Register(func() string { return string(data) })
-	return nil
 }
 
 func parseAndStripTemplateHeader(template Template) (Template, error) {

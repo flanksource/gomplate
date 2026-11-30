@@ -812,6 +812,8 @@ jq(".[] | select(.age > 25)", [{ name: "John", age: 30 }, { name: "Jane", age: 2
 
 ## kubernetes
 
+`k8s.cpuAsMillicores` and `k8s.memoryAsBytes` are always available. The other `k8s.*` functions need `gomplate.Register(kubernetes.Extension())`; see [Optional function groups](README.md#optional-function-groups).
+
 ### k8s.cpuAsMillicores
 
 Returns the millicores of a Kubernetes CPU resource string.

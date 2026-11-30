@@ -7,7 +7,8 @@ import (
 	template "github.com/flanksource/gomplate/v4/texttemplate"
 )
 
-// CreateFuncs - function mappings are created here
+// CreateFuncs - function mappings are created here, including those of the registered
+// extensions
 func CreateFuncs(ctx context.Context) template.FuncMap {
 	f := template.FuncMap{}
 	addToMap(f, funcs.CreateDataFuncs(ctx))
@@ -18,7 +19,6 @@ func CreateFuncs(ctx context.Context) template.FuncMap {
 	addToMap(f, funcs.CreateTimeFuncs(ctx))
 	addToMap(f, funcs.CreateMathFuncs(ctx))
 	addToMap(f, funcs.CreateCryptoFuncs(ctx))
-	addToMap(f, funcs.CreateKubernetesFuncs(ctx))
 	addToMap(f, funcs.CreateFilePathFuncs(ctx))
 	addToMap(f, funcs.CreatePathFuncs(ctx))
 	addToMap(f, funcs.CreateTestFuncs(ctx))
@@ -27,6 +27,7 @@ func CreateFuncs(ctx context.Context) template.FuncMap {
 	addToMap(f, funcs.CreateRandomFuncs(ctx))
 	addToMap(f, funcs.CreateEncodeFuncs(ctx))
 	addToMap(f, funcs.CreateNetFuncs(ctx))
+	addExtensionTemplateFuncs(f)
 	return f
 }
 

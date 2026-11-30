@@ -16,11 +16,15 @@ import (
 	"os"
 	"time"
 
+	gomplate "github.com/flanksource/gomplate/v4"
+	"github.com/flanksource/gomplate/v4/js"
+	"github.com/flanksource/gomplate/v4/kubernetes"
 	"github.com/flanksource/gomplate/v4/playground"
 	"github.com/flanksource/gomplate/v4/web/packages/lang"
 )
 
 func main() {
+	gomplate.Register(kubernetes.Extension(), js.Extension())
 	addr := flag.String("addr", ":8321", "address to listen on")
 	dynamic := flag.Bool("dynamic-port", false, "allocate another port if the requested port is occupied")
 	watchStdin := flag.Bool("watch-stdin", false, "stop when the parent closes standard input")
