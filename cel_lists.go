@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package kubernetes
+package gomplate
 
 import (
 	"fmt"
@@ -151,11 +151,11 @@ var listsLibraryDecls = map[string][]cel.FunctionOpt{
 	}),
 	"max": templatedOverloads(comparableTypes, func(name string, paramType *cel.Type) cel.FunctionOpt {
 		return cel.MemberOverload(fmt.Sprintf("list_%s_max_%s", name, name),
-			[]*cel.Type{cel.ListType(paramType)}, paramType, cel.UnaryBinding(max()))
+			[]*cel.Type{cel.ListType(paramType)}, paramType, cel.UnaryBinding(listMax()))
 	}),
 	"min": templatedOverloads(comparableTypes, func(name string, paramType *cel.Type) cel.FunctionOpt {
 		return cel.MemberOverload(fmt.Sprintf("list_%s_min_%s", name, name),
-			[]*cel.Type{cel.ListType(paramType)}, paramType, cel.UnaryBinding(min()))
+			[]*cel.Type{cel.ListType(paramType)}, paramType, cel.UnaryBinding(listMin()))
 	}),
 	"indexOf": {
 		cel.MemberOverload("list_a_index_of_int", []*cel.Type{cel.ListType(paramA), paramA}, cel.IntType,
@@ -242,11 +242,11 @@ func sum(init func() ref.Val) functions.UnaryOp {
 	}
 }
 
-func min() functions.UnaryOp {
+func listMin() functions.UnaryOp {
 	return cmp("min", types.IntOne)
 }
 
-func max() functions.UnaryOp {
+func listMax() functions.UnaryOp {
 	return cmp("max", types.IntNegOne)
 }
 

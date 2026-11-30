@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"sort"
 	"sync"
+	"sync/atomic"
 
 	"cel.dev/cel-go/cel"
 	"cel.dev/cel-go/common/types"
@@ -17,7 +18,6 @@ import (
 	"github.com/flanksource/gomplate/v4/celvalues"
 	"github.com/flanksource/gomplate/v4/conv"
 	"github.com/flanksource/gomplate/v4/funcs"
-	"github.com/flanksource/gomplate/v4/kubernetes"
 	"github.com/flanksource/gomplate/v4/nilsafe"
 	"github.com/flanksource/gomplate/v4/strings"
 )
@@ -25,10 +25,11 @@ import (
 const celRegexProgramSizeLimit = 10_000
 
 // staticCelEnvOptions returns the environment-independent CEL options: the
-// generated functions, the kubernetes library, the cel-go extensions, the
-// standard library and gomplate's own custom functions. They are identical on
-// every call, so they are built once into the cached base environment (see
-// baseCelEnv) instead of being reconstructed for every expression compile.
+// generated functions, the list, URL, regex and quantity functions, the
+// cel-go extensions, the standard library, gomplate's own custom functions and
+// those of the registered extensions. They change only when Register is called,
+// so they are built once into the cached base environment (see baseCelEnv)
+// instead of being reconstructed for every expression compile.
 //
 // Built once into the cached base env (see baseCelEnv), so this is not sized for
 // speed. Starting from a nil slice also guarantees the first append copies
@@ -36,7 +37,8 @@ const celRegexProgramSizeLimit = 10_000
 func staticCelEnvOptions() []cel.EnvOption {
 	var opts []cel.EnvOption //nolint:prealloc
 	opts = append(opts, funcs.CelEnvOption...)
-	opts = append(opts, kubernetes.Library()...)
+	opts = append(opts, Lists(), URLs(), Regex())
+	opts = append(opts, cpuAsMillicoresFunction(), memoryAsBytesFunction())
 	// gomplate never estimates cost, and cel-go recompiles every registered cost model on each
 	// Env.Extend, so the extensions come from celext with their cost models left out.
 	opts = append(opts,
@@ -57,35 +59,52 @@ func staticCelEnvOptions() []cel.EnvOption {
 	opts = append(opts, statisticsCelOptions()...)
 	opts = append(opts, celvalues.Library())
 	opts = append(opts, cel.RegexProgramSizeLimit(celRegexProgramSizeLimit))
+	opts = append(opts, extensionCelOptions()...)
 	return opts
 }
 
-// baseCelEnv builds, exactly once, a CEL environment that holds only the static,
-// environment-independent options. RunExpressionContext layers the per-call
-// variables, registered native types and caller-provided functions on top with
-// Env.Extend.
+// baseCelEnv builds, once per set of registered extensions, a CEL environment that
+// holds only the static, environment-independent options. RunExpressionContext layers
+// the per-call variables, registered native types and caller-provided functions on top
+// with Env.Extend.
 //
-// This is the dominant CEL allocation/CPU saving: kubernetes.Library() and the
-// validation of its declarations are paid once for the lifetime of the process
-// instead of on every compile. EagerlyValidateDeclarations forces the base env
-// to validate its declarations up front so Extend reuses them and only validates
-// the small per-call delta.
+// This is the dominant CEL allocation/CPU saving: the function libraries and the
+// validation of their declarations are paid once instead of on every compile.
+// EagerlyValidateDeclarations forces the base env to validate its declarations up
+// front so Extend reuses them and only validates the small per-call delta.
 //
 // Env.Extend uses copy-on-write and never mutates the receiver, so the cached
 // base env is safe to share across goroutines.
-var strictBaseCelEnv = sync.OnceValues(func() (*cel.Env, error) {
-	opts := staticCelEnvOptions()
-	opts = append(opts, cel.EagerlyValidateDeclarations(true))
-	return cel.NewEnv(opts...)
-})
+func baseCelEnv() (*cel.Env, error) { return celBaseEnvs.Load().nilSafe() }
 
-var baseCelEnv = sync.OnceValues(func() (*cel.Env, error) {
-	base, err := strictBaseCelEnv()
-	if err != nil {
-		return nil, err
-	}
-	return base.Extend(nilsafe.Library(nilsafe.WithZeroValues()))
-})
+func strictBaseCelEnv() (*cel.Env, error) { return celBaseEnvs.Load().strict() }
+
+type celBaseEnvSet struct {
+	strict, nilSafe func() (*cel.Env, error)
+}
+
+var celBaseEnvs atomic.Pointer[celBaseEnvSet]
+
+func init() { resetCelBaseEnvs() }
+
+// resetCelBaseEnvs drops the built base environments, so the next expression builds
+// them again from the currently registered extensions.
+func resetCelBaseEnvs() {
+	set := &celBaseEnvSet{}
+	set.strict = sync.OnceValues(func() (*cel.Env, error) {
+		opts := staticCelEnvOptions()
+		opts = append(opts, cel.EagerlyValidateDeclarations(true))
+		return cel.NewEnv(opts...)
+	})
+	set.nilSafe = sync.OnceValues(func() (*cel.Env, error) {
+		base, err := set.strict()
+		if err != nil {
+			return nil, err
+		}
+		return base.Extend(nilsafe.Library(nilsafe.WithZeroValues()))
+	})
+	celBaseEnvs.Store(set)
+}
 
 // GetCelEnv returns the full set of CEL env options: the static options, any
 // types registered via RegisterType, and one variable per environment key.
