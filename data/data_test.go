@@ -4,8 +4,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ugorji/go/codec"
-
 	"github.com/pkg/errors"
 
 	"github.com/stretchr/testify/assert"
@@ -166,12 +164,8 @@ func TestToJSONBytes(t *testing.T) {
 type badObject struct {
 }
 
-func (b *badObject) CodecEncodeSelf(e *codec.Encoder) {
-	panic("boom")
-}
-
-func (b *badObject) CodecDecodeSelf(e *codec.Decoder) {
-
+func (b *badObject) MarshalJSON() ([]byte, error) {
+	return nil, errors.New("boom")
 }
 
 func TestToJSON(t *testing.T) {
