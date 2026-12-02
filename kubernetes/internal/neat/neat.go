@@ -203,7 +203,7 @@ func neatServiceAccount(in string) (string, error) {
 			}
 		}
 	}
-	in, _ = sjson.Delete(in, "spec.serviceAccount") //Deprecated: Use serviceAccountName instead
+	in, _ = sjson.Delete(in, "spec.serviceAccount") // Deprecated: use serviceAccountName instead
 
 	return in, nil
 }
@@ -238,10 +238,10 @@ func neatEmpty(in string) (string, error) {
 // res is a pointer to a list of empty paths to populate
 func findEmptyPathsRecursive(cur gjson.Result, path string, res *[]string) {
 	if isResultEmpty(cur) {
-		*res = append(*res, path[1:]) //remove '.' from start
+		*res = append(*res, path[1:]) // remove '.' from start
 		return
 	}
-	if !(cur.IsArray() || cur.IsObject()) {
+	if !cur.IsArray() && !cur.IsObject() {
 		return
 	}
 	// sjson's ForEach doesn't put track index when iterating arrays, hence the index variable
@@ -363,8 +363,6 @@ func computeDefault(path string, objJSON string) (string, error) {
 		return "", fmt.Errorf("error decoding into kubernetes object : %v", err)
 	}
 
-	// why this doesn't work?
-	//scheme.Scheme.Default(candidate)
 	myscheme.Default(candidate)
 
 	resJSON, err := json.Marshal(candidate)

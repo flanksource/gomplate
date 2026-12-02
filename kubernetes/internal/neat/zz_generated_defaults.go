@@ -62,7 +62,7 @@ func RegisterDefaults(scheme *runtime.Scheme) error {
 }
 
 func SetObjectDefaults_ConfigMap(in *v1.ConfigMap) {
-	SetDefaults_ConfigMap(in)
+	SetDefaultsConfigMap(in)
 }
 
 func SetObjectDefaults_ConfigMapList(in *v1.ConfigMapList) {
@@ -73,7 +73,7 @@ func SetObjectDefaults_ConfigMapList(in *v1.ConfigMapList) {
 }
 
 func SetObjectDefaults_Endpoints(in *v1.Endpoints) {
-	SetDefaults_Endpoints(in)
+	SetDefaultsEndpoints(in)
 }
 
 func SetObjectDefaults_EndpointsList(in *v1.EndpointsList) {
@@ -86,12 +86,12 @@ func SetObjectDefaults_EndpointsList(in *v1.EndpointsList) {
 func SetObjectDefaults_LimitRange(in *v1.LimitRange) {
 	for i := range in.Spec.Limits {
 		a := &in.Spec.Limits[i]
-		SetDefaults_LimitRangeItem(a)
-		SetDefaults_ResourceList(&a.Max)
-		SetDefaults_ResourceList(&a.Min)
-		SetDefaults_ResourceList(&a.Default)
-		SetDefaults_ResourceList(&a.DefaultRequest)
-		SetDefaults_ResourceList(&a.MaxLimitRequestRatio)
+		SetDefaultsLimitRangeItem(a)
+		SetDefaultsResourceList(&a.Max)
+		SetDefaultsResourceList(&a.Min)
+		SetDefaultsResourceList(&a.Default)
+		SetDefaultsResourceList(&a.DefaultRequest)
+		SetDefaultsResourceList(&a.MaxLimitRequestRatio)
 	}
 }
 
@@ -103,8 +103,8 @@ func SetObjectDefaults_LimitRangeList(in *v1.LimitRangeList) {
 }
 
 func SetObjectDefaults_Namespace(in *v1.Namespace) {
-	SetDefaults_Namespace(in)
-	SetDefaults_NamespaceStatus(&in.Status)
+	SetDefaultsNamespace(in)
+	SetDefaultsNamespaceStatus(&in.Status)
 }
 
 func SetObjectDefaults_NamespaceList(in *v1.NamespaceList) {
@@ -115,9 +115,9 @@ func SetObjectDefaults_NamespaceList(in *v1.NamespaceList) {
 }
 
 func SetObjectDefaults_Node(in *v1.Node) {
-	SetDefaults_NodeStatus(&in.Status)
-	SetDefaults_ResourceList(&in.Status.Capacity)
-	SetDefaults_ResourceList(&in.Status.Allocatable)
+	SetDefaultsNodeStatus(&in.Status)
+	SetDefaultsResourceList(&in.Status.Capacity)
+	SetDefaultsResourceList(&in.Status.Allocatable)
 }
 
 func SetObjectDefaults_NodeList(in *v1.NodeList) {
@@ -128,32 +128,32 @@ func SetObjectDefaults_NodeList(in *v1.NodeList) {
 }
 
 func SetObjectDefaults_PersistentVolume(in *v1.PersistentVolume) {
-	SetDefaults_PersistentVolume(in)
-	SetDefaults_ResourceList(&in.Spec.Capacity)
+	SetDefaultsPersistentVolume(in)
+	SetDefaultsResourceList(&in.Spec.Capacity)
 	if in.Spec.PersistentVolumeSource.HostPath != nil {
-		SetDefaults_HostPathVolumeSource(in.Spec.PersistentVolumeSource.HostPath)
+		SetDefaultsHostPathVolumeSource(in.Spec.PersistentVolumeSource.HostPath)
 	}
 	if in.Spec.PersistentVolumeSource.RBD != nil {
-		SetDefaults_RBDPersistentVolumeSource(in.Spec.PersistentVolumeSource.RBD)
+		SetDefaultsRBDPersistentVolumeSource(in.Spec.PersistentVolumeSource.RBD)
 	}
 	if in.Spec.PersistentVolumeSource.ISCSI != nil {
-		SetDefaults_ISCSIPersistentVolumeSource(in.Spec.PersistentVolumeSource.ISCSI)
+		SetDefaultsISCSIPersistentVolumeSource(in.Spec.PersistentVolumeSource.ISCSI)
 	}
 	if in.Spec.PersistentVolumeSource.AzureDisk != nil {
-		SetDefaults_AzureDiskVolumeSource(in.Spec.PersistentVolumeSource.AzureDisk)
+		SetDefaultsAzureDiskVolumeSource(in.Spec.PersistentVolumeSource.AzureDisk)
 	}
 	if in.Spec.PersistentVolumeSource.ScaleIO != nil {
-		SetDefaults_ScaleIOPersistentVolumeSource(in.Spec.PersistentVolumeSource.ScaleIO)
+		SetDefaultsScaleIOPersistentVolumeSource(in.Spec.PersistentVolumeSource.ScaleIO)
 	}
 }
 
 func SetObjectDefaults_PersistentVolumeClaim(in *v1.PersistentVolumeClaim) {
-	SetDefaults_PersistentVolumeClaim(in)
-	SetDefaults_PersistentVolumeClaimSpec(&in.Spec)
-	SetDefaults_ResourceList(&in.Spec.Resources.Limits)
-	SetDefaults_ResourceList(&in.Spec.Resources.Requests)
-	SetDefaults_ResourceList(&in.Status.Capacity)
-	SetDefaults_ResourceList(&in.Status.AllocatedResources)
+	SetDefaultsPersistentVolumeClaim(in)
+	SetDefaultsPersistentVolumeClaimSpec(&in.Spec)
+	SetDefaultsResourceList(&in.Spec.Resources.Limits)
+	SetDefaultsResourceList(&in.Spec.Resources.Requests)
+	SetDefaultsResourceList(&in.Status.Capacity)
+	SetDefaultsResourceList(&in.Status.AllocatedResources)
 }
 
 func SetObjectDefaults_PersistentVolumeClaimList(in *v1.PersistentVolumeClaimList) {
@@ -171,69 +171,69 @@ func SetObjectDefaults_PersistentVolumeList(in *v1.PersistentVolumeList) {
 }
 
 func SetObjectDefaults_Pod(in *v1.Pod) {
-	SetDefaults_Pod(in)
-	SetDefaults_PodSpec(&in.Spec)
+	SetDefaultsPod(in)
+	SetDefaultsPodSpec(&in.Spec)
 	for i := range in.Spec.Volumes {
 		a := &in.Spec.Volumes[i]
-		SetDefaults_Volume(a)
+		SetDefaultsVolume(a)
 		if a.VolumeSource.HostPath != nil {
-			SetDefaults_HostPathVolumeSource(a.VolumeSource.HostPath)
+			SetDefaultsHostPathVolumeSource(a.VolumeSource.HostPath)
 		}
 		if a.VolumeSource.Secret != nil {
-			SetDefaults_SecretVolumeSource(a.VolumeSource.Secret)
+			SetDefaultsSecretVolumeSource(a.VolumeSource.Secret)
 		}
 		if a.VolumeSource.ISCSI != nil {
-			SetDefaults_ISCSIVolumeSource(a.VolumeSource.ISCSI)
+			SetDefaultsISCSIVolumeSource(a.VolumeSource.ISCSI)
 		}
 		if a.VolumeSource.RBD != nil {
-			SetDefaults_RBDVolumeSource(a.VolumeSource.RBD)
+			SetDefaultsRBDVolumeSource(a.VolumeSource.RBD)
 		}
 		if a.VolumeSource.DownwardAPI != nil {
-			SetDefaults_DownwardAPIVolumeSource(a.VolumeSource.DownwardAPI)
+			SetDefaultsDownwardAPIVolumeSource(a.VolumeSource.DownwardAPI)
 			for j := range a.VolumeSource.DownwardAPI.Items {
 				b := &a.VolumeSource.DownwardAPI.Items[j]
 				if b.FieldRef != nil {
-					SetDefaults_ObjectFieldSelector(b.FieldRef)
+					SetDefaultsObjectFieldSelector(b.FieldRef)
 				}
 			}
 		}
 		if a.VolumeSource.ConfigMap != nil {
-			SetDefaults_ConfigMapVolumeSource(a.VolumeSource.ConfigMap)
+			SetDefaultsConfigMapVolumeSource(a.VolumeSource.ConfigMap)
 		}
 		if a.VolumeSource.AzureDisk != nil {
-			SetDefaults_AzureDiskVolumeSource(a.VolumeSource.AzureDisk)
+			SetDefaultsAzureDiskVolumeSource(a.VolumeSource.AzureDisk)
 		}
 		if a.VolumeSource.Projected != nil {
-			SetDefaults_ProjectedVolumeSource(a.VolumeSource.Projected)
+			SetDefaultsProjectedVolumeSource(a.VolumeSource.Projected)
 			for j := range a.VolumeSource.Projected.Sources {
 				b := &a.VolumeSource.Projected.Sources[j]
 				if b.DownwardAPI != nil {
 					for k := range b.DownwardAPI.Items {
 						c := &b.DownwardAPI.Items[k]
 						if c.FieldRef != nil {
-							SetDefaults_ObjectFieldSelector(c.FieldRef)
+							SetDefaultsObjectFieldSelector(c.FieldRef)
 						}
 					}
 				}
 				if b.ServiceAccountToken != nil {
-					SetDefaults_ServiceAccountTokenProjection(b.ServiceAccountToken)
+					SetDefaultsServiceAccountTokenProjection(b.ServiceAccountToken)
 				}
 			}
 		}
 		if a.VolumeSource.ScaleIO != nil {
-			SetDefaults_ScaleIOVolumeSource(a.VolumeSource.ScaleIO)
+			SetDefaultsScaleIOVolumeSource(a.VolumeSource.ScaleIO)
 		}
 		if a.VolumeSource.Ephemeral != nil {
 			if a.VolumeSource.Ephemeral.VolumeClaimTemplate != nil {
-				SetDefaults_PersistentVolumeClaimSpec(&a.VolumeSource.Ephemeral.VolumeClaimTemplate.Spec)
-				SetDefaults_ResourceList(&a.VolumeSource.Ephemeral.VolumeClaimTemplate.Spec.Resources.Limits)
-				SetDefaults_ResourceList(&a.VolumeSource.Ephemeral.VolumeClaimTemplate.Spec.Resources.Requests)
+				SetDefaultsPersistentVolumeClaimSpec(&a.VolumeSource.Ephemeral.VolumeClaimTemplate.Spec)
+				SetDefaultsResourceList(&a.VolumeSource.Ephemeral.VolumeClaimTemplate.Spec.Resources.Limits)
+				SetDefaultsResourceList(&a.VolumeSource.Ephemeral.VolumeClaimTemplate.Spec.Resources.Requests)
 			}
 		}
 	}
 	for i := range in.Spec.InitContainers {
 		a := &in.Spec.InitContainers[i]
-		SetDefaults_Container(a)
+		SetDefaultsContainer(a)
 		for j := range a.Ports {
 			b := &a.Ports[j]
 			if b.Protocol == "" {
@@ -244,16 +244,16 @@ func SetObjectDefaults_Pod(in *v1.Pod) {
 			b := &a.Env[j]
 			if b.ValueFrom != nil {
 				if b.ValueFrom.FieldRef != nil {
-					SetDefaults_ObjectFieldSelector(b.ValueFrom.FieldRef)
+					SetDefaultsObjectFieldSelector(b.ValueFrom.FieldRef)
 				}
 			}
 		}
-		SetDefaults_ResourceList(&a.Resources.Limits)
-		SetDefaults_ResourceList(&a.Resources.Requests)
+		SetDefaultsResourceList(&a.Resources.Limits)
+		SetDefaultsResourceList(&a.Resources.Requests)
 		if a.LivenessProbe != nil {
-			SetDefaults_Probe(a.LivenessProbe)
+			SetDefaultsProbe(a.LivenessProbe)
 			if a.LivenessProbe.ProbeHandler.HTTPGet != nil {
-				SetDefaults_HTTPGetAction(a.LivenessProbe.ProbeHandler.HTTPGet)
+				SetDefaultsHTTPGetAction(a.LivenessProbe.ProbeHandler.HTTPGet)
 			}
 			if a.LivenessProbe.ProbeHandler.GRPC != nil {
 				if a.LivenessProbe.ProbeHandler.GRPC.Service == nil {
@@ -263,9 +263,9 @@ func SetObjectDefaults_Pod(in *v1.Pod) {
 			}
 		}
 		if a.ReadinessProbe != nil {
-			SetDefaults_Probe(a.ReadinessProbe)
+			SetDefaultsProbe(a.ReadinessProbe)
 			if a.ReadinessProbe.ProbeHandler.HTTPGet != nil {
-				SetDefaults_HTTPGetAction(a.ReadinessProbe.ProbeHandler.HTTPGet)
+				SetDefaultsHTTPGetAction(a.ReadinessProbe.ProbeHandler.HTTPGet)
 			}
 			if a.ReadinessProbe.ProbeHandler.GRPC != nil {
 				if a.ReadinessProbe.ProbeHandler.GRPC.Service == nil {
@@ -275,9 +275,9 @@ func SetObjectDefaults_Pod(in *v1.Pod) {
 			}
 		}
 		if a.StartupProbe != nil {
-			SetDefaults_Probe(a.StartupProbe)
+			SetDefaultsProbe(a.StartupProbe)
 			if a.StartupProbe.ProbeHandler.HTTPGet != nil {
-				SetDefaults_HTTPGetAction(a.StartupProbe.ProbeHandler.HTTPGet)
+				SetDefaultsHTTPGetAction(a.StartupProbe.ProbeHandler.HTTPGet)
 			}
 			if a.StartupProbe.ProbeHandler.GRPC != nil {
 				if a.StartupProbe.ProbeHandler.GRPC.Service == nil {
@@ -289,19 +289,19 @@ func SetObjectDefaults_Pod(in *v1.Pod) {
 		if a.Lifecycle != nil {
 			if a.Lifecycle.PostStart != nil {
 				if a.Lifecycle.PostStart.HTTPGet != nil {
-					SetDefaults_HTTPGetAction(a.Lifecycle.PostStart.HTTPGet)
+					SetDefaultsHTTPGetAction(a.Lifecycle.PostStart.HTTPGet)
 				}
 			}
 			if a.Lifecycle.PreStop != nil {
 				if a.Lifecycle.PreStop.HTTPGet != nil {
-					SetDefaults_HTTPGetAction(a.Lifecycle.PreStop.HTTPGet)
+					SetDefaultsHTTPGetAction(a.Lifecycle.PreStop.HTTPGet)
 				}
 			}
 		}
 	}
 	for i := range in.Spec.Containers {
 		a := &in.Spec.Containers[i]
-		SetDefaults_Container(a)
+		SetDefaultsContainer(a)
 		for j := range a.Ports {
 			b := &a.Ports[j]
 			if b.Protocol == "" {
@@ -312,16 +312,16 @@ func SetObjectDefaults_Pod(in *v1.Pod) {
 			b := &a.Env[j]
 			if b.ValueFrom != nil {
 				if b.ValueFrom.FieldRef != nil {
-					SetDefaults_ObjectFieldSelector(b.ValueFrom.FieldRef)
+					SetDefaultsObjectFieldSelector(b.ValueFrom.FieldRef)
 				}
 			}
 		}
-		SetDefaults_ResourceList(&a.Resources.Limits)
-		SetDefaults_ResourceList(&a.Resources.Requests)
+		SetDefaultsResourceList(&a.Resources.Limits)
+		SetDefaultsResourceList(&a.Resources.Requests)
 		if a.LivenessProbe != nil {
-			SetDefaults_Probe(a.LivenessProbe)
+			SetDefaultsProbe(a.LivenessProbe)
 			if a.LivenessProbe.ProbeHandler.HTTPGet != nil {
-				SetDefaults_HTTPGetAction(a.LivenessProbe.ProbeHandler.HTTPGet)
+				SetDefaultsHTTPGetAction(a.LivenessProbe.ProbeHandler.HTTPGet)
 			}
 			if a.LivenessProbe.ProbeHandler.GRPC != nil {
 				if a.LivenessProbe.ProbeHandler.GRPC.Service == nil {
@@ -331,9 +331,9 @@ func SetObjectDefaults_Pod(in *v1.Pod) {
 			}
 		}
 		if a.ReadinessProbe != nil {
-			SetDefaults_Probe(a.ReadinessProbe)
+			SetDefaultsProbe(a.ReadinessProbe)
 			if a.ReadinessProbe.ProbeHandler.HTTPGet != nil {
-				SetDefaults_HTTPGetAction(a.ReadinessProbe.ProbeHandler.HTTPGet)
+				SetDefaultsHTTPGetAction(a.ReadinessProbe.ProbeHandler.HTTPGet)
 			}
 			if a.ReadinessProbe.ProbeHandler.GRPC != nil {
 				if a.ReadinessProbe.ProbeHandler.GRPC.Service == nil {
@@ -343,9 +343,9 @@ func SetObjectDefaults_Pod(in *v1.Pod) {
 			}
 		}
 		if a.StartupProbe != nil {
-			SetDefaults_Probe(a.StartupProbe)
+			SetDefaultsProbe(a.StartupProbe)
 			if a.StartupProbe.ProbeHandler.HTTPGet != nil {
-				SetDefaults_HTTPGetAction(a.StartupProbe.ProbeHandler.HTTPGet)
+				SetDefaultsHTTPGetAction(a.StartupProbe.ProbeHandler.HTTPGet)
 			}
 			if a.StartupProbe.ProbeHandler.GRPC != nil {
 				if a.StartupProbe.ProbeHandler.GRPC.Service == nil {
@@ -357,19 +357,19 @@ func SetObjectDefaults_Pod(in *v1.Pod) {
 		if a.Lifecycle != nil {
 			if a.Lifecycle.PostStart != nil {
 				if a.Lifecycle.PostStart.HTTPGet != nil {
-					SetDefaults_HTTPGetAction(a.Lifecycle.PostStart.HTTPGet)
+					SetDefaultsHTTPGetAction(a.Lifecycle.PostStart.HTTPGet)
 				}
 			}
 			if a.Lifecycle.PreStop != nil {
 				if a.Lifecycle.PreStop.HTTPGet != nil {
-					SetDefaults_HTTPGetAction(a.Lifecycle.PreStop.HTTPGet)
+					SetDefaultsHTTPGetAction(a.Lifecycle.PreStop.HTTPGet)
 				}
 			}
 		}
 	}
 	for i := range in.Spec.EphemeralContainers {
 		a := &in.Spec.EphemeralContainers[i]
-		SetDefaults_EphemeralContainer(a)
+		SetDefaultsEphemeralContainer(a)
 		for j := range a.EphemeralContainerCommon.Ports {
 			b := &a.EphemeralContainerCommon.Ports[j]
 			if b.Protocol == "" {
@@ -380,16 +380,16 @@ func SetObjectDefaults_Pod(in *v1.Pod) {
 			b := &a.EphemeralContainerCommon.Env[j]
 			if b.ValueFrom != nil {
 				if b.ValueFrom.FieldRef != nil {
-					SetDefaults_ObjectFieldSelector(b.ValueFrom.FieldRef)
+					SetDefaultsObjectFieldSelector(b.ValueFrom.FieldRef)
 				}
 			}
 		}
-		SetDefaults_ResourceList(&a.EphemeralContainerCommon.Resources.Limits)
-		SetDefaults_ResourceList(&a.EphemeralContainerCommon.Resources.Requests)
+		SetDefaultsResourceList(&a.EphemeralContainerCommon.Resources.Limits)
+		SetDefaultsResourceList(&a.EphemeralContainerCommon.Resources.Requests)
 		if a.EphemeralContainerCommon.LivenessProbe != nil {
-			SetDefaults_Probe(a.EphemeralContainerCommon.LivenessProbe)
+			SetDefaultsProbe(a.EphemeralContainerCommon.LivenessProbe)
 			if a.EphemeralContainerCommon.LivenessProbe.ProbeHandler.HTTPGet != nil {
-				SetDefaults_HTTPGetAction(a.EphemeralContainerCommon.LivenessProbe.ProbeHandler.HTTPGet)
+				SetDefaultsHTTPGetAction(a.EphemeralContainerCommon.LivenessProbe.ProbeHandler.HTTPGet)
 			}
 			if a.EphemeralContainerCommon.LivenessProbe.ProbeHandler.GRPC != nil {
 				if a.EphemeralContainerCommon.LivenessProbe.ProbeHandler.GRPC.Service == nil {
@@ -399,9 +399,9 @@ func SetObjectDefaults_Pod(in *v1.Pod) {
 			}
 		}
 		if a.EphemeralContainerCommon.ReadinessProbe != nil {
-			SetDefaults_Probe(a.EphemeralContainerCommon.ReadinessProbe)
+			SetDefaultsProbe(a.EphemeralContainerCommon.ReadinessProbe)
 			if a.EphemeralContainerCommon.ReadinessProbe.ProbeHandler.HTTPGet != nil {
-				SetDefaults_HTTPGetAction(a.EphemeralContainerCommon.ReadinessProbe.ProbeHandler.HTTPGet)
+				SetDefaultsHTTPGetAction(a.EphemeralContainerCommon.ReadinessProbe.ProbeHandler.HTTPGet)
 			}
 			if a.EphemeralContainerCommon.ReadinessProbe.ProbeHandler.GRPC != nil {
 				if a.EphemeralContainerCommon.ReadinessProbe.ProbeHandler.GRPC.Service == nil {
@@ -411,9 +411,9 @@ func SetObjectDefaults_Pod(in *v1.Pod) {
 			}
 		}
 		if a.EphemeralContainerCommon.StartupProbe != nil {
-			SetDefaults_Probe(a.EphemeralContainerCommon.StartupProbe)
+			SetDefaultsProbe(a.EphemeralContainerCommon.StartupProbe)
 			if a.EphemeralContainerCommon.StartupProbe.ProbeHandler.HTTPGet != nil {
-				SetDefaults_HTTPGetAction(a.EphemeralContainerCommon.StartupProbe.ProbeHandler.HTTPGet)
+				SetDefaultsHTTPGetAction(a.EphemeralContainerCommon.StartupProbe.ProbeHandler.HTTPGet)
 			}
 			if a.EphemeralContainerCommon.StartupProbe.ProbeHandler.GRPC != nil {
 				if a.EphemeralContainerCommon.StartupProbe.ProbeHandler.GRPC.Service == nil {
@@ -425,39 +425,39 @@ func SetObjectDefaults_Pod(in *v1.Pod) {
 		if a.EphemeralContainerCommon.Lifecycle != nil {
 			if a.EphemeralContainerCommon.Lifecycle.PostStart != nil {
 				if a.EphemeralContainerCommon.Lifecycle.PostStart.HTTPGet != nil {
-					SetDefaults_HTTPGetAction(a.EphemeralContainerCommon.Lifecycle.PostStart.HTTPGet)
+					SetDefaultsHTTPGetAction(a.EphemeralContainerCommon.Lifecycle.PostStart.HTTPGet)
 				}
 			}
 			if a.EphemeralContainerCommon.Lifecycle.PreStop != nil {
 				if a.EphemeralContainerCommon.Lifecycle.PreStop.HTTPGet != nil {
-					SetDefaults_HTTPGetAction(a.EphemeralContainerCommon.Lifecycle.PreStop.HTTPGet)
+					SetDefaultsHTTPGetAction(a.EphemeralContainerCommon.Lifecycle.PreStop.HTTPGet)
 				}
 			}
 		}
 	}
-	SetDefaults_ResourceList(&in.Spec.Overhead)
+	SetDefaultsResourceList(&in.Spec.Overhead)
 	for i := range in.Status.InitContainerStatuses {
 		a := &in.Status.InitContainerStatuses[i]
-		SetDefaults_ResourceList(&a.AllocatedResources)
+		SetDefaultsResourceList(&a.AllocatedResources)
 		if a.Resources != nil {
-			SetDefaults_ResourceList(&a.Resources.Limits)
-			SetDefaults_ResourceList(&a.Resources.Requests)
+			SetDefaultsResourceList(&a.Resources.Limits)
+			SetDefaultsResourceList(&a.Resources.Requests)
 		}
 	}
 	for i := range in.Status.ContainerStatuses {
 		a := &in.Status.ContainerStatuses[i]
-		SetDefaults_ResourceList(&a.AllocatedResources)
+		SetDefaultsResourceList(&a.AllocatedResources)
 		if a.Resources != nil {
-			SetDefaults_ResourceList(&a.Resources.Limits)
-			SetDefaults_ResourceList(&a.Resources.Requests)
+			SetDefaultsResourceList(&a.Resources.Limits)
+			SetDefaultsResourceList(&a.Resources.Requests)
 		}
 	}
 	for i := range in.Status.EphemeralContainerStatuses {
 		a := &in.Status.EphemeralContainerStatuses[i]
-		SetDefaults_ResourceList(&a.AllocatedResources)
+		SetDefaultsResourceList(&a.AllocatedResources)
 		if a.Resources != nil {
-			SetDefaults_ResourceList(&a.Resources.Limits)
-			SetDefaults_ResourceList(&a.Resources.Requests)
+			SetDefaultsResourceList(&a.Resources.Limits)
+			SetDefaultsResourceList(&a.Resources.Requests)
 		}
 	}
 }
@@ -472,93 +472,93 @@ func SetObjectDefaults_PodList(in *v1.PodList) {
 func SetObjectDefaults_PodStatusResult(in *v1.PodStatusResult) {
 	for i := range in.Status.InitContainerStatuses {
 		a := &in.Status.InitContainerStatuses[i]
-		SetDefaults_ResourceList(&a.AllocatedResources)
+		SetDefaultsResourceList(&a.AllocatedResources)
 		if a.Resources != nil {
-			SetDefaults_ResourceList(&a.Resources.Limits)
-			SetDefaults_ResourceList(&a.Resources.Requests)
+			SetDefaultsResourceList(&a.Resources.Limits)
+			SetDefaultsResourceList(&a.Resources.Requests)
 		}
 	}
 	for i := range in.Status.ContainerStatuses {
 		a := &in.Status.ContainerStatuses[i]
-		SetDefaults_ResourceList(&a.AllocatedResources)
+		SetDefaultsResourceList(&a.AllocatedResources)
 		if a.Resources != nil {
-			SetDefaults_ResourceList(&a.Resources.Limits)
-			SetDefaults_ResourceList(&a.Resources.Requests)
+			SetDefaultsResourceList(&a.Resources.Limits)
+			SetDefaultsResourceList(&a.Resources.Requests)
 		}
 	}
 	for i := range in.Status.EphemeralContainerStatuses {
 		a := &in.Status.EphemeralContainerStatuses[i]
-		SetDefaults_ResourceList(&a.AllocatedResources)
+		SetDefaultsResourceList(&a.AllocatedResources)
 		if a.Resources != nil {
-			SetDefaults_ResourceList(&a.Resources.Limits)
-			SetDefaults_ResourceList(&a.Resources.Requests)
+			SetDefaultsResourceList(&a.Resources.Limits)
+			SetDefaultsResourceList(&a.Resources.Requests)
 		}
 	}
 }
 
 func SetObjectDefaults_PodTemplate(in *v1.PodTemplate) {
-	SetDefaults_PodSpec(&in.Template.Spec)
+	SetDefaultsPodSpec(&in.Template.Spec)
 	for i := range in.Template.Spec.Volumes {
 		a := &in.Template.Spec.Volumes[i]
-		SetDefaults_Volume(a)
+		SetDefaultsVolume(a)
 		if a.VolumeSource.HostPath != nil {
-			SetDefaults_HostPathVolumeSource(a.VolumeSource.HostPath)
+			SetDefaultsHostPathVolumeSource(a.VolumeSource.HostPath)
 		}
 		if a.VolumeSource.Secret != nil {
-			SetDefaults_SecretVolumeSource(a.VolumeSource.Secret)
+			SetDefaultsSecretVolumeSource(a.VolumeSource.Secret)
 		}
 		if a.VolumeSource.ISCSI != nil {
-			SetDefaults_ISCSIVolumeSource(a.VolumeSource.ISCSI)
+			SetDefaultsISCSIVolumeSource(a.VolumeSource.ISCSI)
 		}
 		if a.VolumeSource.RBD != nil {
-			SetDefaults_RBDVolumeSource(a.VolumeSource.RBD)
+			SetDefaultsRBDVolumeSource(a.VolumeSource.RBD)
 		}
 		if a.VolumeSource.DownwardAPI != nil {
-			SetDefaults_DownwardAPIVolumeSource(a.VolumeSource.DownwardAPI)
+			SetDefaultsDownwardAPIVolumeSource(a.VolumeSource.DownwardAPI)
 			for j := range a.VolumeSource.DownwardAPI.Items {
 				b := &a.VolumeSource.DownwardAPI.Items[j]
 				if b.FieldRef != nil {
-					SetDefaults_ObjectFieldSelector(b.FieldRef)
+					SetDefaultsObjectFieldSelector(b.FieldRef)
 				}
 			}
 		}
 		if a.VolumeSource.ConfigMap != nil {
-			SetDefaults_ConfigMapVolumeSource(a.VolumeSource.ConfigMap)
+			SetDefaultsConfigMapVolumeSource(a.VolumeSource.ConfigMap)
 		}
 		if a.VolumeSource.AzureDisk != nil {
-			SetDefaults_AzureDiskVolumeSource(a.VolumeSource.AzureDisk)
+			SetDefaultsAzureDiskVolumeSource(a.VolumeSource.AzureDisk)
 		}
 		if a.VolumeSource.Projected != nil {
-			SetDefaults_ProjectedVolumeSource(a.VolumeSource.Projected)
+			SetDefaultsProjectedVolumeSource(a.VolumeSource.Projected)
 			for j := range a.VolumeSource.Projected.Sources {
 				b := &a.VolumeSource.Projected.Sources[j]
 				if b.DownwardAPI != nil {
 					for k := range b.DownwardAPI.Items {
 						c := &b.DownwardAPI.Items[k]
 						if c.FieldRef != nil {
-							SetDefaults_ObjectFieldSelector(c.FieldRef)
+							SetDefaultsObjectFieldSelector(c.FieldRef)
 						}
 					}
 				}
 				if b.ServiceAccountToken != nil {
-					SetDefaults_ServiceAccountTokenProjection(b.ServiceAccountToken)
+					SetDefaultsServiceAccountTokenProjection(b.ServiceAccountToken)
 				}
 			}
 		}
 		if a.VolumeSource.ScaleIO != nil {
-			SetDefaults_ScaleIOVolumeSource(a.VolumeSource.ScaleIO)
+			SetDefaultsScaleIOVolumeSource(a.VolumeSource.ScaleIO)
 		}
 		if a.VolumeSource.Ephemeral != nil {
 			if a.VolumeSource.Ephemeral.VolumeClaimTemplate != nil {
-				SetDefaults_PersistentVolumeClaimSpec(&a.VolumeSource.Ephemeral.VolumeClaimTemplate.Spec)
-				SetDefaults_ResourceList(&a.VolumeSource.Ephemeral.VolumeClaimTemplate.Spec.Resources.Limits)
-				SetDefaults_ResourceList(&a.VolumeSource.Ephemeral.VolumeClaimTemplate.Spec.Resources.Requests)
+				SetDefaultsPersistentVolumeClaimSpec(&a.VolumeSource.Ephemeral.VolumeClaimTemplate.Spec)
+				SetDefaultsResourceList(&a.VolumeSource.Ephemeral.VolumeClaimTemplate.Spec.Resources.Limits)
+				SetDefaultsResourceList(&a.VolumeSource.Ephemeral.VolumeClaimTemplate.Spec.Resources.Requests)
 			}
 		}
 	}
 	for i := range in.Template.Spec.InitContainers {
 		a := &in.Template.Spec.InitContainers[i]
-		SetDefaults_Container(a)
+		SetDefaultsContainer(a)
 		for j := range a.Ports {
 			b := &a.Ports[j]
 			if b.Protocol == "" {
@@ -569,16 +569,16 @@ func SetObjectDefaults_PodTemplate(in *v1.PodTemplate) {
 			b := &a.Env[j]
 			if b.ValueFrom != nil {
 				if b.ValueFrom.FieldRef != nil {
-					SetDefaults_ObjectFieldSelector(b.ValueFrom.FieldRef)
+					SetDefaultsObjectFieldSelector(b.ValueFrom.FieldRef)
 				}
 			}
 		}
-		SetDefaults_ResourceList(&a.Resources.Limits)
-		SetDefaults_ResourceList(&a.Resources.Requests)
+		SetDefaultsResourceList(&a.Resources.Limits)
+		SetDefaultsResourceList(&a.Resources.Requests)
 		if a.LivenessProbe != nil {
-			SetDefaults_Probe(a.LivenessProbe)
+			SetDefaultsProbe(a.LivenessProbe)
 			if a.LivenessProbe.ProbeHandler.HTTPGet != nil {
-				SetDefaults_HTTPGetAction(a.LivenessProbe.ProbeHandler.HTTPGet)
+				SetDefaultsHTTPGetAction(a.LivenessProbe.ProbeHandler.HTTPGet)
 			}
 			if a.LivenessProbe.ProbeHandler.GRPC != nil {
 				if a.LivenessProbe.ProbeHandler.GRPC.Service == nil {
@@ -588,9 +588,9 @@ func SetObjectDefaults_PodTemplate(in *v1.PodTemplate) {
 			}
 		}
 		if a.ReadinessProbe != nil {
-			SetDefaults_Probe(a.ReadinessProbe)
+			SetDefaultsProbe(a.ReadinessProbe)
 			if a.ReadinessProbe.ProbeHandler.HTTPGet != nil {
-				SetDefaults_HTTPGetAction(a.ReadinessProbe.ProbeHandler.HTTPGet)
+				SetDefaultsHTTPGetAction(a.ReadinessProbe.ProbeHandler.HTTPGet)
 			}
 			if a.ReadinessProbe.ProbeHandler.GRPC != nil {
 				if a.ReadinessProbe.ProbeHandler.GRPC.Service == nil {
@@ -600,9 +600,9 @@ func SetObjectDefaults_PodTemplate(in *v1.PodTemplate) {
 			}
 		}
 		if a.StartupProbe != nil {
-			SetDefaults_Probe(a.StartupProbe)
+			SetDefaultsProbe(a.StartupProbe)
 			if a.StartupProbe.ProbeHandler.HTTPGet != nil {
-				SetDefaults_HTTPGetAction(a.StartupProbe.ProbeHandler.HTTPGet)
+				SetDefaultsHTTPGetAction(a.StartupProbe.ProbeHandler.HTTPGet)
 			}
 			if a.StartupProbe.ProbeHandler.GRPC != nil {
 				if a.StartupProbe.ProbeHandler.GRPC.Service == nil {
@@ -614,19 +614,19 @@ func SetObjectDefaults_PodTemplate(in *v1.PodTemplate) {
 		if a.Lifecycle != nil {
 			if a.Lifecycle.PostStart != nil {
 				if a.Lifecycle.PostStart.HTTPGet != nil {
-					SetDefaults_HTTPGetAction(a.Lifecycle.PostStart.HTTPGet)
+					SetDefaultsHTTPGetAction(a.Lifecycle.PostStart.HTTPGet)
 				}
 			}
 			if a.Lifecycle.PreStop != nil {
 				if a.Lifecycle.PreStop.HTTPGet != nil {
-					SetDefaults_HTTPGetAction(a.Lifecycle.PreStop.HTTPGet)
+					SetDefaultsHTTPGetAction(a.Lifecycle.PreStop.HTTPGet)
 				}
 			}
 		}
 	}
 	for i := range in.Template.Spec.Containers {
 		a := &in.Template.Spec.Containers[i]
-		SetDefaults_Container(a)
+		SetDefaultsContainer(a)
 		for j := range a.Ports {
 			b := &a.Ports[j]
 			if b.Protocol == "" {
@@ -637,16 +637,16 @@ func SetObjectDefaults_PodTemplate(in *v1.PodTemplate) {
 			b := &a.Env[j]
 			if b.ValueFrom != nil {
 				if b.ValueFrom.FieldRef != nil {
-					SetDefaults_ObjectFieldSelector(b.ValueFrom.FieldRef)
+					SetDefaultsObjectFieldSelector(b.ValueFrom.FieldRef)
 				}
 			}
 		}
-		SetDefaults_ResourceList(&a.Resources.Limits)
-		SetDefaults_ResourceList(&a.Resources.Requests)
+		SetDefaultsResourceList(&a.Resources.Limits)
+		SetDefaultsResourceList(&a.Resources.Requests)
 		if a.LivenessProbe != nil {
-			SetDefaults_Probe(a.LivenessProbe)
+			SetDefaultsProbe(a.LivenessProbe)
 			if a.LivenessProbe.ProbeHandler.HTTPGet != nil {
-				SetDefaults_HTTPGetAction(a.LivenessProbe.ProbeHandler.HTTPGet)
+				SetDefaultsHTTPGetAction(a.LivenessProbe.ProbeHandler.HTTPGet)
 			}
 			if a.LivenessProbe.ProbeHandler.GRPC != nil {
 				if a.LivenessProbe.ProbeHandler.GRPC.Service == nil {
@@ -656,9 +656,9 @@ func SetObjectDefaults_PodTemplate(in *v1.PodTemplate) {
 			}
 		}
 		if a.ReadinessProbe != nil {
-			SetDefaults_Probe(a.ReadinessProbe)
+			SetDefaultsProbe(a.ReadinessProbe)
 			if a.ReadinessProbe.ProbeHandler.HTTPGet != nil {
-				SetDefaults_HTTPGetAction(a.ReadinessProbe.ProbeHandler.HTTPGet)
+				SetDefaultsHTTPGetAction(a.ReadinessProbe.ProbeHandler.HTTPGet)
 			}
 			if a.ReadinessProbe.ProbeHandler.GRPC != nil {
 				if a.ReadinessProbe.ProbeHandler.GRPC.Service == nil {
@@ -668,9 +668,9 @@ func SetObjectDefaults_PodTemplate(in *v1.PodTemplate) {
 			}
 		}
 		if a.StartupProbe != nil {
-			SetDefaults_Probe(a.StartupProbe)
+			SetDefaultsProbe(a.StartupProbe)
 			if a.StartupProbe.ProbeHandler.HTTPGet != nil {
-				SetDefaults_HTTPGetAction(a.StartupProbe.ProbeHandler.HTTPGet)
+				SetDefaultsHTTPGetAction(a.StartupProbe.ProbeHandler.HTTPGet)
 			}
 			if a.StartupProbe.ProbeHandler.GRPC != nil {
 				if a.StartupProbe.ProbeHandler.GRPC.Service == nil {
@@ -682,19 +682,19 @@ func SetObjectDefaults_PodTemplate(in *v1.PodTemplate) {
 		if a.Lifecycle != nil {
 			if a.Lifecycle.PostStart != nil {
 				if a.Lifecycle.PostStart.HTTPGet != nil {
-					SetDefaults_HTTPGetAction(a.Lifecycle.PostStart.HTTPGet)
+					SetDefaultsHTTPGetAction(a.Lifecycle.PostStart.HTTPGet)
 				}
 			}
 			if a.Lifecycle.PreStop != nil {
 				if a.Lifecycle.PreStop.HTTPGet != nil {
-					SetDefaults_HTTPGetAction(a.Lifecycle.PreStop.HTTPGet)
+					SetDefaultsHTTPGetAction(a.Lifecycle.PreStop.HTTPGet)
 				}
 			}
 		}
 	}
 	for i := range in.Template.Spec.EphemeralContainers {
 		a := &in.Template.Spec.EphemeralContainers[i]
-		SetDefaults_EphemeralContainer(a)
+		SetDefaultsEphemeralContainer(a)
 		for j := range a.EphemeralContainerCommon.Ports {
 			b := &a.EphemeralContainerCommon.Ports[j]
 			if b.Protocol == "" {
@@ -705,16 +705,16 @@ func SetObjectDefaults_PodTemplate(in *v1.PodTemplate) {
 			b := &a.EphemeralContainerCommon.Env[j]
 			if b.ValueFrom != nil {
 				if b.ValueFrom.FieldRef != nil {
-					SetDefaults_ObjectFieldSelector(b.ValueFrom.FieldRef)
+					SetDefaultsObjectFieldSelector(b.ValueFrom.FieldRef)
 				}
 			}
 		}
-		SetDefaults_ResourceList(&a.EphemeralContainerCommon.Resources.Limits)
-		SetDefaults_ResourceList(&a.EphemeralContainerCommon.Resources.Requests)
+		SetDefaultsResourceList(&a.EphemeralContainerCommon.Resources.Limits)
+		SetDefaultsResourceList(&a.EphemeralContainerCommon.Resources.Requests)
 		if a.EphemeralContainerCommon.LivenessProbe != nil {
-			SetDefaults_Probe(a.EphemeralContainerCommon.LivenessProbe)
+			SetDefaultsProbe(a.EphemeralContainerCommon.LivenessProbe)
 			if a.EphemeralContainerCommon.LivenessProbe.ProbeHandler.HTTPGet != nil {
-				SetDefaults_HTTPGetAction(a.EphemeralContainerCommon.LivenessProbe.ProbeHandler.HTTPGet)
+				SetDefaultsHTTPGetAction(a.EphemeralContainerCommon.LivenessProbe.ProbeHandler.HTTPGet)
 			}
 			if a.EphemeralContainerCommon.LivenessProbe.ProbeHandler.GRPC != nil {
 				if a.EphemeralContainerCommon.LivenessProbe.ProbeHandler.GRPC.Service == nil {
@@ -724,9 +724,9 @@ func SetObjectDefaults_PodTemplate(in *v1.PodTemplate) {
 			}
 		}
 		if a.EphemeralContainerCommon.ReadinessProbe != nil {
-			SetDefaults_Probe(a.EphemeralContainerCommon.ReadinessProbe)
+			SetDefaultsProbe(a.EphemeralContainerCommon.ReadinessProbe)
 			if a.EphemeralContainerCommon.ReadinessProbe.ProbeHandler.HTTPGet != nil {
-				SetDefaults_HTTPGetAction(a.EphemeralContainerCommon.ReadinessProbe.ProbeHandler.HTTPGet)
+				SetDefaultsHTTPGetAction(a.EphemeralContainerCommon.ReadinessProbe.ProbeHandler.HTTPGet)
 			}
 			if a.EphemeralContainerCommon.ReadinessProbe.ProbeHandler.GRPC != nil {
 				if a.EphemeralContainerCommon.ReadinessProbe.ProbeHandler.GRPC.Service == nil {
@@ -736,9 +736,9 @@ func SetObjectDefaults_PodTemplate(in *v1.PodTemplate) {
 			}
 		}
 		if a.EphemeralContainerCommon.StartupProbe != nil {
-			SetDefaults_Probe(a.EphemeralContainerCommon.StartupProbe)
+			SetDefaultsProbe(a.EphemeralContainerCommon.StartupProbe)
 			if a.EphemeralContainerCommon.StartupProbe.ProbeHandler.HTTPGet != nil {
-				SetDefaults_HTTPGetAction(a.EphemeralContainerCommon.StartupProbe.ProbeHandler.HTTPGet)
+				SetDefaultsHTTPGetAction(a.EphemeralContainerCommon.StartupProbe.ProbeHandler.HTTPGet)
 			}
 			if a.EphemeralContainerCommon.StartupProbe.ProbeHandler.GRPC != nil {
 				if a.EphemeralContainerCommon.StartupProbe.ProbeHandler.GRPC.Service == nil {
@@ -750,17 +750,17 @@ func SetObjectDefaults_PodTemplate(in *v1.PodTemplate) {
 		if a.EphemeralContainerCommon.Lifecycle != nil {
 			if a.EphemeralContainerCommon.Lifecycle.PostStart != nil {
 				if a.EphemeralContainerCommon.Lifecycle.PostStart.HTTPGet != nil {
-					SetDefaults_HTTPGetAction(a.EphemeralContainerCommon.Lifecycle.PostStart.HTTPGet)
+					SetDefaultsHTTPGetAction(a.EphemeralContainerCommon.Lifecycle.PostStart.HTTPGet)
 				}
 			}
 			if a.EphemeralContainerCommon.Lifecycle.PreStop != nil {
 				if a.EphemeralContainerCommon.Lifecycle.PreStop.HTTPGet != nil {
-					SetDefaults_HTTPGetAction(a.EphemeralContainerCommon.Lifecycle.PreStop.HTTPGet)
+					SetDefaultsHTTPGetAction(a.EphemeralContainerCommon.Lifecycle.PreStop.HTTPGet)
 				}
 			}
 		}
 	}
-	SetDefaults_ResourceList(&in.Template.Spec.Overhead)
+	SetDefaultsResourceList(&in.Template.Spec.Overhead)
 }
 
 func SetObjectDefaults_PodTemplateList(in *v1.PodTemplateList) {
@@ -771,70 +771,70 @@ func SetObjectDefaults_PodTemplateList(in *v1.PodTemplateList) {
 }
 
 func SetObjectDefaults_ReplicationController(in *v1.ReplicationController) {
-	SetDefaults_ReplicationController(in)
+	SetDefaultsReplicationController(in)
 	if in.Spec.Template != nil {
-		SetDefaults_PodSpec(&in.Spec.Template.Spec)
+		SetDefaultsPodSpec(&in.Spec.Template.Spec)
 		for i := range in.Spec.Template.Spec.Volumes {
 			a := &in.Spec.Template.Spec.Volumes[i]
-			SetDefaults_Volume(a)
+			SetDefaultsVolume(a)
 			if a.VolumeSource.HostPath != nil {
-				SetDefaults_HostPathVolumeSource(a.VolumeSource.HostPath)
+				SetDefaultsHostPathVolumeSource(a.VolumeSource.HostPath)
 			}
 			if a.VolumeSource.Secret != nil {
-				SetDefaults_SecretVolumeSource(a.VolumeSource.Secret)
+				SetDefaultsSecretVolumeSource(a.VolumeSource.Secret)
 			}
 			if a.VolumeSource.ISCSI != nil {
-				SetDefaults_ISCSIVolumeSource(a.VolumeSource.ISCSI)
+				SetDefaultsISCSIVolumeSource(a.VolumeSource.ISCSI)
 			}
 			if a.VolumeSource.RBD != nil {
-				SetDefaults_RBDVolumeSource(a.VolumeSource.RBD)
+				SetDefaultsRBDVolumeSource(a.VolumeSource.RBD)
 			}
 			if a.VolumeSource.DownwardAPI != nil {
-				SetDefaults_DownwardAPIVolumeSource(a.VolumeSource.DownwardAPI)
+				SetDefaultsDownwardAPIVolumeSource(a.VolumeSource.DownwardAPI)
 				for j := range a.VolumeSource.DownwardAPI.Items {
 					b := &a.VolumeSource.DownwardAPI.Items[j]
 					if b.FieldRef != nil {
-						SetDefaults_ObjectFieldSelector(b.FieldRef)
+						SetDefaultsObjectFieldSelector(b.FieldRef)
 					}
 				}
 			}
 			if a.VolumeSource.ConfigMap != nil {
-				SetDefaults_ConfigMapVolumeSource(a.VolumeSource.ConfigMap)
+				SetDefaultsConfigMapVolumeSource(a.VolumeSource.ConfigMap)
 			}
 			if a.VolumeSource.AzureDisk != nil {
-				SetDefaults_AzureDiskVolumeSource(a.VolumeSource.AzureDisk)
+				SetDefaultsAzureDiskVolumeSource(a.VolumeSource.AzureDisk)
 			}
 			if a.VolumeSource.Projected != nil {
-				SetDefaults_ProjectedVolumeSource(a.VolumeSource.Projected)
+				SetDefaultsProjectedVolumeSource(a.VolumeSource.Projected)
 				for j := range a.VolumeSource.Projected.Sources {
 					b := &a.VolumeSource.Projected.Sources[j]
 					if b.DownwardAPI != nil {
 						for k := range b.DownwardAPI.Items {
 							c := &b.DownwardAPI.Items[k]
 							if c.FieldRef != nil {
-								SetDefaults_ObjectFieldSelector(c.FieldRef)
+								SetDefaultsObjectFieldSelector(c.FieldRef)
 							}
 						}
 					}
 					if b.ServiceAccountToken != nil {
-						SetDefaults_ServiceAccountTokenProjection(b.ServiceAccountToken)
+						SetDefaultsServiceAccountTokenProjection(b.ServiceAccountToken)
 					}
 				}
 			}
 			if a.VolumeSource.ScaleIO != nil {
-				SetDefaults_ScaleIOVolumeSource(a.VolumeSource.ScaleIO)
+				SetDefaultsScaleIOVolumeSource(a.VolumeSource.ScaleIO)
 			}
 			if a.VolumeSource.Ephemeral != nil {
 				if a.VolumeSource.Ephemeral.VolumeClaimTemplate != nil {
-					SetDefaults_PersistentVolumeClaimSpec(&a.VolumeSource.Ephemeral.VolumeClaimTemplate.Spec)
-					SetDefaults_ResourceList(&a.VolumeSource.Ephemeral.VolumeClaimTemplate.Spec.Resources.Limits)
-					SetDefaults_ResourceList(&a.VolumeSource.Ephemeral.VolumeClaimTemplate.Spec.Resources.Requests)
+					SetDefaultsPersistentVolumeClaimSpec(&a.VolumeSource.Ephemeral.VolumeClaimTemplate.Spec)
+					SetDefaultsResourceList(&a.VolumeSource.Ephemeral.VolumeClaimTemplate.Spec.Resources.Limits)
+					SetDefaultsResourceList(&a.VolumeSource.Ephemeral.VolumeClaimTemplate.Spec.Resources.Requests)
 				}
 			}
 		}
 		for i := range in.Spec.Template.Spec.InitContainers {
 			a := &in.Spec.Template.Spec.InitContainers[i]
-			SetDefaults_Container(a)
+			SetDefaultsContainer(a)
 			for j := range a.Ports {
 				b := &a.Ports[j]
 				if b.Protocol == "" {
@@ -845,16 +845,16 @@ func SetObjectDefaults_ReplicationController(in *v1.ReplicationController) {
 				b := &a.Env[j]
 				if b.ValueFrom != nil {
 					if b.ValueFrom.FieldRef != nil {
-						SetDefaults_ObjectFieldSelector(b.ValueFrom.FieldRef)
+						SetDefaultsObjectFieldSelector(b.ValueFrom.FieldRef)
 					}
 				}
 			}
-			SetDefaults_ResourceList(&a.Resources.Limits)
-			SetDefaults_ResourceList(&a.Resources.Requests)
+			SetDefaultsResourceList(&a.Resources.Limits)
+			SetDefaultsResourceList(&a.Resources.Requests)
 			if a.LivenessProbe != nil {
-				SetDefaults_Probe(a.LivenessProbe)
+				SetDefaultsProbe(a.LivenessProbe)
 				if a.LivenessProbe.ProbeHandler.HTTPGet != nil {
-					SetDefaults_HTTPGetAction(a.LivenessProbe.ProbeHandler.HTTPGet)
+					SetDefaultsHTTPGetAction(a.LivenessProbe.ProbeHandler.HTTPGet)
 				}
 				if a.LivenessProbe.ProbeHandler.GRPC != nil {
 					if a.LivenessProbe.ProbeHandler.GRPC.Service == nil {
@@ -864,9 +864,9 @@ func SetObjectDefaults_ReplicationController(in *v1.ReplicationController) {
 				}
 			}
 			if a.ReadinessProbe != nil {
-				SetDefaults_Probe(a.ReadinessProbe)
+				SetDefaultsProbe(a.ReadinessProbe)
 				if a.ReadinessProbe.ProbeHandler.HTTPGet != nil {
-					SetDefaults_HTTPGetAction(a.ReadinessProbe.ProbeHandler.HTTPGet)
+					SetDefaultsHTTPGetAction(a.ReadinessProbe.ProbeHandler.HTTPGet)
 				}
 				if a.ReadinessProbe.ProbeHandler.GRPC != nil {
 					if a.ReadinessProbe.ProbeHandler.GRPC.Service == nil {
@@ -876,9 +876,9 @@ func SetObjectDefaults_ReplicationController(in *v1.ReplicationController) {
 				}
 			}
 			if a.StartupProbe != nil {
-				SetDefaults_Probe(a.StartupProbe)
+				SetDefaultsProbe(a.StartupProbe)
 				if a.StartupProbe.ProbeHandler.HTTPGet != nil {
-					SetDefaults_HTTPGetAction(a.StartupProbe.ProbeHandler.HTTPGet)
+					SetDefaultsHTTPGetAction(a.StartupProbe.ProbeHandler.HTTPGet)
 				}
 				if a.StartupProbe.ProbeHandler.GRPC != nil {
 					if a.StartupProbe.ProbeHandler.GRPC.Service == nil {
@@ -890,19 +890,19 @@ func SetObjectDefaults_ReplicationController(in *v1.ReplicationController) {
 			if a.Lifecycle != nil {
 				if a.Lifecycle.PostStart != nil {
 					if a.Lifecycle.PostStart.HTTPGet != nil {
-						SetDefaults_HTTPGetAction(a.Lifecycle.PostStart.HTTPGet)
+						SetDefaultsHTTPGetAction(a.Lifecycle.PostStart.HTTPGet)
 					}
 				}
 				if a.Lifecycle.PreStop != nil {
 					if a.Lifecycle.PreStop.HTTPGet != nil {
-						SetDefaults_HTTPGetAction(a.Lifecycle.PreStop.HTTPGet)
+						SetDefaultsHTTPGetAction(a.Lifecycle.PreStop.HTTPGet)
 					}
 				}
 			}
 		}
 		for i := range in.Spec.Template.Spec.Containers {
 			a := &in.Spec.Template.Spec.Containers[i]
-			SetDefaults_Container(a)
+			SetDefaultsContainer(a)
 			for j := range a.Ports {
 				b := &a.Ports[j]
 				if b.Protocol == "" {
@@ -913,16 +913,16 @@ func SetObjectDefaults_ReplicationController(in *v1.ReplicationController) {
 				b := &a.Env[j]
 				if b.ValueFrom != nil {
 					if b.ValueFrom.FieldRef != nil {
-						SetDefaults_ObjectFieldSelector(b.ValueFrom.FieldRef)
+						SetDefaultsObjectFieldSelector(b.ValueFrom.FieldRef)
 					}
 				}
 			}
-			SetDefaults_ResourceList(&a.Resources.Limits)
-			SetDefaults_ResourceList(&a.Resources.Requests)
+			SetDefaultsResourceList(&a.Resources.Limits)
+			SetDefaultsResourceList(&a.Resources.Requests)
 			if a.LivenessProbe != nil {
-				SetDefaults_Probe(a.LivenessProbe)
+				SetDefaultsProbe(a.LivenessProbe)
 				if a.LivenessProbe.ProbeHandler.HTTPGet != nil {
-					SetDefaults_HTTPGetAction(a.LivenessProbe.ProbeHandler.HTTPGet)
+					SetDefaultsHTTPGetAction(a.LivenessProbe.ProbeHandler.HTTPGet)
 				}
 				if a.LivenessProbe.ProbeHandler.GRPC != nil {
 					if a.LivenessProbe.ProbeHandler.GRPC.Service == nil {
@@ -932,9 +932,9 @@ func SetObjectDefaults_ReplicationController(in *v1.ReplicationController) {
 				}
 			}
 			if a.ReadinessProbe != nil {
-				SetDefaults_Probe(a.ReadinessProbe)
+				SetDefaultsProbe(a.ReadinessProbe)
 				if a.ReadinessProbe.ProbeHandler.HTTPGet != nil {
-					SetDefaults_HTTPGetAction(a.ReadinessProbe.ProbeHandler.HTTPGet)
+					SetDefaultsHTTPGetAction(a.ReadinessProbe.ProbeHandler.HTTPGet)
 				}
 				if a.ReadinessProbe.ProbeHandler.GRPC != nil {
 					if a.ReadinessProbe.ProbeHandler.GRPC.Service == nil {
@@ -944,9 +944,9 @@ func SetObjectDefaults_ReplicationController(in *v1.ReplicationController) {
 				}
 			}
 			if a.StartupProbe != nil {
-				SetDefaults_Probe(a.StartupProbe)
+				SetDefaultsProbe(a.StartupProbe)
 				if a.StartupProbe.ProbeHandler.HTTPGet != nil {
-					SetDefaults_HTTPGetAction(a.StartupProbe.ProbeHandler.HTTPGet)
+					SetDefaultsHTTPGetAction(a.StartupProbe.ProbeHandler.HTTPGet)
 				}
 				if a.StartupProbe.ProbeHandler.GRPC != nil {
 					if a.StartupProbe.ProbeHandler.GRPC.Service == nil {
@@ -958,19 +958,19 @@ func SetObjectDefaults_ReplicationController(in *v1.ReplicationController) {
 			if a.Lifecycle != nil {
 				if a.Lifecycle.PostStart != nil {
 					if a.Lifecycle.PostStart.HTTPGet != nil {
-						SetDefaults_HTTPGetAction(a.Lifecycle.PostStart.HTTPGet)
+						SetDefaultsHTTPGetAction(a.Lifecycle.PostStart.HTTPGet)
 					}
 				}
 				if a.Lifecycle.PreStop != nil {
 					if a.Lifecycle.PreStop.HTTPGet != nil {
-						SetDefaults_HTTPGetAction(a.Lifecycle.PreStop.HTTPGet)
+						SetDefaultsHTTPGetAction(a.Lifecycle.PreStop.HTTPGet)
 					}
 				}
 			}
 		}
 		for i := range in.Spec.Template.Spec.EphemeralContainers {
 			a := &in.Spec.Template.Spec.EphemeralContainers[i]
-			SetDefaults_EphemeralContainer(a)
+			SetDefaultsEphemeralContainer(a)
 			for j := range a.EphemeralContainerCommon.Ports {
 				b := &a.EphemeralContainerCommon.Ports[j]
 				if b.Protocol == "" {
@@ -981,16 +981,16 @@ func SetObjectDefaults_ReplicationController(in *v1.ReplicationController) {
 				b := &a.EphemeralContainerCommon.Env[j]
 				if b.ValueFrom != nil {
 					if b.ValueFrom.FieldRef != nil {
-						SetDefaults_ObjectFieldSelector(b.ValueFrom.FieldRef)
+						SetDefaultsObjectFieldSelector(b.ValueFrom.FieldRef)
 					}
 				}
 			}
-			SetDefaults_ResourceList(&a.EphemeralContainerCommon.Resources.Limits)
-			SetDefaults_ResourceList(&a.EphemeralContainerCommon.Resources.Requests)
+			SetDefaultsResourceList(&a.EphemeralContainerCommon.Resources.Limits)
+			SetDefaultsResourceList(&a.EphemeralContainerCommon.Resources.Requests)
 			if a.EphemeralContainerCommon.LivenessProbe != nil {
-				SetDefaults_Probe(a.EphemeralContainerCommon.LivenessProbe)
+				SetDefaultsProbe(a.EphemeralContainerCommon.LivenessProbe)
 				if a.EphemeralContainerCommon.LivenessProbe.ProbeHandler.HTTPGet != nil {
-					SetDefaults_HTTPGetAction(a.EphemeralContainerCommon.LivenessProbe.ProbeHandler.HTTPGet)
+					SetDefaultsHTTPGetAction(a.EphemeralContainerCommon.LivenessProbe.ProbeHandler.HTTPGet)
 				}
 				if a.EphemeralContainerCommon.LivenessProbe.ProbeHandler.GRPC != nil {
 					if a.EphemeralContainerCommon.LivenessProbe.ProbeHandler.GRPC.Service == nil {
@@ -1000,9 +1000,9 @@ func SetObjectDefaults_ReplicationController(in *v1.ReplicationController) {
 				}
 			}
 			if a.EphemeralContainerCommon.ReadinessProbe != nil {
-				SetDefaults_Probe(a.EphemeralContainerCommon.ReadinessProbe)
+				SetDefaultsProbe(a.EphemeralContainerCommon.ReadinessProbe)
 				if a.EphemeralContainerCommon.ReadinessProbe.ProbeHandler.HTTPGet != nil {
-					SetDefaults_HTTPGetAction(a.EphemeralContainerCommon.ReadinessProbe.ProbeHandler.HTTPGet)
+					SetDefaultsHTTPGetAction(a.EphemeralContainerCommon.ReadinessProbe.ProbeHandler.HTTPGet)
 				}
 				if a.EphemeralContainerCommon.ReadinessProbe.ProbeHandler.GRPC != nil {
 					if a.EphemeralContainerCommon.ReadinessProbe.ProbeHandler.GRPC.Service == nil {
@@ -1012,9 +1012,9 @@ func SetObjectDefaults_ReplicationController(in *v1.ReplicationController) {
 				}
 			}
 			if a.EphemeralContainerCommon.StartupProbe != nil {
-				SetDefaults_Probe(a.EphemeralContainerCommon.StartupProbe)
+				SetDefaultsProbe(a.EphemeralContainerCommon.StartupProbe)
 				if a.EphemeralContainerCommon.StartupProbe.ProbeHandler.HTTPGet != nil {
-					SetDefaults_HTTPGetAction(a.EphemeralContainerCommon.StartupProbe.ProbeHandler.HTTPGet)
+					SetDefaultsHTTPGetAction(a.EphemeralContainerCommon.StartupProbe.ProbeHandler.HTTPGet)
 				}
 				if a.EphemeralContainerCommon.StartupProbe.ProbeHandler.GRPC != nil {
 					if a.EphemeralContainerCommon.StartupProbe.ProbeHandler.GRPC.Service == nil {
@@ -1026,17 +1026,17 @@ func SetObjectDefaults_ReplicationController(in *v1.ReplicationController) {
 			if a.EphemeralContainerCommon.Lifecycle != nil {
 				if a.EphemeralContainerCommon.Lifecycle.PostStart != nil {
 					if a.EphemeralContainerCommon.Lifecycle.PostStart.HTTPGet != nil {
-						SetDefaults_HTTPGetAction(a.EphemeralContainerCommon.Lifecycle.PostStart.HTTPGet)
+						SetDefaultsHTTPGetAction(a.EphemeralContainerCommon.Lifecycle.PostStart.HTTPGet)
 					}
 				}
 				if a.EphemeralContainerCommon.Lifecycle.PreStop != nil {
 					if a.EphemeralContainerCommon.Lifecycle.PreStop.HTTPGet != nil {
-						SetDefaults_HTTPGetAction(a.EphemeralContainerCommon.Lifecycle.PreStop.HTTPGet)
+						SetDefaultsHTTPGetAction(a.EphemeralContainerCommon.Lifecycle.PreStop.HTTPGet)
 					}
 				}
 			}
 		}
-		SetDefaults_ResourceList(&in.Spec.Template.Spec.Overhead)
+		SetDefaultsResourceList(&in.Spec.Template.Spec.Overhead)
 	}
 }
 
@@ -1048,9 +1048,9 @@ func SetObjectDefaults_ReplicationControllerList(in *v1.ReplicationControllerLis
 }
 
 func SetObjectDefaults_ResourceQuota(in *v1.ResourceQuota) {
-	SetDefaults_ResourceList(&in.Spec.Hard)
-	SetDefaults_ResourceList(&in.Status.Hard)
-	SetDefaults_ResourceList(&in.Status.Used)
+	SetDefaultsResourceList(&in.Spec.Hard)
+	SetDefaultsResourceList(&in.Status.Hard)
+	SetDefaultsResourceList(&in.Status.Used)
 }
 
 func SetObjectDefaults_ResourceQuotaList(in *v1.ResourceQuotaList) {
@@ -1061,7 +1061,7 @@ func SetObjectDefaults_ResourceQuotaList(in *v1.ResourceQuotaList) {
 }
 
 func SetObjectDefaults_Secret(in *v1.Secret) {
-	SetDefaults_Secret(in)
+	SetDefaultsSecret(in)
 }
 
 func SetObjectDefaults_SecretList(in *v1.SecretList) {
@@ -1072,7 +1072,7 @@ func SetObjectDefaults_SecretList(in *v1.SecretList) {
 }
 
 func SetObjectDefaults_Service(in *v1.Service) {
-	SetDefaults_Service(in)
+	SetDefaultsService(in)
 	for i := range in.Spec.Ports {
 		a := &in.Spec.Ports[i]
 		if a.Protocol == "" {

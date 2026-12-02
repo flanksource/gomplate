@@ -115,18 +115,18 @@ func addDefaultingFuncs(scheme *runtime.Scheme) error {
 	return RegisterDefaults(scheme)
 }
 
-func SetDefaults_ResourceList(obj *v1.ResourceList) {
+func SetDefaultsResourceList(obj *v1.ResourceList) {
 	for key, val := range *obj {
 		// TODO(#18538): We round up resource values to milli scale to maintain API compatibility.
 		// In the future, we should instead reject values that need rounding.
 		const milliScale = -3
 		val.RoundUp(milliScale)
 
-		(*obj)[v1.ResourceName(key)] = val
+		(*obj)[key] = val
 	}
 }
 
-func SetDefaults_ReplicationController(obj *v1.ReplicationController) {
+func SetDefaultsReplicationController(obj *v1.ReplicationController) {
 	var labels map[string]string
 	if obj.Spec.Template != nil {
 		labels = obj.Spec.Template.Labels
@@ -145,14 +145,14 @@ func SetDefaults_ReplicationController(obj *v1.ReplicationController) {
 		*obj.Spec.Replicas = 1
 	}
 }
-func SetDefaults_Volume(obj *v1.Volume) {
+func SetDefaultsVolume(obj *v1.Volume) {
 	if AllPtrFieldsNil(&obj.VolumeSource) {
 		obj.VolumeSource = v1.VolumeSource{
 			EmptyDir: &v1.EmptyDirVolumeSource{},
 		}
 	}
 }
-func SetDefaults_Container(obj *v1.Container) {
+func SetDefaultsContainer(obj *v1.Container) {
 	if obj.ImagePullPolicy == "" {
 		// Ignore error and assume it has been validated elsewhere
 		_, tag, _, _ := ParseImageName(obj.Image)
@@ -172,11 +172,11 @@ func SetDefaults_Container(obj *v1.Container) {
 	}
 }
 
-func SetDefaults_EphemeralContainer(obj *v1.EphemeralContainer) {
-	SetDefaults_Container((*v1.Container)(&obj.EphemeralContainerCommon))
+func SetDefaultsEphemeralContainer(obj *v1.EphemeralContainer) {
+	SetDefaultsContainer((*v1.Container)(&obj.EphemeralContainerCommon))
 }
 
-func SetDefaults_Service(obj *v1.Service) {
+func SetDefaultsService(obj *v1.Service) {
 	if obj.Spec.SessionAffinity == "" {
 		obj.Spec.SessionAffinity = v1.ServiceAffinityNone
 	}
@@ -226,7 +226,7 @@ func SetDefaults_Service(obj *v1.Service) {
 	}
 
 }
-func SetDefaults_Pod(obj *v1.Pod) {
+func SetDefaultsPod(obj *v1.Pod) {
 	// If limits are specified, but requests are not, default requests to limits
 	// This is done here rather than a more specific defaulting pass on v1.ResourceRequirements
 	// because we only want this defaulting semantic to take place on a v1.Pod and not a v1.PodTemplate
@@ -265,10 +265,10 @@ func SetDefaults_Pod(obj *v1.Pod) {
 		defaultHostNetworkPorts(&obj.Spec.InitContainers)
 	}
 }
-func SetDefaults_PodSpec(obj *v1.PodSpec) {
+func SetDefaultsPodSpec(obj *v1.PodSpec) {
 	// New fields added here will break upgrade tests:
 	// https://github.com/kubernetes/kubernetes/issues/69445
-	// In most cases the new defaulted field can added to SetDefaults_Pod instead of here, so
+	// In most cases the new defaulted field can added to SetDefaultsPod instead of here, so
 	// that it only materializes in the Pod object and not all objects with a PodSpec field.
 	if obj.DNSPolicy == "" {
 		obj.DNSPolicy = v1.DNSClusterFirst
@@ -288,7 +288,7 @@ func SetDefaults_PodSpec(obj *v1.PodSpec) {
 		obj.SchedulerName = v1.DefaultSchedulerName
 	}
 }
-func SetDefaults_Probe(obj *v1.Probe) {
+func SetDefaultsProbe(obj *v1.Probe) {
 	if obj.TimeoutSeconds == 0 {
 		obj.TimeoutSeconds = 1
 	}
@@ -302,42 +302,42 @@ func SetDefaults_Probe(obj *v1.Probe) {
 		obj.FailureThreshold = 3
 	}
 }
-func SetDefaults_SecretVolumeSource(obj *v1.SecretVolumeSource) {
+func SetDefaultsSecretVolumeSource(obj *v1.SecretVolumeSource) {
 	if obj.DefaultMode == nil {
-		perm := int32(v1.SecretVolumeSourceDefaultMode)
+		perm := v1.SecretVolumeSourceDefaultMode
 		obj.DefaultMode = &perm
 	}
 }
-func SetDefaults_ConfigMapVolumeSource(obj *v1.ConfigMapVolumeSource) {
+func SetDefaultsConfigMapVolumeSource(obj *v1.ConfigMapVolumeSource) {
 	if obj.DefaultMode == nil {
-		perm := int32(v1.ConfigMapVolumeSourceDefaultMode)
+		perm := v1.ConfigMapVolumeSourceDefaultMode
 		obj.DefaultMode = &perm
 	}
 }
-func SetDefaults_DownwardAPIVolumeSource(obj *v1.DownwardAPIVolumeSource) {
+func SetDefaultsDownwardAPIVolumeSource(obj *v1.DownwardAPIVolumeSource) {
 	if obj.DefaultMode == nil {
-		perm := int32(v1.DownwardAPIVolumeSourceDefaultMode)
+		perm := v1.DownwardAPIVolumeSourceDefaultMode
 		obj.DefaultMode = &perm
 	}
 }
-func SetDefaults_Secret(obj *v1.Secret) {
+func SetDefaultsSecret(obj *v1.Secret) {
 	if obj.Type == "" {
 		obj.Type = v1.SecretTypeOpaque
 	}
 }
-func SetDefaults_ProjectedVolumeSource(obj *v1.ProjectedVolumeSource) {
+func SetDefaultsProjectedVolumeSource(obj *v1.ProjectedVolumeSource) {
 	if obj.DefaultMode == nil {
-		perm := int32(v1.ProjectedVolumeSourceDefaultMode)
+		perm := v1.ProjectedVolumeSourceDefaultMode
 		obj.DefaultMode = &perm
 	}
 }
-func SetDefaults_ServiceAccountTokenProjection(obj *v1.ServiceAccountTokenProjection) {
+func SetDefaultsServiceAccountTokenProjection(obj *v1.ServiceAccountTokenProjection) {
 	hour := int64(time.Hour.Seconds())
 	if obj.ExpirationSeconds == nil {
 		obj.ExpirationSeconds = &hour
 	}
 }
-func SetDefaults_PersistentVolume(obj *v1.PersistentVolume) {
+func SetDefaultsPersistentVolume(obj *v1.PersistentVolume) {
 	if obj.Status.Phase == "" {
 		obj.Status.Phase = v1.VolumePending
 	}
@@ -349,28 +349,28 @@ func SetDefaults_PersistentVolume(obj *v1.PersistentVolume) {
 		*obj.Spec.VolumeMode = v1.PersistentVolumeFilesystem
 	}
 }
-func SetDefaults_PersistentVolumeClaim(obj *v1.PersistentVolumeClaim) {
+func SetDefaultsPersistentVolumeClaim(obj *v1.PersistentVolumeClaim) {
 	if obj.Status.Phase == "" {
 		obj.Status.Phase = v1.ClaimPending
 	}
 }
-func SetDefaults_PersistentVolumeClaimSpec(obj *v1.PersistentVolumeClaimSpec) {
+func SetDefaultsPersistentVolumeClaimSpec(obj *v1.PersistentVolumeClaimSpec) {
 	if obj.VolumeMode == nil {
 		obj.VolumeMode = new(v1.PersistentVolumeMode)
 		*obj.VolumeMode = v1.PersistentVolumeFilesystem
 	}
 }
-func SetDefaults_ISCSIVolumeSource(obj *v1.ISCSIVolumeSource) {
+func SetDefaultsISCSIVolumeSource(obj *v1.ISCSIVolumeSource) {
 	if obj.ISCSIInterface == "" {
 		obj.ISCSIInterface = "default"
 	}
 }
-func SetDefaults_ISCSIPersistentVolumeSource(obj *v1.ISCSIPersistentVolumeSource) {
+func SetDefaultsISCSIPersistentVolumeSource(obj *v1.ISCSIPersistentVolumeSource) {
 	if obj.ISCSIInterface == "" {
 		obj.ISCSIInterface = "default"
 	}
 }
-func SetDefaults_AzureDiskVolumeSource(obj *v1.AzureDiskVolumeSource) {
+func SetDefaultsAzureDiskVolumeSource(obj *v1.AzureDiskVolumeSource) {
 	if obj.CachingMode == nil {
 		obj.CachingMode = new(v1.AzureDataDiskCachingMode)
 		*obj.CachingMode = v1.AzureDataDiskCachingReadWrite
@@ -388,7 +388,7 @@ func SetDefaults_AzureDiskVolumeSource(obj *v1.AzureDiskVolumeSource) {
 		*obj.ReadOnly = false
 	}
 }
-func SetDefaults_Endpoints(obj *v1.Endpoints) {
+func SetDefaultsEndpoints(obj *v1.Endpoints) {
 	for i := range obj.Subsets {
 		ss := &obj.Subsets[i]
 		for i := range ss.Ports {
@@ -399,7 +399,7 @@ func SetDefaults_Endpoints(obj *v1.Endpoints) {
 		}
 	}
 }
-func SetDefaults_HTTPGetAction(obj *v1.HTTPGetAction) {
+func SetDefaultsHTTPGetAction(obj *v1.HTTPGetAction) {
 	if obj.Path == "" {
 		obj.Path = "/"
 	}
@@ -408,8 +408,8 @@ func SetDefaults_HTTPGetAction(obj *v1.HTTPGetAction) {
 	}
 }
 
-// SetDefaults_Namespace adds a default label for all namespaces
-func SetDefaults_Namespace(obj *v1.Namespace) {
+// SetDefaultsNamespace adds a default label for all namespaces
+func SetDefaultsNamespace(obj *v1.Namespace) {
 	// we can't SetDefaults for nameless namespaces (generateName).
 	// This code needs to be kept in sync with the implementation that exists
 	// in Namespace Canonicalize strategy (pkg/registry/core/namespace)
@@ -424,12 +424,12 @@ func SetDefaults_Namespace(obj *v1.Namespace) {
 	}
 }
 
-func SetDefaults_NamespaceStatus(obj *v1.NamespaceStatus) {
+func SetDefaultsNamespaceStatus(obj *v1.NamespaceStatus) {
 	if obj.Phase == "" {
 		obj.Phase = v1.NamespaceActive
 	}
 }
-func SetDefaults_NodeStatus(obj *v1.NodeStatus) {
+func SetDefaultsNodeStatus(obj *v1.NodeStatus) {
 	if obj.Allocatable == nil && obj.Capacity != nil {
 		obj.Allocatable = make(v1.ResourceList, len(obj.Capacity))
 		for key, value := range obj.Capacity {
@@ -438,12 +438,12 @@ func SetDefaults_NodeStatus(obj *v1.NodeStatus) {
 		obj.Allocatable = obj.Capacity
 	}
 }
-func SetDefaults_ObjectFieldSelector(obj *v1.ObjectFieldSelector) {
+func SetDefaultsObjectFieldSelector(obj *v1.ObjectFieldSelector) {
 	if obj.APIVersion == "" {
 		obj.APIVersion = "v1"
 	}
 }
-func SetDefaults_LimitRangeItem(obj *v1.LimitRangeItem) {
+func SetDefaultsLimitRangeItem(obj *v1.LimitRangeItem) {
 	// for container limits, we apply default values
 	if obj.Type == v1.LimitTypeContainer {
 
@@ -474,7 +474,7 @@ func SetDefaults_LimitRangeItem(obj *v1.LimitRangeItem) {
 		}
 	}
 }
-func SetDefaults_ConfigMap(obj *v1.ConfigMap) {
+func SetDefaultsConfigMap(obj *v1.ConfigMap) {
 	if obj.Data == nil {
 		obj.Data = make(map[string]string)
 	}
@@ -491,7 +491,7 @@ func defaultHostNetworkPorts(containers *[]v1.Container) {
 	}
 }
 
-func SetDefaults_RBDVolumeSource(obj *v1.RBDVolumeSource) {
+func SetDefaultsRBDVolumeSource(obj *v1.RBDVolumeSource) {
 	if obj.RBDPool == "" {
 		obj.RBDPool = "rbd"
 	}
@@ -503,7 +503,7 @@ func SetDefaults_RBDVolumeSource(obj *v1.RBDVolumeSource) {
 	}
 }
 
-func SetDefaults_RBDPersistentVolumeSource(obj *v1.RBDPersistentVolumeSource) {
+func SetDefaultsRBDPersistentVolumeSource(obj *v1.RBDPersistentVolumeSource) {
 	if obj.RBDPool == "" {
 		obj.RBDPool = "rbd"
 	}
@@ -515,7 +515,7 @@ func SetDefaults_RBDPersistentVolumeSource(obj *v1.RBDPersistentVolumeSource) {
 	}
 }
 
-func SetDefaults_ScaleIOVolumeSource(obj *v1.ScaleIOVolumeSource) {
+func SetDefaultsScaleIOVolumeSource(obj *v1.ScaleIOVolumeSource) {
 	if obj.StorageMode == "" {
 		obj.StorageMode = "ThinProvisioned"
 	}
@@ -524,7 +524,7 @@ func SetDefaults_ScaleIOVolumeSource(obj *v1.ScaleIOVolumeSource) {
 	}
 }
 
-func SetDefaults_ScaleIOPersistentVolumeSource(obj *v1.ScaleIOPersistentVolumeSource) {
+func SetDefaultsScaleIOPersistentVolumeSource(obj *v1.ScaleIOPersistentVolumeSource) {
 	if obj.StorageMode == "" {
 		obj.StorageMode = "ThinProvisioned"
 	}
@@ -533,7 +533,7 @@ func SetDefaults_ScaleIOPersistentVolumeSource(obj *v1.ScaleIOPersistentVolumeSo
 	}
 }
 
-func SetDefaults_HostPathVolumeSource(obj *v1.HostPathVolumeSource) {
+func SetDefaultsHostPathVolumeSource(obj *v1.HostPathVolumeSource) {
 	typeVol := v1.HostPathUnset
 	if obj.Type == nil {
 		obj.Type = &typeVol
