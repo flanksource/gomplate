@@ -4,13 +4,13 @@ import (
 	"cel.dev/cel-go/cel"
 	"cel.dev/cel-go/common/types"
 	"cel.dev/cel-go/common/types/ref"
-	"github.com/flanksource/kubectl-neat/cmd"
 
 	"github.com/flanksource/gomplate/v4/conv"
+	"github.com/flanksource/gomplate/v4/kubernetes/internal/neat"
 )
 
 func Neat(in, outputFormat string) (string, error) {
-	out, err := cmd.NeatYAMLOrJSON([]byte(in), outputFormat)
+	out, err := neat.NeatYAMLOrJSON([]byte(in), outputFormat)
 	return string(out), err
 }
 
