@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createLazyJSONPathTree } from "@flanksource/clicky-ui/components";
-import { toGraphNode } from "../src/panels/graphNodes";
+import { toGraphNode } from "../playground/panels/graphNodes";
 
 const DOCUMENT = {
   pod: { metadata: { name: "web-7d4f" } },

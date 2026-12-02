@@ -1,7 +1,7 @@
 import type { ObjectGraphNode } from "@flanksource/clicky-ui/data";
 import { literalSegments } from "@flanksource/clicky-ui/components";
 import type { JSONPathNode } from "@flanksource/clicky-ui/components";
-import { kindOf } from "@flanksource/gomplate-lang";
+import { kindOf } from "../../src/environment.js";
 
 /** An `ObjectGraphNode` that keeps the tree node it came from, for lazy loading. */
 export interface GraphNode extends ObjectGraphNode {
@@ -25,9 +25,8 @@ export function toGraphNode(node: JSONPathNode): GraphNode {
     label: labelOf(node),
     path: node.path,
     kind: node.kind,
-    type: scalar || container ? kindOf(node.value) : undefined,
-    value: scalar ? scalarValue(node.value) : undefined,
-    raw: scalar ? undefined : node.summary,
+    ...(scalar || container ? { type: kindOf(node.value) } : {}),
+    ...(scalar ? { value: scalarValue(node.value) } : { raw: node.summary }),
     expandable: container && node.childCount > 0,
     metadata: { node },
   };

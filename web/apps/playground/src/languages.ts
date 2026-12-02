@@ -1,4 +1,4 @@
-import type { LanguageId } from "@flanksource/gomplate-lang";
+import type { LanguageId } from "@flanksource/gomplate";
 import {
   UiBraces,
   UiCode2,

@@ -6,8 +6,8 @@
     "declaration": true,
     "declarationMap": true,
     "outDir": "dist",
-    "rootDir": "src",
+    "rootDir": ".",
     "types": []
   },
-  "include": ["src"]
+  "include": ["src", "playground"]
 }

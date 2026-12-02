@@ -8,7 +8,7 @@ import {
 } from "react";
 
 /** Monaco's line height, as clicky-ui's MonacoEditor configures it. */
-export const EDITOR_LINE_HEIGHT = 20;
+const EDITOR_LINE_HEIGHT = 20;
 
 /** Height of an EditorPane header row (text-xs on py-2). */
 const PANE_HEADER_HEIGHT = 33;

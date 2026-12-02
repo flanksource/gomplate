@@ -1,9 +1,10 @@
 import { useMemo } from "react";
 import { DataTable } from "@flanksource/clicky-ui";
 import type { DataTableColumn } from "@flanksource/clicky-ui";
-import * as monaco from "monaco-editor";
+import type { Monaco } from "../../src/types.js";
 
-interface TokensPanelProps {
+export interface TokensPanelProps {
+  monaco: Pick<Monaco, "editor">;
   source: string;
   languageId: string;
 }
@@ -22,8 +23,8 @@ interface TokenRow extends Record<string, unknown> {
  * the fastest way to check a newly registered function is classified as
  * `function` rather than falling through to `identifier`.
  */
-export function TokensPanel({ source, languageId }: TokensPanelProps) {
-  const rows = useMemo(() => tokenize(source, languageId), [source, languageId]);
+export function TokensPanel({ monaco, source, languageId }: TokensPanelProps) {
+  const rows = useMemo(() => tokenize({ monaco, source, languageId }), [monaco, source, languageId]);
 
   const columns: DataTableColumn<TokenRow>[] = [
     { key: "line", label: "Line", align: "right", shrink: true, sortable: true },
@@ -62,7 +63,7 @@ export function TokensPanel({ source, languageId }: TokensPanelProps) {
   );
 }
 
-function tokenize(source: string, languageId: string): TokenRow[] {
+function tokenize({ monaco, source, languageId }: TokensPanelProps): TokenRow[] {
   if (!source.trim()) return [];
 
   const lines = monaco.editor.tokenize(source, languageId);

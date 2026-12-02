@@ -1,4 +1,4 @@
-import type { CelSpec, GoTemplateSpec, GomplateSpec, SpecFunction, SpecMacro } from "./types";
+import type { CelSpec, GoTemplateSpec, GomplateSpec, SpecFunction, SpecMacro } from "./types.js";
 
 /**
  * Folds a host's catalogue into the one this package ships.

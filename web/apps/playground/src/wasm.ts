@@ -1,4 +1,5 @@
-import type { EvalRequest, EvalResponse } from "./api";
+import type { EvalResponse } from "@flanksource/gomplate/playground";
+import type { EvalRequest } from "./api";
 
 let worker: Worker | undefined;
 const TIMEOUT_MS = 10_000;

@@ -1,27 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { evaluate, type EvalRequest, type EvalResponse } from "./api";
+import type { EvalBackend, EvalResponse, Evaluator } from "@flanksource/gomplate/playground";
+import { evaluate, type EvalRequest } from "./api";
 import { evaluateWasm } from "./wasm";
-
-export type EvalBackend = "server" | "wasm";
 
 const AUTO_RUN_STORAGE_KEY = "gomplate-playground:auto-run";
 
 /** How long typing settles before an automatic run fires. */
 const DEBOUNCE_MS = 250;
-
-export interface Evaluator {
-  backend: EvalBackend;
-  setBackend: (backend: EvalBackend) => void;
-  response: EvalResponse | null;
-  /** A request is in flight or a debounce is pending. */
-  pending: boolean;
-  /** The source or input has changed since the shown result was produced. */
-  stale: boolean;
-  autoRun: boolean;
-  setAutoRun: (next: boolean) => void;
-  /** Evaluates now, skipping the debounce. */
-  run: () => void;
-}
 
 type Payload = Pick<EvalRequest, "language" | "source" | "input"> & { backend: EvalBackend };
 

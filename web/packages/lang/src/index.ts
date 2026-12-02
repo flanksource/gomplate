@@ -1,18 +1,18 @@
-import { LANGUAGE_IDS, definitions, spec } from "./generated";
-import type { LanguageId } from "./generated";
-import { registerCompletion } from "./completion";
-import type { EnvironmentSource } from "./completion";
-import { registerCelHover, registerGoTemplateHover } from "./hover";
-import { pathFlavour } from "./environment";
-import { attributesFor } from "./attributes";
-import { mergeSpec } from "./merge";
-import { defineThemes } from "./theme";
-import type { GomplateSpec, LanguageDefinition, Monaco } from "./types";
+import { LANGUAGE_IDS, definitions, spec } from "./generated/index.js";
+import type { LanguageId } from "./generated/index.js";
+import { registerCompletion } from "./completion.js";
+import type { EnvironmentSource } from "./completion.js";
+import { registerCelHover, registerGoTemplateHover } from "./hover.js";
+import { pathFlavour } from "./environment.js";
+import { attributesFor } from "./attributes.js";
+import { mergeSpec } from "./merge.js";
+import { defineThemes } from "./theme.js";
+import type { GomplateSpec, LanguageDefinition, Monaco } from "./types.js";
 
 export { spec, LANGUAGE_IDS, definitions };
 export type { LanguageId };
-export * from "./types";
-export { GOMPLATE_DARK_THEME, GOMPLATE_LIGHT_THEME } from "./theme";
+export * from "./types.js";
+export { GOMPLATE_DARK_THEME, GOMPLATE_LIGHT_THEME } from "./theme.js";
 export {
   childEntries,
   isIdentifier,
@@ -21,14 +21,14 @@ export {
   pathFlavour,
   resolvePath,
   summarize,
-} from "./environment";
-export type { EnvironmentEntry, PathSegment, ValueKind } from "./environment";
-export { environmentPrefixAt } from "./prefix";
-export type { EnvironmentPrefix } from "./prefix";
-export type { EnvironmentSource } from "./completion";
-export { mergeSpec } from "./merge";
-export { attributesFor, celAttributes, goTemplateAttributes } from "./attributes";
-export type { Attributes } from "./attributes";
+} from "./environment.js";
+export type { EnvironmentEntry, PathSegment, ValueKind } from "./environment.js";
+export { environmentPrefixAt } from "./prefix.js";
+export type { EnvironmentPrefix } from "./prefix.js";
+export type { EnvironmentSource } from "./completion.js";
+export { mergeSpec } from "./merge.js";
+export { attributesFor, celAttributes, goTemplateAttributes } from "./attributes.js";
+export type { Attributes } from "./attributes.js";
 
 export interface RegisterOptions {
   /** Which languages to register. Defaults to all of them. */

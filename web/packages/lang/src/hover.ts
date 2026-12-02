@@ -1,4 +1,4 @@
-import type { GomplateSpec, Monaco, SpecFunction, SpecMacro } from "./types";
+import type { GomplateSpec, Monaco, SpecFunction, SpecMacro } from "./types.js";
 
 /**
  * Indexes are built per registration, not once per module.

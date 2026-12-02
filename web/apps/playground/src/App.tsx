@@ -10,25 +10,29 @@ import type { AppShellNavSection } from "@flanksource/clicky-ui";
 import { RouterProvider } from "@flanksource/clicky-ui/rpc";
 import { MonacoEditor, MonacoProvider } from "@flanksource/clicky-ui/monaco";
 import type { Monaco } from "@flanksource/clicky-ui/monaco";
-import { mergeSpec, registerGomplateLanguages, spec } from "@flanksource/gomplate-lang";
-import type { GomplateSpec, RegisteredLanguages } from "@flanksource/gomplate-lang";
+import { mergeSpec, registerGomplateLanguages, spec } from "@flanksource/gomplate";
+import type { GomplateSpec, RegisteredLanguages } from "@flanksource/gomplate";
+import {
+  EditorPane,
+  GraphPanel,
+  ResultPanel,
+  RunControls,
+  SpecPanel,
+  TokensPanel,
+  VerticalSplit,
+  rowsToPaneHeight,
+  type EvalResponse,
+} from "@flanksource/gomplate/playground";
 import * as monacoEditor from "monaco-editor";
 
 import { fetchSpec } from "./api";
-import type { EvalResponse } from "./api";
 import { defaultExample, examplesFor } from "./examples";
 import { functionCatalogue, functionCatalogueFlavour } from "./functionCatalogue";
 import { LANGUAGES, SECTIONS, languageById } from "./languages";
 import { getMonacoWorker } from "./monaco-setup";
-import { GraphPanel } from "./panels/GraphPanel";
-import { ResultPanel } from "./panels/ResultPanel";
-import { SpecPanel } from "./panels/SpecPanel";
-import { TokensPanel } from "./panels/TokensPanel";
-import { RunControls } from "./RunControls";
 import { registerRunAction } from "./runAction";
 import { useEvaluator } from "./useEvaluator";
 import { useParsedInput } from "./useParsedInput";
-import { VerticalSplit, rowsToPaneHeight } from "./VerticalSplit";
 import { useHashRouter } from "./hashRouter";
 import { useEditorTheme } from "./useEditorTheme";
 import { stateHref, useUrlState } from "./useUrlState";
@@ -286,7 +290,7 @@ function Playground() {
             />
           ) : null}
           {outputTab === "tokens" ? (
-            <TokensPanel source={state.source} languageId={language.editorLanguage} />
+            <TokensPanel monaco={monacoEditor} source={state.source} languageId={language.editorLanguage} />
           ) : null}
           {outputTab === "spec" && catalogueFlavour ? (
             <SpecPanel flavour={catalogueFlavour} spec={activeSpec} />
@@ -342,42 +346,6 @@ function navSections(activeId: string): AppShellNavSection[] {
       };
     }),
   }));
-}
-
-function EditorPane({
-  label,
-  hint,
-  hintTone = "muted",
-  children,
-}: {
-  label: string;
-  hint?: string;
-  /** A parse failure belongs next to the text that caused it, not in a panel. */
-  hintTone?: "muted" | "error";
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="flex h-full min-h-0 flex-col bg-background">
-      <header className="flex h-[33px] shrink-0 items-baseline gap-2 px-4 py-2">
-        <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          {label}
-        </h2>
-        {hint ? (
-          <span
-            className={`truncate text-[11px] ${
-              hintTone === "error" ? "text-destructive" : "text-muted-foreground/70"
-            }`}
-            title={hint}
-          >
-            {hint}
-          </span>
-        ) : null}
-      </header>
-      <div className="min-h-0 flex-1 [&_[data-slot=monaco-editor]]:h-full [&_[data-slot=monaco-editor]]:rounded-none [&_[data-slot=monaco-editor]]:border-0 [&_[data-slot=monaco-editor]]:border-t">
-        {children}
-      </div>
-    </section>
-  );
 }
 
 /**
