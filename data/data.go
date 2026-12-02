@@ -17,7 +17,6 @@ import (
 	// XXX: replace once https://github.com/BurntSushi/toml/pull/179 is merged
 	"github.com/hairyhenderson/toml"
 	"github.com/pkg/errors"
-	"github.com/ugorji/go/codec"
 
 	"github.com/hairyhenderson/yaml"
 )
@@ -343,14 +342,13 @@ func marshalObj(obj interface{}, f func(interface{}) ([]byte, error)) (string, e
 }
 
 func toJSONBytes(in interface{}) ([]byte, error) {
-	h := &codec.JsonHandle{HTMLCharsAsIs: true}
-	h.Canonical = true
 	buf := new(bytes.Buffer)
-	err := codec.NewEncoder(buf, h).Encode(in)
-	if err != nil {
+	enc := json.NewEncoder(buf)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(in); err != nil {
 		return nil, errors.Wrapf(err, "Unable to marshal %s", in)
 	}
-	return buf.Bytes(), nil
+	return bytes.TrimSuffix(buf.Bytes(), []byte("\n")), nil
 }
 
 // ToJSON - Stringify a struct as JSON
