@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mergeSpec, spec } from "@flanksource/gomplate-lang";
+import { mergeSpec, spec } from "@flanksource/gomplate";
 
 import { functionCatalogue, functionCatalogueFlavour } from "./functionCatalogue";
 

@@ -2,11 +2,11 @@ import { useMemo, useState } from "react";
 import { ObjectGraph } from "@flanksource/clicky-ui/data";
 import { createLazyJSONPathTree, literalSegments } from "@flanksource/clicky-ui/components";
 import type { JSONPathNode, LazyJSONPathTree } from "@flanksource/clicky-ui/components";
-import { pathExpression } from "@flanksource/gomplate-lang";
-import { toGraphNode } from "./graphNodes";
-import type { GraphNode } from "./graphNodes";
+import { pathExpression } from "../../src/environment.js";
+import { toGraphNode } from "./graphNodes.js";
+import type { GraphNode } from "./graphNodes.js";
 
-interface GraphPanelProps {
+export interface GraphPanelProps {
   /** The parsed input document, or undefined when there is nothing to show. */
   document: unknown;
   /** Monaco language id, which decides the syntax a click inserts. */
@@ -76,7 +76,7 @@ export function GraphPanel({ document, languageId, onInsert }: GraphPanelProps) 
           roots={roots}
           showControls
           defaultOpenDepth={2}
-          selectedId={selectedId}
+          {...(selectedId === undefined ? {} : { selectedId })}
           onNodeSelect={select}
           loadChildren={async (node) => {
             const source = node.metadata?.node as JSONPathNode | undefined;

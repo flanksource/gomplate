@@ -1,4 +1,4 @@
-import type { GomplateSpec, SpecFunction } from "@flanksource/gomplate-lang";
+import type { GomplateSpec, SpecFunction } from "@flanksource/gomplate";
 
 import type { EvalLanguage } from "./languages";
 

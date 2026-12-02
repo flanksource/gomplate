@@ -1,4 +1,5 @@
-import type { GomplateSpec } from "@flanksource/gomplate-lang";
+import type { GomplateSpec } from "@flanksource/gomplate";
+import type { EvalResponse } from "@flanksource/gomplate/playground";
 
 import type { EvalLanguage } from "./languages";
 
@@ -8,20 +9,6 @@ export interface EvalRequest {
   input?: string;
   leftDelim?: string;
   rightDelim?: string;
-}
-
-export interface EvalError {
-  message: string;
-  line?: number;
-  column?: number;
-}
-
-export interface EvalResponse {
-  result: string;
-  value?: unknown;
-  type?: string;
-  error?: EvalError;
-  durationMs: number;
 }
 
 /**

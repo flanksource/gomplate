@@ -79,7 +79,8 @@ export function createPlaygroundConfig({
       // paths can otherwise remain stale after clicky-ui upgrades a package.
       force: useClickySource,
       exclude: [
-        "@flanksource/gomplate-lang",
+        "@flanksource/gomplate",
+        "@flanksource/gomplate/playground",
         ...(useClickySource ? ["@flanksource/clicky-ui"] : []),
       ],
     },

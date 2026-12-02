@@ -1,8 +1,8 @@
 import { Badge, Button, CodeBlock, JsonView } from "@flanksource/clicky-ui";
-import type { EvalResponse } from "../api";
-import { RUN_SHORTCUT_LABEL } from "../RunControls";
+import type { EvalResponse } from "../evaluation.js";
+import { RUN_SHORTCUT_LABEL } from "../RunControls.js";
 
-interface ResultPanelProps {
+export interface ResultPanelProps {
   response: EvalResponse | null;
   pending: boolean;
   /** The shown result predates the current source or input. */
@@ -41,6 +41,7 @@ export function ResultPanel({ response, pending, stale, onRun }: ResultPanelProp
     );
   }
 
+  const language = languageOf(response.result);
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-2 border-b border-border px-4 py-2 text-xs text-muted-foreground">
@@ -81,7 +82,7 @@ export function ResultPanel({ response, pending, stale, onRun }: ResultPanelProp
         ) : (
           <CodeBlock
             source={response.result || "(empty)"}
-            language={languageOf(response.result)}
+            {...(language ? { language } : {})}
             copyable
           />
         )}

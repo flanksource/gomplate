@@ -4,7 +4,7 @@
 // The tokenizers come from cel-go's CEL.g4 and text/template's lexer; the
 // function catalogue is read from a live cel.Env and gomplate's FuncMap.
 
-import type { ConformanceCase, LanguageDefinition, GomplateSpec } from "../types";
+import type { ConformanceCase, LanguageDefinition, GomplateSpec } from "../types.js";
 
 import languagesJson from "./languages.json";
 import specJson from "./spec.json";

@@ -1,5 +1,5 @@
-import { spec } from "./generated";
-import type { GomplateSpec, SpecFunction, SpecMacro } from "./types";
+import { spec } from "./generated/index.js";
+import type { GomplateSpec, SpecFunction, SpecMacro } from "./types.js";
 
 export { spec };
 export type { GomplateSpec, SpecFunction, SpecMacro };

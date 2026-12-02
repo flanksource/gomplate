@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 import { Badge, DataTable } from "@flanksource/clicky-ui";
 import type { DataTableColumn } from "@flanksource/clicky-ui";
-import type { GomplateSpec, SpecFunction } from "@flanksource/gomplate-lang";
+import type { GomplateSpec, SpecFunction } from "../../src/types.js";
 
-interface SpecPanelProps {
+export interface SpecPanelProps {
   /** Which catalogue to browse. */
   flavour: "cel" | "gotemplate";
   /** The catalogue itself — the server's when it has one, gomplate's otherwise. */

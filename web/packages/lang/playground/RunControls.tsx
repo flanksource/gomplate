@@ -1,13 +1,12 @@
 import { useEffect } from "react";
 import { Button, Switch } from "@flanksource/clicky-ui";
 import { UiPlay } from "@flanksource/clicky-ui/icons";
-import type { Evaluator } from "./useEvaluator";
-import type { EvalBackend } from "./useEvaluator";
+import type { EvalBackend, Evaluator } from "./evaluation.js";
 
 /** The accelerator, spelled the way the platform spells it. */
 export const RUN_SHORTCUT_LABEL = isApple() ? "⌘⏎" : "Ctrl+↵";
 
-interface RunControlsProps {
+export interface RunControlsProps {
   evaluator: Evaluator;
 }
 
