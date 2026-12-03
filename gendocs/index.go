@@ -7,6 +7,9 @@ import (
 	"strings"
 
 	"github.com/flanksource/gomplate/v4/genmonarch"
+	"github.com/yuin/goldmark"
+	"github.com/yuin/goldmark/ast"
+	"github.com/yuin/goldmark/text"
 )
 
 // index is every function a language's catalogue exposes.
@@ -117,13 +120,11 @@ func (idx index) filter(blocks []block) (kept []block, dropped []string) {
 	return out, dropped
 }
 
-// render writes the index after page (every block before it, in order) and
-// returns each function's and macro's anchor: its section in page when one
-// documents it, else its row's table in the index. s has already slugged any
-// heading above page (an H1 title); anchors are slugged in document order, so
-// they match the rendered headings.
-func (idx index) render(host string, s slugger, page []block, dropped []string) (string, map[string]string) {
-	prose := anchorsOf(page, s)
+// render writes the index after the Markdown body and returns each function's
+// and macro's anchor: its section in the body, else its table in the index.
+func (idx index) render(host, body string, dropped []string) (string, map[string]string) {
+	s := slugger{}
+	prose := anchorsOf(body, s)
 	anchors := map[string]string{}
 	var b strings.Builder
 
@@ -231,25 +232,56 @@ type headingAnchor struct {
 
 type anchorSet []headingAnchor
 
-// anchorsOf slugs every H2/H3 heading of blocks in document order with s,
-// recording which H2 group each function heading sits under.
-func anchorsOf(blocks []block, s slugger) anchorSet {
+// anchorsOf reserves all heading slugs in document order and indexes the
+// top-level H3 function sections under their H2 groups.
+func anchorsOf(body string, s slugger) anchorSet {
+	source := []byte(body)
+	doc := goldmark.DefaultParser().Parse(text.NewReader(source))
 	var out anchorSet
 	group := ""
-	for _, b := range blocks {
-		if b.level == 0 {
-			continue
+	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
+		h, ok := n.(*ast.Heading)
+		if !entering || !ok {
+			return ast.WalkContinue, nil
 		}
-		anchor := slugOf(s, b.heading)
-		if b.level == 2 {
-			group = strings.ToLower(b.heading)
-			continue
+		title := renderedHeadingText(h, source)
+		anchor := s.slug(title)
+		if h.Parent() != doc {
+			return ast.WalkSkipChildren, nil
 		}
-		if name, ok := headingFunction(b.heading); ok {
-			out = append(out, headingAnchor{group: group, function: strings.ToLower(name), anchor: anchor})
+		switch h.Level {
+		case 2:
+			group = strings.ToLower(title)
+		case 3:
+			if name, ok := headingFunction(title); ok {
+				out = append(out, headingAnchor{group: group, function: strings.ToLower(name), anchor: anchor})
+			}
 		}
-	}
+		return ast.WalkSkipChildren, nil
+	})
 	return out
+}
+
+func renderedHeadingText(h *ast.Heading, source []byte) string {
+	var title strings.Builder
+	_ = ast.Walk(h, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
+		if !entering {
+			return ast.WalkContinue, nil
+		}
+		switch inline := n.(type) {
+		case *ast.Text:
+			title.Write(inline.Value(source))
+			if inline.SoftLineBreak() {
+				title.WriteByte(' ')
+			}
+		case *ast.String:
+			title.Write(inline.Value)
+		case *ast.AutoLink:
+			title.Write(inline.Label(source))
+		}
+		return ast.WalkContinue, nil
+	})
+	return strings.TrimSpace(title.String())
 }
 
 // anchor finds the section documenting an entry: its full name, else its leaf

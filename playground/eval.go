@@ -37,7 +37,7 @@ import (
 // `catalog.query` closes over the database handle it queries through.
 type Options struct {
 	// Spec supplies a build-time catalogue for standalone binaries. When nil,
-	// NewHandler extracts the host's live catalogue using the Go toolchain.
+	// NewHandler builds the host's catalogue from its registered bindings.
 	Spec *genmonarch.Spec
 	// CelEnvs are layered onto gomplate's own CEL options, per evaluation.
 	CelEnvs func(context.Context) []cel.EnvOption

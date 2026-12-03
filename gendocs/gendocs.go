@@ -115,9 +115,6 @@ func render(opts Options, src source, idx index) (Page, error) {
 	for _, appendix := range opts.Append {
 		fmt.Fprintf(&appended, "\n\n---\n\n## %s\n\n%s", appendix.Title, strings.TrimSpace(appendix.Markdown))
 	}
-	page := append(append(parseBlocks(intro), kept...), parseBlocks(appended.String())...)
-
-	s := slugger{}
 	var b strings.Builder
 	if opts.Frontmatter {
 		fmt.Fprintf(&b, "---\ntitle: %q\n", title)
@@ -125,8 +122,10 @@ func render(opts Options, src source, idx index) (Page, error) {
 			fmt.Fprintf(&b, "description: %q\n", opts.Description)
 		}
 		b.WriteString("---\n\n")
-	} else {
-		b.WriteString(heading(s, 1, title))
+	}
+	bodyStart := b.Len()
+	if !opts.Frontmatter {
+		fmt.Fprintf(&b, "# %s\n\n", title)
 	}
 	if opts.Notice != "" {
 		fmt.Fprintf(&b, "<!-- %s -->\n\n", strings.ReplaceAll(opts.Notice, "--", "-"))
@@ -137,7 +136,7 @@ func render(opts Options, src source, idx index) (Page, error) {
 	b.WriteString(strings.TrimSpace(joinBlocks(kept)))
 	b.WriteString(appended.String())
 	b.WriteString("\n\n---\n\n")
-	index, anchors := idx.render(opts.Host, s, page, dropped)
+	index, anchors := idx.render(opts.Host, b.String()[bodyStart:], dropped)
 	b.WriteString(index)
 	return Page{Markdown: b.String(), Anchors: anchors}, nil
 }

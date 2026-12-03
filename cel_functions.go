@@ -30,6 +30,12 @@ type CelOverload struct {
 	Result *cel.Type
 }
 
+// CELFunctionDeclarations returns the CEL declarations for a template's
+// CelFunctions and Functions without invoking their implementations.
+func (t Template) CELFunctionDeclarations() []cel.EnvOption {
+	return celFunctionDeclarations(t.celFunctions())
+}
+
 // celFunctions returns the template's CelFunctions followed by its zero-argument Functions,
 // which are declared the same way so they no longer stop the program from being cached.
 func (t Template) celFunctions() []CelFunction {

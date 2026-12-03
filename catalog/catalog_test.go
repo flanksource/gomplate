@@ -9,6 +9,7 @@ import (
 	gomplate "github.com/flanksource/gomplate/v4"
 	"github.com/flanksource/gomplate/v4/gendocs"
 	"github.com/flanksource/gomplate/v4/genmonarch"
+	"github.com/flanksource/gomplate/v4/kubernetes"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 )
@@ -42,8 +43,6 @@ func functionNamed(functions []genmonarch.Function, name string) *genmonarch.Fun
 	return nil
 }
 
-// Ordered: the last spec registers an extension for the whole process, so the
-// specs before it see gomplate's core alone.
 var _ = Describe("Build", Ordered, func() {
 	var c *Catalog
 
@@ -117,6 +116,58 @@ var _ = Describe("Build", Ordered, func() {
 		Expect(fn).NotTo(BeNil())
 		Expect([]string{fn.Group, fn.Signature}).To(Equal([]string{"acme-ext", "(int) int"}))
 	})
+
+	It("uses the winning extension signature and keeps distinct functions", func() {
+		gomplate.Register(
+			gomplate.Extension{Name: "acme-first", TemplateFuncs: map[string]any{
+				"acmeEcho": func(value string) string { return value },
+				"acmeText": func(value string) string { return value },
+			}},
+			gomplate.Extension{Name: "acme-second", TemplateFuncs: map[string]any{
+				"acmeEcho": func(value int) int { return value },
+			}},
+		)
+		DeferCleanup(gomplate.Register, gomplate.Extension{Name: "acme-first"}, gomplate.Extension{Name: "acme-second"})
+
+		functions := Must(Build(acmeHost())).Spec.GoTemplate.Functions
+		Expect(functions).To(ContainElements(
+			genmonarch.Function{Name: "acmeEcho", Group: "acme-second", Signature: "(int) int", DocsURL: "/docs/templates/#global-functions"},
+			genmonarch.Function{Name: "acmeText", Group: "acme-first", Signature: "(string) string", DocsURL: "/docs/templates/#global-functions"},
+		))
+	})
+
+	It("keeps packaged extension metadata only for installed bindings", func() {
+		ext := kubernetes.Extension()
+		gomplate.Register(ext)
+		DeferCleanup(gomplate.Register, gomplate.Extension{Name: ext.Name})
+		functions := Must(Build(acmeHost())).Spec.GoTemplate.Functions
+		fn := functionNamed(functions, "k8s.IsHealthy")
+		Expect(fn).NotTo(BeNil())
+		Expect([]string{fn.Group, fn.Signature}).To(Equal([]string{ext.Name, "(in interface {}) bool"}))
+
+		gomplate.Register(gomplate.Extension{Name: ext.Name, TemplateFuncs: map[string]any{
+			"isHealthy": ext.TemplateFuncs["isHealthy"],
+		}})
+		functions = Must(Build(acmeHost())).Spec.GoTemplate.Functions
+		fn = functionNamed(functions, "isHealthy")
+		Expect(fn).NotTo(BeNil())
+		Expect(fn.Signature).To(Equal("(in interface {}) bool"))
+		Expect(functionNamed(functions, "k8s.IsHealthy")).To(BeNil())
+
+		gomplate.Register(gomplate.Extension{Name: ext.Name, TemplateFuncs: map[string]any{
+			"k8s":       func() any { panic("cataloguing must not call the replacement") },
+			"isHealthy": func(s string) string { return s },
+		}})
+		functions = Must(Build(acmeHost())).Spec.GoTemplate.Functions
+		Expect(functionNamed(functions, "k8s.IsHealthy")).To(BeNil())
+		fn = functionNamed(functions, "isHealthy")
+		Expect(fn).NotTo(BeNil())
+		Expect(fn.Signature).To(Equal("(string) string"))
+
+		gomplate.Register(gomplate.Extension{Name: ext.Name})
+		functions = Must(Build(acmeHost())).Spec.GoTemplate.Functions
+		Expect(functionNamed(functions, "isHealthy")).To(BeNil())
+	})
 })
 
 var _ = Describe("Build validation", func() {
@@ -134,6 +185,15 @@ var _ = Describe("Build validation", func() {
 		_, err = Build(Host{Name: "Acme", CEL: []cel.EnvOption{acmeLookup, flag}, CELDocs: map[string]string{"acme.gone": "Removed."}})
 		Expect(err).To(MatchError(ContainSubstring("without a description: [acme.flag]; descriptions without a host function: [acme.gone]")))
 	})
+
+	DescribeTable("rejects a blank explicit CEL description",
+		func(description string) {
+			_, err := Build(Host{Name: "Acme", CEL: []cel.EnvOption{acmeLookup}, CELDocs: map[string]string{"acme.lookup": description}})
+			Expect(err).To(MatchError(ContainSubstring("without a description: [acme.lookup]; descriptions without a host function: []")))
+		},
+		Entry("empty", ""),
+		Entry("whitespace", " \n\t"),
+	)
 
 	It("refuses a host template function that shadows a gomplate one", func() {
 		_, err := Build(Host{Name: "Acme", Template: []genmonarch.Function{{Name: "strings.ToUpper"}}})
@@ -163,6 +223,15 @@ var _ = Describe("TemplateFunctions", func() {
 		_, err := TemplateFunctions(map[string]any{"acme_a": func() string { return "" }}, map[string]string{"acme_b": "gone"})
 		Expect(err).To(MatchError(ContainSubstring("without a description: [acme_a]; descriptions without a function: [acme_b]")))
 	})
+
+	DescribeTable("rejects a blank explicit template description",
+		func(description string) {
+			_, err := TemplateFunctions(map[string]any{"greet": func() string { return "hello" }}, map[string]string{"greet": description})
+			Expect(err).To(MatchError(ContainSubstring("without a description: [greet]; descriptions without a function: []")))
+		},
+		Entry("empty", ""),
+		Entry("whitespace", " \n\t"),
+	)
 })
 
 func Must[T any](v T, err error) T {

@@ -94,6 +94,22 @@ var _ = Describe("Options", func() {
 		_, err := CEL(genmonarch.CELSpec{}, Options{})
 		Expect(err).To(MatchError(ContainSubstring("Options.Host is required")))
 	})
+
+	It("reserves rendered headings before the function appendix", func() {
+		rendered, err := CEL(genmonarch.CELSpec{Functions: []genmonarch.Function{
+			{Name: "acme.lookup", Namespace: "acme"},
+		}}, Options{
+			Host: host,
+			Intro: "#### acmelookup\n\n" +
+				"acmelookup-1\n============\n\n" +
+				"~~~~markdown\n### acme.lookup\n~~~~\n\n" +
+				"````markdown\n```\n### acme.lookup\n````",
+			Append: []Appendix{{Title: "Acme functions", Markdown: "### acme.lookup\n\nLooks a key up."}},
+		})
+		Expect(err).NotTo(HaveOccurred())
+		Expect(rendered.Anchors).To(Equal(map[string]string{"acme.lookup": "acmelookup-2"}))
+		Expect(rendered.Markdown).To(ContainSubstring("[docs](#acmelookup-2)"))
+	})
 })
 
 var _ = Describe("filter", func() {
@@ -131,6 +147,12 @@ var _ = Describe("slugger", func() {
 		Expect([]string{
 			s.slug("k8s.getHealth"), s.slug("crypto.SHA1 | SHA256"), s.slug("exists_one"), s.slug("slice"), s.slug("slice"),
 		}).To(Equal([]string{"k8sgethealth", "cryptosha1--sha256", "exists_one", "slice", "slice-1"}))
+	})
+
+	It("skips occupied suffixes and reserves suffixes as bases", func() {
+		s := slugger{}
+		Expect([]string{s.slug("example"), s.slug("example-1"), s.slug("example"), s.slug("example-2"), s.slug("example")}).
+			To(Equal([]string{"example", "example-1", "example-2", "example-2-1", "example-3"}))
 	})
 })
 

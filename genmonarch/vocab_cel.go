@@ -7,6 +7,7 @@ import (
 
 	"cel.dev/cel-go/cel"
 	"cel.dev/cel-go/common"
+	"cel.dev/cel-go/common/operators"
 
 	gomplate "github.com/flanksource/gomplate/v4"
 )
@@ -120,6 +121,9 @@ func ExtractCEL(extra ...cel.EnvOption) (CELSpec, error) {
 // helpers (`__not_strictly_false__`) and macro-expansion targets (`cel.@fold*`)
 // as functions; none of them belong in a tokenizer or a completion list.
 func isAuthorable(name string) bool {
+	if name == operators.OldIn || name == operators.OldNotStrictlyFalse {
+		return false
+	}
 	for _, segment := range strings.Split(name, ".") {
 		if segment == "" {
 			return false
@@ -127,7 +131,7 @@ func isAuthorable(name string) bool {
 		for i, r := range segment {
 			isLetter := (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z')
 			isDigit := r >= '0' && r <= '9'
-			if i == 0 && !isLetter {
+			if i == 0 && !isLetter && r != '_' {
 				return false
 			}
 			if !isLetter && !isDigit && r != '_' {

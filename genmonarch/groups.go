@@ -34,27 +34,3 @@ func celGroups() (map[string]string, error) {
 	}
 	return groups, nil
 }
-
-// templateGroups maps each template function a registered extension installs
-// to that extension's name, a namespace accessor's methods (`k8s.IsHealthy`)
-// included.
-func templateGroups() (map[string]string, error) {
-	groups := map[string]string{}
-	for _, ext := range gomplate.RegisteredExtensions() {
-		for name, entry := range ext.TemplateFuncs {
-			groups[name] = ext.Name
-			ns, isNamespace := namespaceValue(entry)
-			if !isNamespace {
-				continue
-			}
-			methods, err := methodsOf(ns, name)
-			if err != nil {
-				return nil, fmt.Errorf("reading extension %q namespace %s: %w", ext.Name, name, err)
-			}
-			for _, m := range methods {
-				groups[m.Name] = ext.Name
-			}
-		}
-	}
-	return groups, nil
-}
