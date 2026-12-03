@@ -1,6 +1,6 @@
 import { useCallback, useEffect } from "react";
 import * as monaco from "monaco-editor";
-import { GOMPLATE_DARK_THEME, GOMPLATE_LIGHT_THEME } from "@flanksource/gomplate-lang";
+import { GOMPLATE_DARK_THEME, GOMPLATE_LIGHT_THEME } from "@flanksource/gomplate";
 
 /**
  * Applies the gomplate colour themes and keeps them in step with clicky-ui's
