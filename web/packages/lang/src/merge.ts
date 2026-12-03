@@ -8,9 +8,14 @@ import type { CelSpec, GoTemplateSpec, GomplateSpec, SpecFunction, SpecMacro } f
  * That response already *contains* gomplate's own functions, so merging is
  * mostly a union; the interesting case is a host that overrides a name, where
  * the host wins because its binary is what will actually evaluate.
+ *
+ * A `complete` catalogue (catalog.Build) is the host's whole surface and
+ * replaces the base outright: a union could never drop a packaged function the
+ * host does not register, such as an opt-in group it leaves disabled.
  */
 export function mergeSpec(base: GomplateSpec, incoming: GomplateSpec | undefined): GomplateSpec {
   if (!incoming) return base;
+  if (incoming.complete) return incoming;
   return {
     cel: mergeCel(base.cel, incoming.cel),
     gotemplate: mergeGoTemplate(base.gotemplate, incoming.gotemplate),

@@ -9,6 +9,10 @@ package genmonarch
 type Spec struct {
 	CEL        CELSpec        `json:"cel"`
 	GoTemplate GoTemplateSpec `json:"gotemplate"`
+	// Complete marks a host's catalogue as the whole surface it evaluates: an
+	// editor replaces its packaged catalogue with it instead of adding to it, so
+	// functions the host does not register (an opt-in group) are not offered.
+	Complete bool `json:"complete,omitempty"`
 }
 
 // CELSpec is the CEL surface, read from a live cel.Env.
@@ -62,6 +66,11 @@ type Function struct {
 	Signature string     `json:"signature,omitempty"`
 	Overloads []Overload `json:"overloads,omitempty"`
 	Examples  []string   `json:"examples,omitempty"`
+	// Group is the opt-in extension that registers the function (its
+	// gomplate.Extension name); empty for gomplate's core.
+	Group string `json:"group,omitempty"`
+	// DocsURL links the function's section in a published reference page.
+	DocsURL string `json:"docsUrl,omitempty"`
 }
 
 // Overload is one typed signature of a CEL function.
@@ -79,6 +88,8 @@ type Macro struct {
 	ReceiverStyle bool     `json:"receiverStyle"`
 	Doc           string   `json:"doc,omitempty"`
 	Examples      []string `json:"examples,omitempty"`
+	// DocsURL links the macro's section in a published reference page.
+	DocsURL string `json:"docsUrl,omitempty"`
 }
 
 // MemberNames returns the names callable only in member position.

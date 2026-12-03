@@ -67,6 +67,13 @@ func ExtractGoTemplate() (GoTemplateSpec, error) {
 			Signature: sig,
 		})
 	}
+	groups, err := templateGroups()
+	if err != nil {
+		return GoTemplateSpec{}, err
+	}
+	for i := range spec.Functions {
+		spec.Functions[i].Group = groups[spec.Functions[i].Name]
+	}
 
 	for ns := range namespaces {
 		spec.Namespaces = append(spec.Namespaces, ns)
