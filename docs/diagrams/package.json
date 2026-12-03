@@ -1,0 +1,8 @@
+{
+  "name": "gomplate-docs-diagrams",
+  "private": true,
+  "description": "facet diagram templates for the docs landing page. Anchors facet's consumer root here so it resolves its own Tailwind, not the site's. Render with `make docs-diagrams`.",
+  "dependencies": {
+    "@flanksource/clicky-ui": "^0.3.78"
+  }
+}

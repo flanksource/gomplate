@@ -1,0 +1,936 @@
+/*
+ * Flanksource night theme for the gomplate landing page (layouts/index.html).
+ *
+ * Hand-written: this Hugo site has no Node toolchain, so the tokens from the
+ * flanksource-website skill (assets/night-theme.css) are declared here as plain
+ * custom properties with the same names and values. The first ten colours are
+ * the facet diagram night palette used by docs/diagrams/*.tsx; change both or
+ * neither.
+ */
+
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../fonts/inter/inter-latin-wght-normal.woff2') format('woff2-variations');
+}
+
+@font-face {
+  font-family: 'Fira Code';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url('../fonts/fira-code/fira-code-latin-wght-normal.woff2') format('woff2-variations');
+}
+
+:root {
+  --color-night: #0b1023;
+  --color-night-card: #151b33;
+  --color-night-edge: #2a3354;
+  --color-night-text: #f8fafc;
+  --color-night-muted: #94a3b8;
+  --color-night-rail: #6366f1;
+  --color-night-rail-end: #a855f7;
+  --color-night-green: #4ade80;
+  --color-night-purple: #a78bfa;
+  --color-night-orange: #fb923c;
+
+  --color-night-raised: #1b2350;
+  --color-night-subtle: #7c8aa5;
+  --color-night-control: #5d6a96;
+  --color-night-cta: #4f46e5;
+  --color-night-cta-end: #7c3aed;
+
+  --font-sans: 'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Fira Code', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --text-display: clamp(2.5rem, 1.6rem + 3.9vw, 4.25rem);
+  --text-title: clamp(1.875rem, 1.45rem + 1.9vw, 2.75rem);
+  --text-heading: 1.25rem;
+  --text-lead: 1.1875rem;
+  --text-eyebrow: 0.75rem;
+
+  --radius-control: 0.5rem;
+  --radius-card: 1rem;
+}
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark;
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+}
+
+body.night {
+  margin: 0;
+  background: var(--color-night);
+  color: var(--color-night-text);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+:where(.night) a {
+  color: inherit;
+}
+
+.night :focus-visible {
+  outline: 2px solid var(--color-night-purple);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* Code shows the characters a reader types: no Fira Code ligatures (>= must not render as one glyph). */
+.night code,
+.night pre,
+.night .chip,
+.night .brand,
+.night .eyebrow {
+  font-variant-ligatures: none;
+  font-feature-settings: 'liga' 0, 'calt' 0;
+}
+
+:where(.night) :where(h1, h2, h3, p) {
+  margin: 0;
+}
+
+.icon {
+  display: inline-flex;
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 100;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-control);
+  background: var(--color-night-card);
+  color: var(--color-night-text);
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+.container {
+  width: 100%;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--text-eyebrow);
+  font-weight: 600;
+  line-height: 1rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-night-purple);
+}
+
+.gradient-text {
+  background-image: linear-gradient(90deg, var(--color-night-rail), var(--color-night-rail-end));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Header */
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  border-bottom: 1px solid var(--color-night-edge);
+  background: rgb(11 16 35 / 0.8);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.site-header .container {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  height: 4rem;
+}
+
+.brand {
+  font-family: var(--font-mono);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.brand span {
+  color: var(--color-night-muted);
+  font-weight: 400;
+}
+
+.site-nav {
+  display: flex;
+  gap: 1.75rem;
+  margin-right: auto;
+}
+
+.site-nav a,
+.footer-links a {
+  color: var(--color-night-muted);
+  font-size: 0.9375rem;
+  text-decoration: none;
+  transition: color 150ms;
+}
+
+.site-nav a:hover,
+.footer-links a:hover {
+  color: var(--color-night-text);
+}
+
+/* Buttons */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.75rem 1.5rem;
+  border-radius: var(--radius-control);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  text-decoration: none;
+  transition: background-color 150ms, border-color 150ms, transform 150ms;
+}
+
+.btn-sm {
+  min-height: 2.5rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.btn-outline {
+  border: 1px solid var(--color-night-control);
+  color: var(--color-night-text);
+}
+
+.btn-outline:hover {
+  border-color: var(--color-night-purple);
+  background: var(--color-night-card);
+}
+
+/* CSS-only ShimmerButton: the night-cta fill with a light sweep across it. */
+.btn-primary {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background-image: linear-gradient(135deg, var(--color-night-cta), var(--color-night-cta-end));
+  color: #ffffff;
+  box-shadow: inset 0 -6px 10px rgb(255 255 255 / 0.12);
+}
+
+.btn-primary::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.22) 50%, transparent 65%);
+  transform: translateX(-100%);
+  animation: shimmer-sweep 3.2s ease-in-out infinite;
+}
+
+.btn-primary:hover {
+  transform: translateY(-1px);
+}
+
+/* Hero */
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid var(--color-night-edge);
+}
+
+/* CSS-only AnimatedGridPattern: a static hairline grid plus a few cells that fade in and out, under a radial mask. */
+.hero-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--color-night-edge) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-night-edge) 1px, transparent 1px);
+  background-size: 48px 48px;
+  opacity: 0.45;
+  -webkit-mask-image: radial-gradient(900px circle at 50% 30%, #000, transparent 75%);
+  mask-image: radial-gradient(900px circle at 50% 30%, #000, transparent 75%);
+}
+
+.hero-grid span {
+  position: absolute;
+  width: 47px;
+  height: 47px;
+  background: rgb(99 102 241 / 0.4);
+  opacity: 0;
+  animation: cell-flicker 6s ease-in-out infinite;
+}
+
+.hero-glow {
+  position: absolute;
+  top: -10rem;
+  left: 50%;
+  width: 55rem;
+  height: 30rem;
+  max-width: 120vw;
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  background: rgb(99 102 241 / 0.25);
+  filter: blur(120px);
+  pointer-events: none;
+}
+
+.hero-inner {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3.5rem;
+  align-items: center;
+  padding-top: 5.5rem;
+  padding-bottom: 5rem;
+}
+
+@media (min-width: 64rem) {
+  .hero-inner {
+    grid-template-columns: minmax(0, 1fr) 30rem;
+  }
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+  padding: 0.375rem 1rem;
+  border: 1px solid var(--color-night-edge);
+  border-radius: 9999px;
+  background: rgb(21 27 51 / 0.8);
+  color: var(--color-night-muted);
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+
+.pill:hover {
+  border-color: var(--color-night-control);
+  color: var(--color-night-text);
+}
+
+/* Capped at 52px rather than the 68px display maximum so the headline stays on two lines beside the terminal. */
+.hero h1 {
+  font-size: min(var(--text-display), 3.25rem);
+  font-weight: 650;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+
+.lead {
+  max-width: 36rem;
+  margin-top: 1.5rem;
+  color: var(--color-night-muted);
+  font-size: var(--text-lead);
+  line-height: 1.6;
+}
+
+.cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 2.5rem;
+}
+
+.install {
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  width: fit-content;
+  margin-top: 1.5rem;
+  border: 1px solid var(--color-night-edge);
+  border-radius: var(--radius-control);
+  background: var(--color-night-card);
+}
+
+.install code {
+  min-width: 0;
+  overflow-x: auto;
+  padding: 0.625rem 0 0.625rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  white-space: nowrap;
+  color: var(--color-night-text);
+}
+
+.install code::before {
+  content: '$ ';
+  color: var(--color-night-green);
+}
+
+.copy-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-left: 1px solid var(--color-night-edge);
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+  background: transparent;
+  color: var(--color-night-muted);
+  cursor: pointer;
+  transition: color 150ms, background-color 150ms;
+}
+
+.copy-btn:hover {
+  background: var(--color-night-raised);
+  color: var(--color-night-text);
+}
+
+.copy-btn .icon-done,
+.copy-btn[data-copied] .icon-copy {
+  display: none;
+}
+
+.copy-btn[data-copied] .icon-done {
+  display: inline-flex;
+  color: var(--color-night-green);
+}
+
+/* Terminal panel */
+
+.terminal {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--color-night-edge);
+  border-radius: var(--radius-card);
+  background: var(--color-night-card);
+  box-shadow: 0 0 80px rgb(99 102 241 / 0.12);
+}
+
+.terminal-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--color-night-edge);
+}
+
+.terminal-bar i {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 9999px;
+  background: var(--color-night-edge);
+}
+
+.terminal-bar span {
+  margin-left: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--color-night-subtle);
+}
+
+.terminal pre {
+  margin: 0;
+  overflow-x: auto;
+  padding: 1.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.75;
+  color: var(--color-night-text);
+}
+
+.terminal .prompt {
+  color: var(--color-night-green);
+}
+
+.terminal .dim {
+  color: var(--color-night-muted);
+}
+
+.terminal .str {
+  color: var(--color-night-orange);
+}
+
+.terminal .fn {
+  color: var(--color-night-purple);
+}
+
+.terminal-caption {
+  padding: 0 1.25rem 1rem;
+  font-size: 0.8125rem;
+  color: var(--color-night-subtle);
+}
+
+.terminal-caption a {
+  color: var(--color-night-purple);
+}
+
+/* CSS-only BorderBeam: a conic gradient spun around the panel and masked to its 1px border. */
+@property --beam-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.beam::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  padding: 1.5px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(from var(--beam-angle), transparent 0deg, var(--color-night-rail) 30deg, var(--color-night-rail-end) 60deg, transparent 90deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: beam-spin 10s linear infinite;
+}
+
+/* Function strip: CSS-only Marquee */
+
+.strip {
+  position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid var(--color-night-edge);
+  padding: 2rem 0;
+}
+
+.strip-label {
+  margin-bottom: 1.25rem;
+  text-align: center;
+  color: var(--color-night-subtle);
+}
+
+.marquee {
+  display: flex;
+  gap: 0.75rem;
+  width: max-content;
+  --gap: 0.75rem;
+  animation: marquee 36s linear infinite;
+}
+
+.strip:hover .marquee {
+  animation-play-state: paused;
+}
+
+.marquee ul {
+  display: flex;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--color-night-edge);
+  border-radius: 0.75rem;
+  background: var(--color-night-card);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.chip small {
+  font-size: 0.625rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-night-muted);
+}
+
+.strip-fade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 6rem;
+  pointer-events: none;
+}
+
+.strip-fade.left {
+  left: 0;
+  background: linear-gradient(90deg, var(--color-night), transparent);
+}
+
+.strip-fade.right {
+  right: 0;
+  background: linear-gradient(270deg, var(--color-night), transparent);
+}
+
+/* Sections */
+
+.section {
+  padding: 5rem 0;
+  border-bottom: 1px solid var(--color-night-edge);
+}
+
+@media (min-width: 48rem) {
+  .section {
+    padding: 7rem 0;
+  }
+}
+
+.section-head {
+  max-width: 48rem;
+  margin-bottom: 2.5rem;
+}
+
+.section-head .eyebrow {
+  margin-bottom: 0.75rem;
+}
+
+.section h2 {
+  font-size: var(--text-title);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+
+.section h2 .muted {
+  color: var(--color-night-muted);
+}
+
+.section-head .lead {
+  max-width: 42rem;
+  margin-top: 1rem;
+}
+
+.lead code,
+.card code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  color: var(--color-night-text);
+}
+
+/* Diagram: the wide figure scales to its column (static/js/landing.js), the narrow one replaces it on phones. */
+.diagram {
+  overflow: hidden;
+  border: 1px solid var(--color-night-edge);
+  border-radius: var(--radius-card);
+  background: var(--color-night);
+}
+
+.diagram iframe {
+  display: block;
+  border: 0;
+  transform-origin: 0 0;
+}
+
+.diagram-narrow {
+  display: none;
+}
+
+@media (max-width: 40rem) {
+  .diagram-wide {
+    display: none;
+  }
+
+  .diagram-narrow {
+    display: block;
+  }
+}
+
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-top: 1.5rem;
+  color: var(--color-night-purple);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.text-link .icon {
+  width: 1rem;
+  height: 1rem;
+  transition: transform 150ms;
+}
+
+.text-link:hover .icon,
+.card:hover .text-link .icon {
+  transform: translateX(3px);
+}
+
+/* Feature grid (bento of hairline cards; CSS-only MagicCard spotlight on hover) */
+
+.bento {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.card code {
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 48rem) {
+  .bento {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .bento .wide {
+    grid-column: span 2;
+  }
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.5rem;
+  border: 1px solid var(--color-night-edge);
+  border-radius: var(--radius-card);
+  background: var(--color-night-card);
+  text-decoration: none;
+  transition: background-color 200ms, border-color 200ms;
+}
+
+.card:hover {
+  border-color: var(--color-night-control);
+  background: radial-gradient(420px circle at 30% 0%, var(--color-night-raised), var(--color-night-card) 70%);
+}
+
+.card-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.75rem;
+  background: rgb(99 102 241 / 0.15);
+  color: var(--color-night-purple);
+}
+
+.card h3 {
+  font-size: var(--text-heading);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--color-night-text);
+}
+
+.card p {
+  color: var(--color-night-muted);
+}
+
+.card .text-link {
+  margin-top: auto;
+  padding-top: 0.5rem;
+  font-size: 0.9375rem;
+}
+
+/* Final CTA */
+
+.final {
+  padding: 5rem 0 6rem;
+}
+
+.final-band {
+  position: relative;
+  overflow: hidden;
+  padding: 4rem 2rem;
+  border: 1px solid var(--color-night-edge);
+  border-radius: 1.5rem;
+  background: linear-gradient(135deg, var(--color-night-card), var(--color-night));
+  text-align: center;
+}
+
+.final-band::before {
+  content: '';
+  position: absolute;
+  bottom: -8rem;
+  left: 50%;
+  width: 40rem;
+  max-width: 100%;
+  height: 18rem;
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  background: rgb(168 85 247 / 0.2);
+  filter: blur(100px);
+  pointer-events: none;
+}
+
+.final-band > * {
+  position: relative;
+}
+
+.final-band h2 {
+  font-size: var(--text-title);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+
+.final-band .lead {
+  margin: 1rem auto 0;
+}
+
+.final-band .cta-row {
+  justify-content: center;
+  align-items: center;
+}
+
+.final-band .text-link {
+  margin-top: 0;
+}
+
+/* Footer */
+
+.site-footer {
+  border-top: 1px solid var(--color-night-edge);
+  padding: 2.5rem 0 3rem;
+  font-size: 0.875rem;
+  color: var(--color-night-subtle);
+}
+
+.site-footer .container {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+}
+
+.footer-links a {
+  color: var(--color-night-subtle);
+  font-size: 0.875rem;
+}
+
+.site-footer p a {
+  color: var(--color-night-muted);
+}
+
+/* Phones */
+
+@media (max-width: 48rem) {
+  .site-nav {
+    display: none;
+  }
+
+  .site-header .container {
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .brand span {
+    display: none;
+  }
+
+  .hero-inner {
+    padding-top: 3rem;
+    padding-bottom: 3.5rem;
+    gap: 2.5rem;
+  }
+
+  .pill {
+    margin-bottom: 1rem;
+  }
+
+  .lead {
+    margin-top: 1rem;
+    font-size: 1.0625rem;
+  }
+
+  .cta-row {
+    margin-top: 1.5rem;
+    gap: 0.75rem;
+  }
+
+  .install {
+    width: 100%;
+    margin-top: 1rem;
+  }
+
+  /* A zero flex basis keeps the unwrapped command from sizing the hero column; it scrolls instead. */
+  .install code {
+    flex: 1 1 0;
+    width: 0;
+  }
+}
+
+/* Keyframes (from night-theme.css, plus the CSS-only equivalents' own). */
+
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(calc(-50% - var(--gap) / 2)); }
+}
+
+@keyframes shimmer-sweep {
+  0%, 30% { transform: translateX(-100%); }
+  70%, 100% { transform: translateX(100%); }
+}
+
+@keyframes beam-spin {
+  to { --beam-angle: 360deg; }
+}
+
+@keyframes cell-flicker {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
+}
+
+/* Less motion: every animation stops, and the function strip wraps instead of scrolling. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .hero-grid span,
+  .beam::after,
+  .btn-primary::before {
+    display: none;
+  }
+
+  .marquee {
+    width: auto;
+    padding: 0 1.5rem;
+    justify-content: center;
+  }
+
+  .marquee ul {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .marquee ul[aria-hidden='true'],
+  .strip-fade {
+    display: none;
+  }
+}

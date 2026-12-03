@@ -1,9 +1,9 @@
 {{ if .IsPage }}
-{{ if .NextPage | or .PrevPage }}
+{{ if .Next | or .Prev }}
 <nav class="pagination" aria-label="Footer">
   <div class="previous">
-  {{ if .NextPage }}
-      <a href="{{ .NextPage.Permalink }}" title="{{ .NextPage.Title }}">
+  {{ if .Next }}
+      <a href="{{ .Next.Permalink }}" title="{{ .Next.Title }}">
         <span class="direction">
           Previous
         </span>
@@ -13,7 +13,7 @@
           </div>
           <div class="stretch">
             <div class="title">
-              {{ .NextPage.Title }}
+              {{ .Next.Title }}
             </div>
           </div>
         </div>
@@ -22,15 +22,15 @@
   </div>
 
   <div class="next">
-  {{ if .PrevPage }}
-      <a href="{{ .PrevPage.Permalink }}" title="{{ .PrevPage.Title }}">
+  {{ if .Prev }}
+      <a href="{{ .Prev.Permalink }}" title="{{ .Prev.Title }}">
         <span class="direction">
           Next
         </span>
         <div class="page">
           <div class="stretch">
             <div class="title">
-              {{ .PrevPage.Title }}
+              {{ .Prev.Title }}
             </div>
           </div>
           <div class="button button-next" role="button" aria-label="Next">
