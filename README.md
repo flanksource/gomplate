@@ -29,6 +29,34 @@ undeclared reference and Go templates fail to parse `isHealthy`. Without `js.Ext
 `Template.Javascript` returns an error. `k8s.cpuAsMillicores`, `k8s.memoryAsBytes` and the
 list, URL and regex functions stay in the core.
 
+## A host's expression catalogue
+
+A program that embeds gomplate describes its expression surface once, with `github.com/flanksource/gomplate/v4/catalog`, and derives from it everything an author sees: the completion and hover catalogue its editor or playground loads, the Markdown reference pages, and the Monaco tokenizers a static site highlights with. The catalogue holds gomplate's core, the extensions registered with `gomplate.Register`, and the program's own functions; sections and functions of an opt-in group the program does not register are left out. `Build` reads no Go source, so a deployed binary can serve it.
+
+```go
+c, err := catalog.Build(catalog.Host{
+	Name: "Acme", // names the program in the generated text
+	// The same declarations the program evaluates with, documented with
+	// cel.FunctionDocs / cel.OverloadExamples.
+	CEL: acmeDeclarations,
+	// The program's template FuncMap; every function needs a description.
+	Template: must(catalog.TemplateFunctions(acmeFuncs, acmeDocs)),
+	Docs: catalog.Docs{
+		CEL: catalog.Page{URL: "/docs/reference/cel/", Options: gendocs.Options{
+			Frontmatter: true,
+			Intro:       "Acme evaluates CEL in rule conditions.",
+			Append:      []gendocs.Appendix{{Title: "Acme functions", Markdown: "### acme.lookup\n\n…"}},
+		}},
+		GoTemplate: catalog.Page{URL: "/docs/reference/templates/"},
+	},
+})
+// c.Spec            -> serve as JSON to the playground (complete; each function's docsUrl links its section)
+// c.CELPage.Markdown, c.GoTemplatePage.Markdown -> publish at the URLs above
+// c.Languages()     -> Monaco languages.json for a site's code highlighting
+```
+
+An editor loading the served spec (`mergeSpec`, `registerGomplateLanguages`) replaces its packaged catalogue with it because the spec is marked `complete`, and hover and completion link each function to its reference section. The pages tag untagged code fences `cel` or `gomplate`, the language ids of those tokenizers. `gendocs` renders the pages on its own for a program that only wants Markdown.
+
 ## Quick Reference
 
 | Language | Example | Documentation |

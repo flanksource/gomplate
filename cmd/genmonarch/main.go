@@ -13,6 +13,7 @@ package main
 import (
 	"flag"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -36,7 +37,7 @@ func main() {
 }
 
 // referenceDocs are the Markdown references the conformance corpus draws its
-// snippets from, relative to the repository root.
+// snippets from, read from gomplate.ReferenceDocs.
 var referenceDocs = []string{"CEL.md", "GO_TEMPLATE.md", "README.md"}
 
 func run(dir string, check bool) error {
@@ -74,14 +75,15 @@ func run(dir string, check bool) error {
 	return nil
 }
 
-// readDocs loads the reference Markdown. A missing file is fatal: silently
-// generating a thinner corpus would weaken the gate without saying so.
+// readDocs loads the reference Markdown embedded in gomplate. A missing file is
+// fatal: silently generating a thinner corpus would weaken the gate without
+// saying so.
 func readDocs(names []string) (map[string]string, error) {
 	docs := map[string]string{}
 	for _, name := range names {
-		content, err := os.ReadFile(name)
+		content, err := fs.ReadFile(gomplate.ReferenceDocs, name)
 		if err != nil {
-			return nil, fmt.Errorf("reading %s (run from the repository root): %w", name, err)
+			return nil, fmt.Errorf("reading gomplate's %s: %w", name, err)
 		}
 		docs[name] = string(content)
 	}

@@ -25,10 +25,6 @@ type Bundle struct {
 // from, keyed by filename. extraCEL layers a host's own CEL options in, so a
 // binary that registers extra functions can generate a bundle that knows them.
 func Build(docs map[string]string, extraCEL ...cel.EnvOption) (*Bundle, error) {
-	celGrammar, err := grammar.ParseCEL()
-	if err != nil {
-		return nil, fmt.Errorf("reading the CEL grammar: %w", err)
-	}
 	celSpec, err := ExtractCEL(extraCEL...)
 	if err != nil {
 		return nil, fmt.Errorf("reading the CEL environment: %w", err)
@@ -37,9 +33,21 @@ func Build(docs map[string]string, extraCEL ...cel.EnvOption) (*Bundle, error) {
 	if err != nil {
 		return nil, fmt.Errorf("reading the go-template functions: %w", err)
 	}
+	return BuildFromSpec(Spec{CEL: celSpec, GoTemplate: goSpec}, docs)
+}
+
+// BuildFromSpec assembles every language over a catalogue the caller already
+// holds -- a host's, from the catalog package -- so the tokenizers' word lists
+// are exactly that catalogue's. It reads no Go source.
+func BuildFromSpec(spec Spec, docs map[string]string) (*Bundle, error) {
+	celGrammar, err := grammar.ParseCEL()
+	if err != nil {
+		return nil, fmt.Errorf("reading the CEL grammar: %w", err)
+	}
+	celSpec, goSpec := spec.CEL, spec.GoTemplate
 
 	bundle := &Bundle{
-		Spec:           Spec{CEL: celSpec, GoTemplate: goSpec},
+		Spec:           spec,
 		Languages:      map[string]Language{},
 		Configurations: map[string]Configuration{},
 	}

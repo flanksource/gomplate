@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/flanksource/gomplate/v4/catalog"
 	"github.com/flanksource/gomplate/v4/genmonarch"
 )
 
@@ -22,10 +23,12 @@ type Handler struct {
 	options Options
 }
 
-// NewHandler builds the API over Options.Spec, or extracts the host's live
-// catalogue when no build-time spec is supplied.
+// NewHandler builds the API over Options.Spec, or catalogues the host when no
+// spec is supplied: gomplate's core, the registered extensions, Options.CelEnvs
+// and Options.Functions (see the catalog package). Cataloguing reads no Go
+// source, so this works in a deployed binary.
 //
-// The spec is extracted once, against context.Background(): Options.CelEnvs is
+// The catalogue is built once, against context.Background(): Options.CelEnvs is
 // a per-request factory because a function's *binding* closes over a request's
 // context, but the declarations it registers -- the names, overloads and types
 // the editor completes from -- are the same for every request.
@@ -36,18 +39,22 @@ func NewHandler(options Options) (*Handler, error) {
 		}
 		return &Handler{spec: *options.Spec, options: options}, nil
 	}
-	celSpec, err := genmonarch.ExtractCEL(options.celEnvs(context.Background())...)
+	var template []genmonarch.Function
+	if options.Functions != nil {
+		var err error
+		if template, err = catalog.ReflectTemplateFunctions(options.Functions(context.Background())); err != nil {
+			return nil, err
+		}
+	}
+	c, err := catalog.Build(catalog.Host{
+		Name:     "this playground",
+		CEL:      options.celEnvs(context.Background()),
+		Template: template,
+	})
 	if err != nil {
 		return nil, err
 	}
-	goSpec, err := genmonarch.ExtractGoTemplate()
-	if err != nil {
-		return nil, err
-	}
-	return &Handler{
-		spec:    genmonarch.Spec{CEL: celSpec, GoTemplate: goSpec},
-		options: options,
-	}, nil
+	return &Handler{spec: c.Spec, options: options}, nil
 }
 
 // Mux returns the routes, ready to serve.

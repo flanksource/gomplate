@@ -51,6 +51,13 @@ func Register(exts ...Extension) {
 	goTemplateCache.Flush()
 }
 
+// RegisteredExtensions returns the extensions enabled in this process, in
+// registration order. Tooling uses it to tell an opt-in group's functions from
+// the core's, e.g. to describe only what a program actually registers.
+func RegisteredExtensions() []Extension {
+	return slices.Clone(registeredExtensions())
+}
+
 func registeredExtensions() []Extension {
 	if list := extensions.registered.Load(); list != nil {
 		return *list

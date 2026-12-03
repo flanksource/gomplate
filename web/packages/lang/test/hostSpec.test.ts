@@ -105,6 +105,26 @@ describe("merging a host's catalogue", () => {
   it("returns the base untouched when there is nothing to merge", () => {
     expect(mergeSpec(spec, undefined)).toBe(spec);
   });
+
+  it("replaces the packaged catalogue with a complete one, dropping what the host does not register", () => {
+    // catalog.Build serves the host's whole surface: gomplate's core without
+    // the opt-in kubernetes group, plus its own functions. A union would keep
+    // offering k8s.isHealthy, which the host cannot evaluate.
+    const complete: GomplateSpec = {
+      ...hostSpec(),
+      complete: true,
+      cel: {
+        ...hostSpec().cel,
+        functions: hostSpec().cel.functions.filter((fn) => fn.group !== "kubernetes"),
+      },
+    };
+    const names = mergeSpec(spec, complete).cel.functions.map((fn) => fn.name);
+    expect([names.includes("k8s.isHealthy"), names.includes("k8s.cpuAsMillicores"), names.includes("catalog.query")]).toEqual([
+      false,
+      true,
+      true,
+    ]);
+  });
 });
 
 describe("documenting a host's function", () => {
@@ -128,6 +148,28 @@ describe("documenting a host's function", () => {
     expect(markdown).toContain("catalog.query");
     expect(markdown).toContain("Queries the config catalogue.");
     expect(markdown).toContain("string");
+  });
+
+  it("links a documented function to its reference section", () => {
+    const linked: GomplateSpec = {
+      ...hostSpec(),
+      cel: {
+        ...hostSpec().cel,
+        functions: hostSpec().cel.functions.map((fn) =>
+          fn.name === "catalog.query" ? { ...fn, docsUrl: "/docs/cel/#catalogquery" } : fn,
+        ),
+      },
+    };
+    const model = monaco.editor.createModel(`catalog.query("x")`, "cel");
+    try {
+      const markdown = celHoverProvider(mergeSpec(spec, linked))
+        .provideHover(model, { lineNumber: 1, column: 4 })
+        ?.contents.map((c) => c.value)
+        .join("\n");
+      expect(markdown).toContain("[Reference](/docs/cel/#catalogquery)");
+    } finally {
+      model.dispose();
+    }
   });
 
   it("still hovers gomplate's own functions", () => {

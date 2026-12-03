@@ -977,6 +977,40 @@
   },
   {
     "language": "cel",
+    "source": "CEL: acmeDeclarations,",
+    "boundaries": [
+      0,
+      3,
+      5,
+      21
+    ],
+    "origin": "README.md"
+  },
+  {
+    "language": "cel",
+    "source": "CEL: catalog.Page{URL: \"/docs/reference/cel/\", Options: gendocs.Options{",
+    "boundaries": [
+      0,
+      3,
+      5,
+      12,
+      13,
+      17,
+      18,
+      21,
+      23,
+      45,
+      47,
+      54,
+      56,
+      63,
+      64,
+      71
+    ],
+    "origin": "README.md"
+  },
+  {
+    "language": "cel",
     "source": "CSV([\"Alice,30\", \"Bob,31\"])[0][0]",
     "boundaries": [
       0,
@@ -1007,6 +1041,30 @@
   },
   {
     "language": "cel",
+    "source": "Docs: catalog.Docs{",
+    "boundaries": [
+      0,
+      4,
+      6,
+      13,
+      14,
+      18
+    ],
+    "origin": "README.md"
+  },
+  {
+    "language": "cel",
+    "source": "Frontmatter: true,",
+    "boundaries": [
+      0,
+      11,
+      13,
+      17
+    ],
+    "origin": "README.md"
+  },
+  {
+    "language": "cel",
     "source": "Go,25",
     "boundaries": [
       0,
@@ -1014,6 +1072,35 @@
       3
     ],
     "origin": "GO_TEMPLATE.md"
+  },
+  {
+    "language": "cel",
+    "source": "GoTemplate: catalog.Page{URL: \"/docs/reference/templates/\"},",
+    "boundaries": [
+      0,
+      10,
+      12,
+      19,
+      20,
+      24,
+      25,
+      28,
+      30,
+      58,
+      59
+    ],
+    "origin": "README.md"
+  },
+  {
+    "language": "cel",
+    "source": "Intro:       \"Acme evaluates CEL in rule conditions.\",",
+    "boundaries": [
+      0,
+      5,
+      13,
+      53
+    ],
+    "origin": "README.md"
   },
   {
     "language": "cel",
@@ -1026,11 +1113,43 @@
   },
   {
     "language": "cel",
+    "source": "Name: \"Acme\",",
+    "boundaries": [
+      0,
+      4,
+      6,
+      12
+    ],
+    "origin": "README.md"
+  },
+  {
+    "language": "cel",
     "source": "R'raw\\dstring'",
     "boundaries": [
       0
     ],
     "origin": "edge-case"
+  },
+  {
+    "language": "cel",
+    "source": "Template: must(catalog.TemplateFunctions(acmeFuncs, acmeDocs)),",
+    "boundaries": [
+      0,
+      8,
+      10,
+      14,
+      15,
+      22,
+      23,
+      40,
+      41,
+      50,
+      52,
+      60,
+      61,
+      62
+    ],
+    "origin": "README.md"
   },
   {
     "language": "cel",
@@ -5127,6 +5246,16 @@
       11,
       12,
       20
+    ],
+    "origin": "README.md"
+  },
+  {
+    "language": "cel",
+    "source": "}},",
+    "boundaries": [
+      0,
+      1,
+      2
     ],
     "origin": "README.md"
   },
