@@ -11,6 +11,8 @@ import (
 	"strings"
 )
 
+//go:generate make -C ../../.. web-build
+
 //go:embed all:dist
 var distFS embed.FS
 

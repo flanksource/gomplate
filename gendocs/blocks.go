@@ -58,6 +58,33 @@ func (b block) onlyHeading() bool {
 	return true
 }
 
+// summary is the first paragraph of a block's prose, on one line: the text
+// after its heading up to a blank line, skipping code fences, tables and
+// separators before it. Empty when the block has none.
+func (b block) summary() string {
+	var paragraph []string
+	fenced := false
+	for _, line := range b.lines[1:] {
+		t := strings.TrimSpace(line)
+		if strings.HasPrefix(t, "```") {
+			fenced = !fenced
+		}
+		switch {
+		case fenced || strings.HasPrefix(t, "```") || strings.HasPrefix(t, "|") || t == "---":
+			if len(paragraph) > 0 {
+				return strings.Join(paragraph, " ")
+			}
+		case t == "":
+			if len(paragraph) > 0 {
+				return strings.Join(paragraph, " ")
+			}
+		default:
+			paragraph = append(paragraph, t)
+		}
+	}
+	return strings.Join(paragraph, " ")
+}
+
 func splitTitle(source string) (title, body string, err error) {
 	first, rest, _ := strings.Cut(source, "\n")
 	if !strings.HasPrefix(first, "# ") {
