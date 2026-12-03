@@ -181,8 +181,8 @@ describe("lists", () => {
     );
   });
 
-  it("has no index to offer in a go template, which reaches one through `index`", () => {
-    expect(labels("gomplate", "{{ .pod.spec.containers.")).toEqual([]);
+  it("offers a list index in a go template, reached through `index`", () => {
+    expect(labels("gomplate", "{{ .pod.spec.containers.")).toEqual(["0"]);
   });
 });
 
@@ -196,8 +196,8 @@ describe("keys that are not identifiers", () => {
     );
   });
 
-  it("omits them for go templates, which need `index` rather than a path", () => {
-    expect(labels("gomplate", "{{ .pod.metadata.labels.")).toEqual(["app"]);
+  it("offers them in go templates, reached through `index`", () => {
+    expect(labels("gomplate", "{{ .pod.metadata.labels.")).toEqual(["app", "app.kubernetes.io/name"]);
   });
 });
 
@@ -213,8 +213,8 @@ describe("pathExpression", () => {
     expect(pathExpression(languageId, segments as (string | number)[])).toBe(expected);
   });
 
-  it("has no rendering for a go-template list element", () => {
-    expect(pathExpression("gomplate", ["items", 0])).toBeNull();
+  it("renders a go-template list element through `index`", () => {
+    expect(pathExpression("gomplate", ["items", 0])).toBe("(index .items 0)");
   });
 
   it("has no rendering for an unknown language", () => {
