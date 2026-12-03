@@ -126,6 +126,8 @@ func Build(h Host) (*Catalog, error) {
 	if err := linkFunctions(goSpec.Functions, h.Docs.GoTemplate.URL, c.GoTemplatePage.Anchors); err != nil {
 		return nil, fmt.Errorf("catalog: Go template: %w", err)
 	}
+	describeFromPage(celSpec.Functions, c.CELPage.Docs)
+	describeFromPage(goSpec.Functions, c.GoTemplatePage.Docs)
 	c.Spec = genmonarch.Spec{CEL: celSpec, GoTemplate: goSpec, Complete: true}
 	return c, nil
 }
@@ -276,6 +278,17 @@ func namespacesOf(functions []genmonarch.Function) []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// describeFromPage gives a function its declaration leaves undescribed the
+// description its reference page indexes it with, so an editor's hover says
+// what the page says.
+func describeFromPage(functions []genmonarch.Function, docs map[string]string) {
+	for i, fn := range functions {
+		if strings.TrimSpace(fn.Doc) == "" {
+			functions[i].Doc = docs[fn.Name]
+		}
+	}
 }
 
 // linkFunctions sets each function's DocsURL to its anchor on the page. Every

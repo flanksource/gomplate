@@ -61,6 +61,14 @@ var _ = Describe("CEL", func() {
 		Expect(page).To(ContainSubstring("| `acme.flag` | `acme.flag(string) -> bool` |  | — |"))
 	})
 
+	It("describes a function its declaration leaves undescribed by the first paragraph of its section", func() {
+		Expect(page).To(MatchRegexp("\\| `keys` \\| [^|]+ \\| Returns a list of keys from a map. \\| \\[docs\\]\\(#keys\\) \\|"))
+	})
+
+	It("keeps the declaration's description over its section's", func() {
+		Expect(page).NotTo(ContainSubstring("| Looks a key up. |"))
+	})
+
 	It("drops gomplate's sections for opt-in functions the host does not register and names them", func() {
 		Expect(page).NotTo(ContainSubstring("### k8s.getHealth"))
 		Expect(page).To(ContainSubstring("### Not available in Acme"))
@@ -84,8 +92,9 @@ var _ = Describe("GoTemplate", func() {
 		Expect(page).To(HavePrefix("# Go Templates Reference\n\n"))
 		Expect(page).To(ContainSubstring("```gomplate\n"))
 		Expect(page).To(ContainSubstring("Every function the expression engine registers in Acme"))
-		Expect(page).To(ContainSubstring("| `strings.ToUpper` | `strings.ToUpper(s any) string` |  | [docs](#toupper) |"))
+		Expect(page).To(ContainSubstring("| `strings.ToUpper` | `strings.ToUpper(s any) string` | Converts to upper-case. | [docs](#toupper) |"))
 		Expect(rendered.Anchors["strings.ToUpper"]).To(Equal("toupper"))
+		Expect(rendered.Docs["strings.ToUpper"]).To(Equal("Converts to upper-case."))
 	})
 })
 

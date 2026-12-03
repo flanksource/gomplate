@@ -1,10 +1,13 @@
 package gomplate
 
 import (
+	"encoding/json"
 	"fmt"
 	"reflect"
 	"strings"
+	"time"
 
+	"cel.dev/cel-go/cel"
 	"github.com/flanksource/commons/context"
 	"github.com/flanksource/commons/logger"
 	"github.com/flanksource/commons/properties"
@@ -34,6 +37,34 @@ type StructTemplater struct {
 	// aborts the walk with the reference named, or KeepAction to leave the original {{ … }} text for
 	// a later pass. When set it takes precedence over Strict.
 	OnMissing func(MissingRef) (any, error)
+
+	// CelEnvs are added to the environment of every `$cel:` string (see CelPrefix).
+	CelEnvs []cel.EnvOption
+}
+
+// A string that starts with CelPrefix or JavascriptPrefix is evaluated as a CEL expression or a
+// JavaScript program instead of a Go template, e.g. `$cel: amount * 2` or `$js: name.toUpperCase()`.
+// The result replaces the whole string: a string result as is, a number, bool or time as text and a
+// list or map as JSON. A map[string]any value or a nested map keeps the native result.
+//
+// CEL cannot report a missing reference to OnMissing, so with OnMissing or Strict set a `$cel:`
+// string is evaluated strictly and a missing reference is an error; guard optional reads with has().
+// `$js:` needs gomplate.Register(js.Extension()).
+const (
+	CelPrefix        = "$cel:"
+	JavascriptPrefix = "$js:"
+)
+
+// ExpressionTemplate returns the CEL or JavaScript template a `$cel:` or `$js:` string holds.
+func ExpressionTemplate(val string) (Template, bool) {
+	trimmed := strings.TrimSpace(val)
+	if expression, ok := strings.CutPrefix(trimmed, CelPrefix); ok {
+		return Template{Expression: strings.TrimSpace(expression)}, true
+	}
+	if script, ok := strings.CutPrefix(trimmed, JavascriptPrefix); ok {
+		return Template{Javascript: strings.TrimSpace(script)}, true
+	}
+	return Template{}, false
 }
 
 type Delims struct {
@@ -138,16 +169,20 @@ func (w StructTemplater) StructField(f reflect.StructField, v reflect.Value) err
 				concreteVal := reflect.ValueOf(val.Interface())
 				switch concreteVal.Kind() {
 				case reflect.String:
-					newVal, err := w.Template(concreteVal.String())
+					newVal, err := w.mapValue(concreteVal.String(), v.Type().Elem())
 					if err != nil {
 						return err
 					}
-					if err := setMapIndex(newMap, newKey, reflect.ValueOf(newVal)); err != nil {
+					if err := setMapIndex(newMap, newKey, newVal); err != nil {
 						return err
 					}
 
 				case reflect.Map:
-					marshalled, err := yaml.Marshal(val.Interface())
+					evaluated, err := w.evaluateExpressions(val.Interface())
+					if err != nil {
+						return err
+					}
+					marshalled, err := yaml.Marshal(evaluated)
 					if err != nil {
 						if err := setMapIndex(newMap, newKey, val); err != nil {
 							return err
@@ -183,6 +218,100 @@ func (w StructTemplater) StructField(f reflect.StructField, v reflect.Value) err
 	return nil
 }
 
+// evaluate runs a `$cel:` or `$js:` template over the walk's values.
+func (w StructTemplater) evaluate(expression Template) (any, error) {
+	if expression.Javascript != "" {
+		return RunTemplateContext(w.Context, w.Values, expression)
+	}
+	if expression.Expression == "" {
+		return nil, fmt.Errorf("%s holds no expression", CelPrefix)
+	}
+	expression.CelEnvs = w.CelEnvs
+	expression.Strict = w.Strict || w.OnMissing != nil
+	out, err := RunExpressionContext(w.Context, w.Values, expression)
+	if err != nil {
+		return nil, fmt.Errorf("%s %s: %w", CelPrefix, expression.Expression, err)
+	}
+	return out, nil
+}
+
+// mapValue renders a string map value: a map of any keeps an expression's native result.
+func (w StructTemplater) mapValue(val string, elem reflect.Type) (reflect.Value, error) {
+	expression, ok := ExpressionTemplate(val)
+	if !ok || elem.Kind() != reflect.Interface {
+		out, err := w.Template(val)
+		return reflect.ValueOf(out), err
+	}
+	out, err := w.evaluate(expression)
+	if err != nil {
+		return reflect.Value{}, err
+	}
+	if out == nil {
+		return reflect.Zero(elem), nil
+	}
+	return reflect.ValueOf(out), nil
+}
+
+// evaluateExpressions replaces every `$cel:` and `$js:` string under a nested map or list with its
+// native result, before the Go template pass renders the rest of it as YAML.
+func (w StructTemplater) evaluateExpressions(value any) (any, error) {
+	switch typed := value.(type) {
+	case string:
+		if expression, ok := ExpressionTemplate(typed); ok {
+			return w.evaluate(expression)
+		}
+		return typed, nil
+	case map[string]any:
+		out := make(map[string]any, len(typed))
+		for key, item := range typed {
+			evaluated, err := w.evaluateExpressions(item)
+			if err != nil {
+				return nil, err
+			}
+			out[key] = evaluated
+		}
+		return out, nil
+	case []any:
+		out := make([]any, len(typed))
+		for i, item := range typed {
+			evaluated, err := w.evaluateExpressions(item)
+			if err != nil {
+				return nil, err
+			}
+			out[i] = evaluated
+		}
+		return out, nil
+	default:
+		return value, nil
+	}
+}
+
+// expressionText is the text an expression's result renders as in a string.
+func expressionText(out any) (string, error) {
+	switch typed := out.(type) {
+	case nil:
+		return "", nil
+	case string:
+		return typed, nil
+	case []byte:
+		return string(typed), nil
+	case time.Time:
+		return typed.Format(time.RFC3339Nano), nil
+	case fmt.Stringer:
+		return typed.String(), nil
+	}
+	switch reflect.ValueOf(out).Kind() {
+	case reflect.Map, reflect.Slice, reflect.Array, reflect.Struct:
+		encoded, err := json.Marshal(out)
+		if err != nil {
+			return "", fmt.Errorf("encoding expression result %v: %w", out, err)
+		}
+		return string(encoded), nil
+	default:
+		return fmt.Sprint(out), nil
+	}
+}
+
 func (w StructTemplater) templateKey(v reflect.Value) (reflect.Value, error) {
 	if v.Kind() == reflect.String {
 		key, err := w.Template(v.String())
@@ -210,6 +339,13 @@ func (w StructTemplater) Template(val string) (string, error) {
 	}
 	if w.Context.Logger.IsLevelEnabled(4) && properties.On(false, "gomplate.log") {
 		w.Context.Logger.V(4).Infof("templating %s", val)
+	}
+	if expression, ok := ExpressionTemplate(val); ok {
+		out, err := w.evaluate(expression)
+		if err != nil {
+			return "", err
+		}
+		return expressionText(out)
 	}
 	in := val
 

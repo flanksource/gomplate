@@ -63,6 +63,9 @@ type Page struct {
 	// Anchors maps each function and macro name to its heading anchor on the
 	// page: the section documenting it, else its table in the function index.
 	Anchors map[string]string
+	// Docs maps each function to the description its index row shows: its
+	// declared one, else the first paragraph of the section documenting it.
+	Docs map[string]string
 }
 
 // CEL renders the CEL reference: CEL.md and the CEL collections page, then the
@@ -136,9 +139,9 @@ func render(opts Options, src source, idx index) (Page, error) {
 	b.WriteString(strings.TrimSpace(joinBlocks(kept)))
 	b.WriteString(appended.String())
 	b.WriteString("\n\n---\n\n")
-	index, anchors := idx.render(opts.Host, b.String()[bodyStart:], dropped)
+	index, anchors, docs := idx.render(opts.Host, b.String()[bodyStart:], dropped)
 	b.WriteString(index)
-	return Page{Markdown: b.String(), Anchors: anchors}, nil
+	return Page{Markdown: b.String(), Anchors: anchors, Docs: docs}, nil
 }
 
 // readSource reads a page's Markdown from gomplate.ReferenceDocs and appends

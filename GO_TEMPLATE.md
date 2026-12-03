@@ -58,6 +58,41 @@ A missing key or nil value renders as empty text. Field access through `nil`, an
 
 Type errors, such as indexing a list with a string, still fail. Set `Strict: true` on the `Template` to restore `text/template` behaviour, as it does for CEL: those accesses fail, and a missing key renders `<no value>`.
 
+### Strict and on-missing rendering in `StructTemplater`
+
+`StructTemplater` renders every string it walks and is lenient by default. Set `Strict: true` to render each string with `Template.Strict` (the same as `RunTemplate`): a nil pointer or out-of-range index is an error and a missing key renders `<no value>`. Set `OnMissing` to decide per reference instead. It is called for every lookup that finds nothing (a missing map key or struct field, a field through nil, an `index` past the end) and wins over `Strict`; the same field exists on `Template`.
+
+```go
+w := gomplate.StructTemplater{
+	Values: env,
+	OnMissing: func(ref gomplate.MissingRef) (any, error) {
+		switch ref.Key {
+		case "later":
+			return gomplate.KeepAction, nil // leave "{{ .later.value }}" for a second pass
+		case "optional":
+			return "", nil // substitute empty text
+		}
+		return nil, fmt.Errorf("%s is not defined", ref.Path) // abort, wrapped in *gomplate.MissingError
+	},
+}
+```
+
+The hook's value replaces the whole reference (a chain such as `.a.b.c` reports once, at the segment that missed, and `{{ .a.b.c | upper }}` pipes the replacement on). `ref.Action` is the enclosing action's source, and `KeepAction` writes it back unchanged; it is an error for an action that prints nothing (`if`, `with`, `range`, `template`, or a `$x :=` declaration). The hook also sees references the template guards itself, such as `{{ .a.b | default "x" }}` or `{{ if .a.b }}`, before the guard runs.
+
+### `$cel:` and `$js:` strings in `StructTemplater`
+
+A string `StructTemplater` walks that starts with `$cel:` is evaluated as a CEL expression over the same values instead of as a Go template, and one that starts with `$js:` as JavaScript (which needs `gomplate.Register(js.Extension())`). Only a prefix at the start of the value counts; leading and trailing space is ignored.
+
+```yaml
+total: "$cel: amount * 12"
+name: "$js: first.toUpperCase() + ' ' + last"
+note: "{{ .first }} pays $cel: nothing"   # a Go template: the prefix is not at the start
+```
+
+The result replaces the whole string: a string as is, a number or bool as its text, a timestamp as RFC 3339 and a list or map as JSON. A `map[string]any` value, and any value of a nested map, keeps the native result instead, so `rows: "$cel: items.filter(i, i.active)"` holds a list. `StructTemplater.CelEnvs` adds functions to every `$cel:` expression.
+
+CEL reads a missing map key as null, which renders empty. CEL cannot report a missing reference to `OnMissing`, so with `OnMissing` or `Strict` set a `$cel:` string is evaluated strictly and a missing key fails the walk, naming the expression. Guard an optional key with `has(a.b)`.
+
 ### Custom values providers
 
 Go callers can replace how fields are resolved and values converted by setting `Template.ValuesProvider` to a `texttemplate.ValuesProvider`. Embedding `gomplate.DefaultValuesProvider` keeps the default behaviour for everything the custom provider does not handle:
@@ -98,6 +133,14 @@ Decodes a Base64 string. Supports both standard and URL-safe encodings.
 ```
 {{ base64.Decode "aGVsbG8gd29ybGQ=" }}         // hello world
 {{ "aGVsbG8gd29ybGQ=" | base64.Decode }}        // hello world
+```
+
+### DecodeBytes
+
+Decodes a Base64 string (standard, else URL-safe encoding) and returns the raw bytes instead of a string; the input is converted to a string first. Fails when the input is neither encoding.
+
+```
+{{ base64.DecodeBytes "aGVsbG8=" | conv.ToString }}   // hello
 ```
 
 ---
@@ -273,6 +316,68 @@ Returns a new map without the specified keys.
 {{ coll.Omit "foo" "baz" $data }}   // map[bar:2]
 ```
 
+### Coalesce
+
+Returns the first argument that is neither nil nor empty (an empty string, list, map, or a nil pointer counts as empty; `0` and `false` do not), or nil when every argument is empty. `coll.Coalesce` and `coalesce` are the same function.
+
+```
+{{ coll.Coalesce "" nil "fallback" }}   // fallback
+{{ coalesce (slice) "" 0 }}             // 0
+```
+
+### First
+
+Returns the first element of a list, the first character of a string, or the value at the lexicographically smallest key of a `map[string]any`. Returns nil for nil input or an empty list or map, and `""` for an empty string. `coll.First` and `first` are the same function.
+
+```
+{{ coll.First (slice "a" "b" "c") }}   // a
+{{ first "hello" }}                    // h
+{{ first (dict "b" 2 "a" 1) }}         // 1
+```
+
+### Last
+
+Returns the last element of a list, the last character of a string, or the value at the lexicographically largest key of a `map[string]any`. Returns nil for nil input or an empty list or map, and `""` for an empty string. `coll.Last` and `last` are the same function.
+
+```
+{{ coll.Last (slice "a" "b" "c") }}   // c
+{{ last "hello" }}                    // o
+```
+
+### matchLabel
+
+Reports whether the value of `key` in a labels map matches any of the patterns. Patterns are case-insensitive, may be comma-separated, use `*` as a prefix/suffix wildcard and `!` to exclude; a missing key (or a non-string value) matches only when every pattern is an exclusion.
+
+```
+{{ matchLabel (dict "env" "prod-eu") "env" "prod-*" }}   // true
+{{ matchLabel (dict "env" "dev") "env" "!dev" }}         // false
+{{ matchLabel (dict "app" "web") "env" "!dev" }}         // true
+```
+
+### mapToKeyVal
+
+Formats a map as comma-separated `key=value` pairs, in map iteration order (unordered for more than one key).
+
+```
+{{ mapToKeyVal (dict "app" "web") }}   // app=web
+```
+
+### keyValToMap
+
+Parses comma-separated `key=value` pairs into a map of strings, trimming whitespace around each pair. Fails when a pair does not contain exactly one `=`.
+
+```
+{{ keyValToMap "app=web, tier=frontend" }}   // map[app:web tier:frontend]
+```
+
+### xpath
+
+Evaluates an XPath expression against an XML string and returns the inner text of every matching node as a list of strings. Fails when the XML cannot be parsed or the expression is invalid.
+
+```
+{{ xpath "//item" "<list><item>a</item><item>b</item></list>" }}   // [a b]
+```
+
 ---
 
 ## Convert
@@ -333,6 +438,23 @@ Parses a URL string.
 ```
 {{ ($u := conv.URL "https://example.com:443/foo/bar").Host }}   // example.com:443
 {{ (conv.URL "https://user:supersecret@example.com").Redacted }}  // https://user:xxxxx@example.com
+```
+
+### URL
+
+Parses the input (converted to a string) as a URL and returns a Go `*url.URL`, whose fields such as `.Host`, `.Port`, `.Path` and `.Query` can be read. Fails when the string is not a valid URL. `urlParse` is an alias.
+
+```
+{{ (conv.URL "https://example.com:8443/path?q=1").Port }}   // 8443
+```
+
+### Atoi
+
+Converts the input to a string and parses it as a base-10 `int`, returning `0` when it is not a whole number (no whitespace, decimals or hex).
+
+```
+{{ conv.Atoi "42" }}    // 42
+{{ conv.Atoi "4.2" }}   // 0
 ```
 
 ### ParseInt
@@ -396,12 +518,20 @@ Converts input to an `int`.
 {{ conv.ToInt "0x42" }}   // 66
 ```
 
-### ToInt64s / ToInts
+### ToInt64s
 
-Converts multiple inputs to an array of `int64`s / `int`s.
+Converts each argument to an `int64` (as `conv.ToInt64` does) and returns them as a list; an unconvertible value becomes `0`.
 
 ```
 {{ conv.ToInt64s true 0x42 "123,456.99" "1.2345e+3" }}   // [1 66 123456 1234]
+```
+
+### ToInts
+
+Converts each argument to an `int` (as `conv.ToInt` does) and returns them as a list; an unconvertible value becomes `0`.
+
+```
+{{ conv.ToInts "1" 2.9 false }}   // [1 2 0]
 ```
 
 ### ToFloat64
@@ -442,13 +572,118 @@ Converts multiple inputs to an array of `string`s.
 
 ## Cryptography
 
-### crypto.SHA1 / SHA256 / SHA384 / SHA512
+Every hash function takes one input: a string or byte slice is hashed as-is, `nil` as empty input, and anything else as its string form. The plain functions return the digest as a lower-case hexadecimal string; the `…Bytes` variants return the raw digest bytes.
 
-Computes a checksum as a hexadecimal string.
+### SHA1
+
+Returns the SHA-1 digest of the input as a hexadecimal string. SHA-1 is cryptographically broken; use it only for non-security checksums.
 
 ```
-{{ crypto.SHA1 "foo" }}     // f1d2d2f924e986ac86fdf7b36c94bcdf32beec15
-{{ crypto.SHA512 "bar" }}   // cc06808cbbee0510331aa97974132e8dc296aeb...
+{{ crypto.SHA1 "foo" }}   // 0beec7b5ea3f0fdbc95d0dd47f3c5bc275da8a33
+```
+
+### SHA1Bytes
+
+Returns the 20-byte SHA-1 digest of the input as raw bytes. SHA-1 is cryptographically broken; use it only for non-security checksums.
+
+```
+{{ crypto.SHA1Bytes "foo" | base64.Encode }}   // C+7Hteo/D9vJXQ3UfzxbwnXaijM=
+```
+
+### SHA224
+
+Returns the SHA-224 digest of the input as a hexadecimal string.
+
+```
+{{ crypto.SHA224 "foo" }}   // 0808f64e60d58979fcb676c96ec938270dea42445aeefcd3a4e6f8db
+```
+
+### SHA224Bytes
+
+Returns the 28-byte SHA-224 digest of the input as raw bytes.
+
+```
+{{ crypto.SHA224Bytes "foo" | base64.Encode }}
+```
+
+### SHA256
+
+Returns the SHA-256 digest of the input as a hexadecimal string.
+
+```
+{{ crypto.SHA256 "foo" }}   // 2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae
+```
+
+### SHA256Bytes
+
+Returns the 32-byte SHA-256 digest of the input as raw bytes.
+
+```
+{{ crypto.SHA256Bytes "foo" | len }}   // 32
+```
+
+### SHA384
+
+Returns the SHA-384 digest of the input as a hexadecimal string.
+
+```
+{{ crypto.SHA384 "foo" }}   // 98c11ffdfdd540676b1a137cb1a22b2a70350c9a44171d6b1180c6be5cbb2ee3f79d532c8a1dd9ef2e8e08e752a3babb
+```
+
+### SHA384Bytes
+
+Returns the 48-byte SHA-384 digest of the input as raw bytes.
+
+```
+{{ crypto.SHA384Bytes "foo" | base64.Encode }}
+```
+
+### SHA512
+
+Returns the SHA-512 digest of the input as a hexadecimal string.
+
+```
+{{ crypto.SHA512 "foo" }}   // f7fbba6e0636f890e56fbbf3283e524c6fa3204ae298382d624741d0dc6638326e282c41be5e4254d8820772c5518a2c5a8c0c7f7eda19594a7eb539453e1ed7
+```
+
+### SHA512Bytes
+
+Returns the 64-byte SHA-512 digest of the input as raw bytes.
+
+```
+{{ crypto.SHA512Bytes "foo" | base64.Encode }}
+```
+
+### SHA512_224
+
+Returns the SHA-512/224 digest (SHA-512 truncated to 224 bits) of the input as a hexadecimal string.
+
+```
+{{ crypto.SHA512_224 "foo" }}   // d68f258d37d670cfc1ec1001a0394784233f88f056994f9a7e5e99be
+```
+
+### SHA512_224Bytes
+
+Returns the 28-byte SHA-512/224 digest of the input as raw bytes.
+
+```
+{{ crypto.SHA512_224Bytes "foo" | base64.Encode }}
+```
+
+### SHA512_256
+
+Returns the SHA-512/256 digest (SHA-512 truncated to 256 bits) of the input as a hexadecimal string.
+
+```
+{{ crypto.SHA512_256 "foo" }}   // d58042e6aa5a335e03ad576c6a9e43b41591bfd2077f72dec9df7930e492055d
+```
+
+### SHA512_256Bytes
+
+Returns the 32-byte SHA-512/256 digest of the input as raw bytes.
+
+```
+{{ crypto.SHA512_256Bytes "foo" | base64.Encode }}
 ```
 
 ---
@@ -657,13 +892,20 @@ Splits path into directory and file name.
 // /tmp/ / foo
 ```
 
-### ToSlash / FromSlash
+### ToSlash
 
-Converts path separators.
+Returns the path with each OS-specific separator replaced by `/`. On Unix, where the separator already is `/`, the path is returned unchanged.
 
 ```
-{{ filepath.ToSlash "/foo/bar" }}      // /foo/bar
-{{ filepath.FromSlash "/foo/bar" }}    // /foo/bar
+{{ filepath.ToSlash "/foo/bar" }}   // /foo/bar   (C:\foo\bar → C:/foo/bar on Windows)
+```
+
+### FromSlash
+
+Returns the path with each `/` replaced by the OS-specific separator. On Unix, where the separator already is `/`, the path is returned unchanged.
+
+```
+{{ filepath.FromSlash "/foo/bar" }}   // /foo/bar   (\foo\bar on Windows)
 ```
 
 ### VolumeName
@@ -1300,9 +1542,97 @@ Same as `strings.SplitN`.
 {{ trim "  world " " " }}   // world
 ```
 
+### startsWith
+
+Reports whether the first string begins with the second. Same as `hasPrefix`.
+
+```
+{{ startsWith "example.com" "https" }}   // false
+```
+
+### endsWith
+
+Reports whether the first string ends with the second. Same as `hasSuffix`.
+
+```
+{{ endsWith "example.com" ".com" }}   // true
+```
+
+### Sort
+
+Sorts a list of strings in ascending lexical order and returns it; elements of a `[]any` list are converted to strings first, so numbers sort as text. Fails for any input that is not a list.
+
+```
+{{ strings.Sort (slice "b" "c" "a") }}   // [a b c]
+{{ strings.Sort (slice 10 9 1) }}        // [1 10 9]
+```
+
+### HumanDuration
+
+Formats a duration compactly: under a second in `ns`/`µs`/`ms`, over a day as days, hours and minutes (`1d2h`), over a week as weeks, days and hours (`1w1d8h`). Accepts a `time.Duration`, an `int64` or a `float64` number of nanoseconds; any other type (including a plain template integer literal) gives `""`. `humanDuration` is an alias.
+
+```
+{{ strings.HumanDuration (time.Millisecond 1500) }}   // 1.5s
+{{ humanDuration (time.Hour 26) }}                     // 1d2h
+{{ humanDuration (time.ParseDuration "200h") }}        // 1w1d8h
+```
+
+### HumanSize
+
+Formats a byte count with a binary (1024-based) unit suffix `B`, `K`, `M`, `G`, `T`, `P` or `E` and at most one decimal. Accepts integers, floats or a base-10 string (`"NaN"` when the string is not a number). `humanSize` is an alias.
+
+```
+{{ humanSize 1536 }}                    // 1.5K
+{{ strings.HumanSize 1073741824 }}      // 1G
+```
+
+### Semver
+
+Parses a semantic version (a leading `v` and missing minor/patch parts are allowed) and returns a `*semver.Version` with methods such as `.Major`, `.Minor`, `.Patch`, `.Prerelease` and `.Metadata`. Fails on an invalid version. `semver` is an alias.
+
+```
+{{ (semver "1.2.3-beta.1").Minor }}         // 2
+{{ (strings.Semver "v1.2.3").Major }}       // 1
+```
+
+### SemverCompare
+
+Reports whether a version satisfies a semver constraint; the constraint comes first (`>=1.2.0`, `~1.2`, `^1.0`, ranges), the version second. Fails when either cannot be parsed. `semverCompare` is an alias.
+
+```
+{{ semverCompare ">=1.2.0" "1.4.1" }}        // true
+{{ strings.SemverCompare "~1.2" "1.3.0" }}   // false
+```
+
+### SemverMap
+
+Parses a semantic version and returns its parts as a map of strings with keys `major`, `minor`, `patch`, `prerelease`, `metadata` and `original`. Fails on an invalid version.
+
+```
+{{ (strings.SemverMap "1.2.3-rc.1+build.5").prerelease }}   // rc.1
+```
+
 ---
 
 ## Test
+
+### Assert
+
+Fails template rendering with `assertion failed` (plus the optional message) unless the last argument is truthy; otherwise renders nothing. Takes the value alone, or a message string followed by the value. `assert` is an alias.
+
+```
+{{ test.Assert (eq 1 1) }}                       // (renders nothing)
+{{ assert "port must be set" (ne .port "") }}    // when .port is "": error assertion failed: port must be set
+```
+
+### Required
+
+Returns the value unchanged, or fails template rendering when it is nil or an empty string. Takes the value alone, or a custom error message followed by the value; the default message is `can not render template: a required value was not set`. `required` is an alias.
+
+```
+{{ required "name is required" .name }}   // the value of .name, or error: name is required
+{{ test.Required "a value" }}             // a value
+```
 
 ### Fail
 
@@ -1430,4 +1760,181 @@ Returns the local system's time zone offset in seconds.
 
 ```
 {{ time.ZoneOffset }}   // 0
+```
+
+### Hour
+
+Returns a `time.Duration` of the given number of hours; the number is converted to an integer first.
+
+```
+{{ time.Hour 2 }}   // 2h0m0s
+```
+
+### Minute
+
+Returns a `time.Duration` of the given number of minutes; the number is converted to an integer first.
+
+```
+{{ time.Minute 90 }}   // 1h30m0s
+```
+
+### Second
+
+Returns a `time.Duration` of the given number of seconds; the number (or numeric string) is converted to an integer first.
+
+```
+{{ time.Second "30" }}   // 30s
+```
+
+### Millisecond
+
+Returns a `time.Duration` of the given number of milliseconds; the number is converted to an integer first.
+
+```
+{{ time.Millisecond 1500 }}   // 1.5s
+```
+
+### Microsecond
+
+Returns a `time.Duration` of the given number of microseconds; the number is converted to an integer first.
+
+```
+{{ time.Microsecond 250 }}   // 250µs
+```
+
+### Nanosecond
+
+Returns a `time.Duration` of the given number of nanoseconds; the number is converted to an integer first.
+
+```
+{{ time.Nanosecond 42 }}   // 42ns
+```
+
+### InTimeRange
+
+Reports whether the time of day of a timestamp lies between `start` and `end` (`HH:MM` or `HH:MM:SS`, both inclusive to the second; the date is ignored). The timestamp is a `time.Time` or an RFC 3339, `2006-01-02T15:04:05` or `2006-01-02 15:04:05` string. Fails on an unparseable timestamp or time of day.
+
+```
+{{ time.InTimeRange "2024-05-01T10:30:00Z" "09:00" "17:00" }}   // true
+{{ time.InTimeRange "2024-05-01T17:00:30Z" "09:00" "17:00" }}   // false
+```
+
+### InBusinessHour
+
+Reports whether a timestamp string falls within business hours: the time intervals of the `business_hours` property, or Monday to Friday 09:00–17:00 when none is set. Accepts RFC 3339, ANSI C, `2006-01-02 15:04:05`, `2006-01-02T15:04:05` and date-only strings, and fails on any other. `in_business_hours` is an alias.
+
+```
+{{ time.InBusinessHour "2024-05-01T10:30:00Z" }}   // true  (a Wednesday)
+```
+
+### in_business_hours
+
+Alias of `time.InBusinessHour`: reports whether a timestamp string falls within business hours (the `business_hours` property, or Monday to Friday 09:00–17:00 by default).
+
+```
+{{ in_business_hours "2024-05-04T10:30:00Z" }}   // false  (a Saturday)
+```
+
+### parseDateTime
+
+Parses a timestamp string into a `*time.Time`, trying in order: a datemath expression (starting with `now`, or containing `/`, such as `now-1h` or `now/d`), Unix seconds or milliseconds, RFC 3339 (with or without fractional seconds or zone), `2006-01-02`, `2006-01-02 15:04:05[.fff]` and `2006-01-02 15:04:05 MST`. Returns nil for an empty or unrecognised string instead of failing.
+
+```
+{{ (parseDateTime "2024-05-01 10:30:00").Format "2006-01-02T15:04" }}   // 2024-05-01T10:30
+{{ (parseDateTime "1714559400").UTC.Format "2006-01-02T15:04" }}         // 2024-05-01T10:30
+```
+
+---
+
+## net
+
+### ContainsCIDR
+
+Reports whether an IP address lies within a CIDR block; the CIDR comes first. Returns false when either the CIDR or the IP is invalid.
+
+```
+{{ net.ContainsCIDR "10.0.0.0/8" "10.1.2.3" }}    // true
+{{ net.ContainsCIDR "10.0.0.0/8" "not-an-ip" }}   // false
+```
+
+### IsValidIP
+
+Reports whether a string is a valid IPv4 or IPv6 address.
+
+```
+{{ net.IsValidIP "2001:db8::1" }}   // true
+{{ net.IsValidIP "10.0.0.256" }}    // false
+```
+
+---
+
+## uuid
+
+### V1
+
+Returns a new version 1 UUID, built from the current time and the host's MAC address. Prefer `uuid.V4` unless time ordering is needed.
+
+```
+{{ uuid.V1 }}   // 2ccdee86-ef4e-11f1-b368-224cb20fe711
+```
+
+### V4
+
+Returns a new random (version 4) UUID.
+
+```
+{{ uuid.V4 }}   // f8dd0fe4-aa69-44f2-9f6d-2761934345df
+```
+
+### Nil
+
+Returns the nil UUID, all zeros.
+
+```
+{{ uuid.Nil }}   // 00000000-0000-0000-0000-000000000000
+```
+
+### Parse
+
+Parses a UUID in the standard, `urn:uuid:`, braced `{…}` or raw 32-hex-digit form and returns it in the canonical lower-case hyphenated form. Fails when the input is not a UUID.
+
+```
+{{ uuid.Parse "urn:uuid:6BA7B810-9DAD-11D1-80B4-00C04FD430C8" }}   // 6ba7b810-9dad-11d1-80b4-00c04fd430c8
+```
+
+### IsValid
+
+Reports whether the input is a UUID in any form `uuid.Parse` accepts; the version and variant are not checked.
+
+```
+{{ uuid.IsValid "{6ba7b810-9dad-11d1-80b4-00c04fd430c8}" }}   // true
+{{ uuid.IsValid "not-a-uuid" }}                               // false
+```
+
+### HashUUID
+
+Returns a deterministic UUID derived from the SHA-256 hash of its arguments, concatenated as strings under the nil-UUID namespace, so the same input always yields the same UUID. Arguments are joined without a separator, so `"acme" "web"` and `"acmeweb"` give the same UUID.
+
+```
+{{ uuid.HashUUID "acme" "web" }}   // 87a45101-50d5-5d08-acce-bb7d71ec8677
+```
+
+---
+
+## URL encoding
+
+### urlencode
+
+Escapes a string for safe use in a URL query, encoding spaces as `+` and other reserved characters as `%XX`.
+
+```
+{{ urlencode "a b&c" }}   // a+b%26c
+```
+
+### urldecode
+
+Reverses `urlencode`: decodes `%XX` escapes and turns `+` into a space. Fails on a malformed escape.
+
+```
+{{ urldecode "a+b%26c" }}   // a b&c
 ```

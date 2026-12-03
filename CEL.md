@@ -138,7 +138,9 @@ matchQuery(.config, "type=Kubernetes::Pod tags.cluster=homelab")
 
 ---
 
-## matchLabel
+## labels
+
+### matchLabel
 
 `matchLabel` matches a map's key against one or more patterns. Useful for matching Kubernetes labels.
 
@@ -211,6 +213,24 @@ Decodes the given base64 encoded string back to its original form.
 
 ```
 base64.decode("aGVsbG8=") // b'hello'
+```
+
+### base64.encodeUrl
+
+Encodes bytes to a base64url string (the URL- and filename-safe alphabet, `-` and `_` instead of `+` and `/`), with padding.
+
+```
+base64.encodeUrl(b"hello")          // "aGVsbG8="
+base64.encodeUrl(b"\xff\xff\xff")   // "____"
+```
+
+### base64.decodeUrl
+
+Decodes a base64url string, padded or not, to bytes. A string that is not base64url is an error.
+
+```
+base64.decodeUrl("aGVsbG8")   // b'hello'
+base64.decodeUrl("____")      // b'\xff\xff\xff'
 ```
 
 ---
@@ -458,6 +478,168 @@ Summarizes a list of ints and/or doubles as `{min, avg, max, p50, p90, p95, p99,
 [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].stats().p90      // 9.0
 ```
 
+### .sum
+
+Returns the sum of a list of ints, uints, doubles or durations; an empty list sums to `0`. A list of decimal strings is summed exactly and returns a string, and any element that is not a plain decimal is an error.
+
+```
+[1, 2, 3].sum()                              // 6
+[duration("1m"), duration("1s")].sum()       // duration("61s")
+["1.10", "2.25"].sum()                       // "3.35"
+```
+
+### .min
+
+Returns the smallest element of a list of comparable values (numbers, strings, bytes, bools, durations or timestamps). An empty list is an error.
+
+```
+[1, 5, 3].min()        // 1
+["b", "a"].min()       // "a"
+```
+
+### .max
+
+Returns the largest element of a list of comparable values (numbers, strings, bytes, bools, durations or timestamps). An empty list is an error.
+
+```
+[1, 5, 3].max()        // 5
+```
+
+### .isSorted
+
+Returns whether a list of comparable values is in ascending order; equal neighbours count as sorted, and an empty or one-element list is sorted.
+
+```
+[1, 2, 2, 3].isSorted()   // true
+[3, 1].isSorted()         // false
+```
+
+### .hasAll
+
+Returns whether the target list contains every element of the argument list, i.e. the target is a superset of the argument. An empty argument list returns `true`.
+
+```
+[1, 2, 3, 4].hasAll([2, 3])   // true
+[1, 2, 3].hasAll([2, 4])      // false
+```
+
+### .hasAny
+
+Returns whether the target list shares at least one element with the argument list. If either list is empty the result is `false`.
+
+```
+[1, 2, 3].hasAny([3, 4])   // true
+[1].hasAny([])             // false
+```
+
+### .hasOnly
+
+Returns whether every element of the target list is in the argument list, i.e. the target is a subset of the argument. An empty target list returns `true`.
+
+```
+[1, 1, 2].hasOnly([1, 2, 3])   // true
+[1, 4].hasOnly([1, 2])         // false
+```
+
+### .hasExactly
+
+Returns whether the two lists hold the same set of elements; duplicates and list size are ignored.
+
+```
+[1].hasExactly([1, 1])            // true
+[1, 2, 3].hasExactly([3, 2, 1])   // true
+[1, 2].hasExactly([1])            // false
+```
+
+### lists.range
+
+Returns the list of ints from `0` up to, but not including, its argument. A negative size is an error.
+
+```
+lists.range(4)    // [0, 1, 2, 3]
+lists.range(0)    // []
+```
+
+### .first
+
+Returns the first element of a list, or the value under the lexicographically smallest key of a map. Callable as `first(x)` or `x.first()`; an empty list or map, `null`, an empty optional or any other value returns `null`.
+
+```
+[1, 2, 3].first()            // 1
+first({"b": 2, "a": 1})      // 1
+[].first()                   // null
+```
+
+### .last
+
+Returns the last element of a list, or the value under the lexicographically largest key of a map. Callable as `last(x)` or `x.last()`; an empty list or map, `null`, an empty optional or any other value returns `null`.
+
+```
+[1, 2, 3].last()             // 3
+last({"b": 2, "a": 1})       // 2
+```
+
+### coalesce
+
+Returns the first of its one to five arguments that is not `null`, an empty string, an empty list, an empty map or an empty optional; optionals are unwrapped. Returns `null` when every argument is empty.
+
+```
+coalesce("", null, "x")     // "x"
+coalesce([], {}, 0)         // 0
+coalesce(obj.?name, "unknown")
+```
+
+### .one
+
+Returns the only element of a list, and is an error unless the list has exactly one element.
+
+```
+[5].one()                                  // 5
+[5, 6].one()                               // error: one requires exactly one row, got 2
+rows.filter(r, r.id == "a").one()
+```
+
+### .pick
+
+Returns a map holding only the entries of a map whose keys are in the given list (the inverse of `.omit`).
+
+```
+{"a": 1, "b": 2, "c": 3}.pick(["a", "c"])   // {"a": 1, "c": 3}
+```
+
+### .sortBy
+
+Sorts a list by a key computed for each element: `list.sortBy(x, <key expression>)`. The keys must be comparable values of one type. The single-argument form `list.sortBy("field")` is also declared, but currently fails for every list with "expected an array or slice".
+
+```
+[{"n": "b"}, {"n": "a"}].sortBy(x, x.n)   // [{"n": "a"}, {"n": "b"}]
+```
+
+### Dict
+
+Builds a map from a list of alternating keys and values; keys are converted to strings, and an odd trailing key maps to `""`.
+
+```
+Dict(["a", 1, "b", "x"])   // {"a": 1, "b": "x"}
+Dict(["a", 1, "b"])        // {"a": 1, "b": ""}
+```
+
+### Append
+
+Declared as `Append(value, list)` to return a new list with `value` added at the end, but it currently fails for every CEL list with "expected an array or slice". Use `list + [value]` instead.
+
+```
+[1, 2] + [3]   // [1, 2, 3]
+```
+
+### Prepend
+
+Declared as `Prepend(value, list)` to return a new list with `value` added at the start, but it currently fails for every CEL list with "expected an array or slice". Use `[value] + list` instead.
+
+```
+[0] + [1, 2]   // [0, 1, 2]
+```
+
 ---
 
 ## sets
@@ -503,17 +685,149 @@ Converts a CSV formatted array into a two-dimensional array.
 CSV(["Alice,30", "Bob,31"])[0][0]   // "Alice"
 ```
 
+### data.CSVByRow
+
+Parses CSV into a list of rows, each a map from column name to cell string. The argument is a list: `[csv]` takes the column names from the first line, `[delim, csv]` also sets a one-character delimiter, `[header, csv]` names the columns with a comma-separated header (`""` names them `A`, `B`, …), and `[delim, header, csv]` sets both.
+
+```
+data.CSVByRow(["name,age\nAlice,30\nBob,31"])   // [{"name": "Alice", "age": "30"}, {"name": "Bob", "age": "31"}]
+data.CSVByRow([";", "name;age\nAlice;30"])      // [{"name": "Alice", "age": "30"}]
+data.CSVByRow(["", "Alice,30"])                 // [{"A": "Alice", "B": "30"}]
+```
+
+### data.CSVByColumn
+
+Parses CSV into a map from column name to the list of that column's cells. It takes the same list argument as `data.CSVByRow`.
+
+```
+data.CSVByColumn(["name,age\nAlice,30\nBob,31"])   // {"name": ["Alice", "Bob"], "age": ["30", "31"]}
+```
+
+### toCSV
+
+Renders a two-dimensional array of rows as RFC 4180 CSV with CRLF line endings. The argument is a list: `[rows]` uses `,`, `[delim, rows]` uses a one-character delimiter. The rows must come from the input data; a list of lists written in the expression is refused with "must be a two-dimensional array".
+
+```
+toCSV([rows])          // "a,b\r\nc,d\r\n"  where rows = [["a", "b"], ["c", "d"]]
+toCSV([";", rows])     // "a;b\r\nc;d\r\n"
+```
+
 ---
 
 ## crypto
 
-### crypto.SHA1 | SHA256 | SHA384 | SHA512
+Each hash takes a string (another value is hashed by its string form). The plain functions return the digest as lowercase hex; the `…Bytes` variants return the raw digest as bytes.
 
-Computes a SHA hash of the input data.
+### crypto.SHA1
+
+Returns the SHA-1 digest of its argument as a hex string. SHA-1 is broken for security purposes; use it only for checksums and identifiers.
 
 ```
 crypto.SHA1("hello")    // "aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d"
+```
+
+### crypto.SHA224
+
+Returns the SHA-224 digest of its argument as a hex string.
+
+```
+crypto.SHA224("hello")  // "ea09ae9cc6768c50fcee903ed054556e5bfc8347907f12598aa24193"
+```
+
+### crypto.SHA256
+
+Returns the SHA-256 digest of its argument as a hex string.
+
+```
 crypto.SHA256("hello")  // "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+```
+
+### crypto.SHA384
+
+Returns the SHA-384 digest of its argument as a hex string.
+
+```
+crypto.SHA384("hello")  // "59e1748777448c69de6b800d7a33bbfb9ff1b463e44354c3553bcdb9c666fa90125a3c79f90397bdf5f6a13de828684f"
+```
+
+### crypto.SHA512
+
+Returns the SHA-512 digest of its argument as a hex string.
+
+```
+crypto.SHA512("hello")  // "9b71d224bd62f3785d96d46ad3ea3d73319bfbc2890caadae2dff72519673ca72323c3d99ba5c11d7c7acc6e14b8c5da0c4663475c2e5c3adef46f73bcdec043"
+```
+
+### crypto.SHA512_224
+
+Returns the SHA-512/224 digest of its argument as a hex string.
+
+```
+crypto.SHA512_224("hello")  // "fe8509ed1fb7dcefc27e6ac1a80eddbec4cb3d2c6fe565244374061c"
+```
+
+### crypto.SHA512_256
+
+Returns the SHA-512/256 digest of its argument as a hex string.
+
+```
+crypto.SHA512_256("hello")  // "e30d87cfa2a75db545eac4d61baf970366a8357c7f72fa95b52d0accb698f13a"
+```
+
+### crypto.SHA1Bytes
+
+Returns the SHA-1 digest of its argument as bytes.
+
+```
+base64.encode(crypto.SHA1Bytes("hello"))
+```
+
+### crypto.SHA224Bytes
+
+Returns the SHA-224 digest of its argument as bytes.
+
+```
+crypto.SHA224Bytes("hello").size()   // 28
+```
+
+### crypto.SHA256Bytes
+
+Returns the SHA-256 digest of its argument as bytes.
+
+```
+base64.encode(crypto.SHA256Bytes("hello"))   // "LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ="
+```
+
+### crypto.SHA384Bytes
+
+Returns the SHA-384 digest of its argument as bytes.
+
+```
+crypto.SHA384Bytes("hello").size()   // 48
+```
+
+### crypto.SHA512Bytes
+
+Returns the SHA-512 digest of its argument as bytes.
+
+```
+crypto.SHA512Bytes("hello").size()   // 64
+```
+
+### crypto.SHA512_224Bytes
+
+Returns the SHA-512/224 digest of its argument as bytes.
+
+```
+crypto.SHA512_224Bytes("hello").size()   // 28
+```
+
+### crypto.SHA512_256Bytes
+
+Returns the SHA-512/256 digest of its argument as bytes.
+
+```
+crypto.SHA512_256Bytes("hello").size()   // 32
 ```
 
 ---
@@ -641,6 +955,128 @@ Calculates the duration remaining until a specified future time.
 time.Until(time.Parse("2006-01-02", "2023-10-01"))
 ```
 
+### time.ParseDateTime
+
+Parses a date-time string in any of the common forms and returns a timestamp, or `null` when none applies. It accepts datemath (`now-1h`, `now/d`), Unix seconds (10 digits) and milliseconds (13 digits), RFC 3339 with or without fractional seconds or a zone, an ISO date, and `2006-01-02 15:04:05` with optional fractional seconds or a zone abbreviation.
+
+```
+time.ParseDateTime("2023-11-14T22:13:20Z")   // 2023-11-14T22:13:20Z
+time.ParseDateTime("2023-11-14")             // 2023-11-14T00:00:00Z
+time.ParseDateTime("1700000000")             // 2023-11-14T22:13:20Z
+time.ParseDateTime("now-1h")                 // one hour ago
+time.ParseDateTime("garbage")                // null
+```
+
+### time.InTimeRange
+
+Returns whether the time of day of a timestamp (or RFC 3339 string) lies within `[start, end]`, both inclusive. `start` and `end` are `"HH:MM"` or `"HH:MM:SS"`; the time of day is read in the value's own offset, and the range does not wrap past midnight.
+
+```
+time.InTimeRange("2023-11-14T10:30:00Z", "09:00", "17:00")              // true
+time.InTimeRange(timestamp("2023-11-14T18:00:00Z"), "09:00", "17:00")   // false
+```
+
+### in_business_hours
+
+Returns whether a date-time string falls within business hours: the `business_hours` property's intervals, by default Monday to Friday 09:00–17:00. Returns `null` when the property configures no intervals, and is an error when the string cannot be parsed as a time.
+
+```
+in_business_hours("2023-11-14T10:30:00Z")   // true  (a Tuesday)
+in_business_hours("2023-11-18T10:30:00Z")   // false (a Saturday)
+```
+
+### date
+
+Returns the calendar day of a timestamp or RFC 3339 string as `YYYY-MM-DD`, in UTC. Callable as `date(x)` or `x.date()`; any other string or type is an error.
+
+```
+date(timestamp("2023-11-14T10:00:00Z"))   // "2023-11-14"
+date("2023-11-14T23:30:00-02:00")         // "2023-11-15"
+"2023-11-14T10:00:00Z".date()             // "2023-11-14"
+```
+
+### Age
+
+Returns the duration elapsed since an RFC 3339 timestamp string; a number is read as a duration in nanoseconds instead. An unparseable string is an error. `age` is an alias.
+
+```
+Age("2020-01-01T00:00:00Z") > duration("24h")   // true
+Age(90)                                         // duration("90ns")
+```
+
+### age
+
+Alias of `Age`: the duration elapsed since an RFC 3339 timestamp string, or a number of nanoseconds as a duration.
+
+```
+age("2020-01-01T00:00:00Z") > duration("24h")   // true
+```
+
+### HumanDuration
+
+Formats a duration compactly: whole days as `d` and weeks as `w` past a day, sub-second values in `ms`/`µs`/`ns`, and zero units dropped. A non-duration argument returns `""`. Dropping zero units also currently eats a trailing `0` of a unit (`duration("90m")` renders `1h3`), so check values ending in `10s`, `30m` and similar.
+
+```
+HumanDuration(duration("2h5m"))   // "2h5m"
+HumanDuration(duration("49h"))    // "2d1h"
+```
+
+### time.Nanosecond
+
+Returns a duration of the given number of nanoseconds.
+
+```
+time.Nanosecond(7)   // duration("7ns")
+```
+
+### time.Microsecond
+
+Returns a duration of the given number of microseconds.
+
+```
+time.Microsecond(3)   // duration("3us")
+```
+
+### time.Millisecond
+
+Returns a duration of the given number of milliseconds.
+
+```
+time.Millisecond(250)   // duration("250ms")
+```
+
+### time.Second
+
+Returns a duration of the given number of seconds.
+
+```
+time.Second(5)   // duration("5s")
+```
+
+### time.Minute
+
+Returns a duration of the given number of minutes.
+
+```
+time.Minute(30)   // duration("30m")
+```
+
+### time.Hour
+
+Returns a duration of the given number of hours.
+
+```
+time.Hour(2) == duration("2h")   // true
+```
+
+### time.Unix
+
+Declared to convert seconds since the Unix epoch to a time, but in CEL it currently returns a two-element list `[time, error]` whose time is always the epoch (`1970-01-01T00:00:00Z` in the local zone), whatever the argument. Use `time.ParseDateTime` with a Unix-seconds string instead.
+
+```
+time.ParseDateTime("1700000000")   // 2023-11-14T22:13:20Z
+```
+
 ---
 
 ## encode
@@ -739,6 +1175,30 @@ Splits path into directory and file name components.
 filepath.Split("/foo/bar/baz")   // ["/foo/bar/" "baz"]
 ```
 
+### filepath.FromSlash
+
+Returns the path with each `/` replaced by the operating system's separator; on Linux and macOS the path is unchanged.
+
+```
+filepath.FromSlash("a/b")   // "a/b" (on Windows "a\\b")
+```
+
+### filepath.ToSlash
+
+Returns the path with each operating-system separator replaced by `/`; on Linux and macOS the path is unchanged.
+
+```
+filepath.ToSlash("a/b")     // "a/b" (on Windows "a\\b" also gives "a/b")
+```
+
+### filepath.VolumeName
+
+Returns the leading volume name of a Windows path (`C:` or `\\host\share`), and `""` on other operating systems.
+
+```
+filepath.VolumeName("/a/b")   // ""
+```
+
 ---
 
 ## JSON
@@ -808,6 +1268,95 @@ jq(".name", { name: "John", age: 30 })                 // "John"
 jq("{name, age}", { name: "John", age: 30, city: "NY" }) // {"name":"John","age":30}
 jq(".[] | select(.age > 25)", [{ name: "John", age: 30 }, { name: "Jane", age: 25 }])
 // [{"name": "John", "age": 30}]
+```
+
+### xpath
+
+Evaluates an XPath expression against an XML string and returns the text content of every matching node as a list of strings. Malformed XML or an invalid expression is an error; use `.first()` for a single value.
+
+```
+xpath("//b", "<a><b>1</b><b>2</b></a>")           // ["1", "2"]
+xpath("//b", "<a><b>1</b><b>2</b></a>").first()   // "1"
+```
+
+### json.encode
+
+Encodes a CEL value as a compact JSON string.
+
+```
+json.encode({"a": [1, "x"]})   // '{"a":[1,"x"]}'
+```
+
+### json.parse
+
+Parses a JSON string into an optional value: `optional.of(value)` on success, `optional.none()` when the string is not valid JSON. With a type as the second argument the value is converted to that type. A string over 10 MB is an error.
+
+```
+json.parse('{"a": 1}').value()     // {"a": 1}
+json.parse('123', int).value()     // 123
+json.parse('{bad').hasValue()      // false
+```
+
+---
+
+## yaml and toml
+
+### YAML
+
+Parses a YAML string whose top level is a mapping into a map. Invalid YAML is an error.
+
+```
+YAML("a: 1\nb: [x, y]")   // {"a": 1, "b": ["x", "y"]}
+```
+
+### YAMLArray
+
+Parses a YAML string whose top level is a sequence into a list. Invalid YAML is an error.
+
+```
+YAMLArray("- a\n- b")   // ["a", "b"]
+```
+
+### toYAML
+
+Renders a value as a YAML string. Maps and lists from the input data render faithfully; a list nested inside a map written in the expression currently renders as `adapter: {}`, so prefer `yaml.encode` for values built in CEL.
+
+```
+toYAML({"a": 1})   // "a: 1\n"
+toYAML([1, 2])     // "- 1\n- 2\n"
+```
+
+### yaml.encode
+
+Encodes a CEL value as a YAML string, nested lists and maps included.
+
+```
+yaml.encode({"a": 1, "b": ["x"]})   // "a: 1\nb:\n    - x\n"
+```
+
+### yaml.parse
+
+Parses a YAML string into an optional value: `optional.of(value)` on success, `optional.none()` when the string is not valid YAML. With a type as the second argument the value is converted to that type. A string over 10 MB is an error.
+
+```
+yaml.parse("a: 1").value()   // {"a": 1}
+yaml.parse("a: [").hasValue()   // false
+```
+
+### TOML
+
+Parses a TOML document into a map. Invalid TOML is an error.
+
+```
+TOML("a = 1\n[b]\nc = 'x'")   // {"a": 1, "b": {"c": "x"}}
+```
+
+### toTOML
+
+Renders a map from the input data as a TOML document. A map written in the expression is refused ("cannot encode a map with non-string key type"), as is any value that is not a map.
+
+```
+toTOML(person)   // 'name = "Ada"\n'  where person = {"name": "Ada"}
 ```
 
 ---
@@ -1075,16 +1624,93 @@ math.IsFinite(5.0)         // true
 math.IsFinite(1.0 / 0.0)   // false
 ```
 
-### Bitwise Operations
+### math.containsFloat
 
-| Function | Description | Example |
-|---|---|---|
-| `math.bitOr(x, y)` | Bitwise OR | `math.bitOr(5, 3)` → `7` |
-| `math.bitAnd(x, y)` | Bitwise AND | `math.bitAnd(5, 3)` → `1` |
-| `math.bitXor(x, y)` | Bitwise XOR | `math.bitXor(5, 3)` → `6` |
-| `math.bitNot(x)` | Bitwise NOT | `math.bitNot(5)` → `-6` |
-| `math.bitShiftLeft(x, n)` | Left shift | `math.bitShiftLeft(5, 1)` → `10` |
-| `math.bitShiftRight(x, n)` | Right shift | `math.bitShiftRight(10, 1)` → `5` |
+Returns whether any element of a list is a double, or a string that parses as a number but not as an integer.
+
+```
+math.containsFloat([1, 2.5])     // true
+math.containsFloat([1, "2.5"])   // true
+math.containsFloat([1, 2])       // false
+```
+
+### math.IsInt
+
+Declared to report whether its argument is an integer or a string that parses as one, but in CEL it currently returns `false` for every argument. Compare `type(x) == int` instead.
+
+```
+type(5) == int   // true
+```
+
+### math.IsFloat
+
+Declared to report whether its argument is a double or a string that parses as a non-integer number, but in CEL it currently returns `false` for every argument. Compare `type(x) == double`, or use `math.containsFloat([x])`.
+
+```
+math.containsFloat([2.5])   // true
+```
+
+### math.IsNum
+
+Declared to report whether its argument is an integer or a float (or a string that parses as one), but in CEL it currently returns `false` for every argument. Compare `type(x) in [int, uint, double]` instead.
+
+```
+type(2.5) in [int, uint, double]   // true
+```
+
+### math.bitOr
+
+Returns the bitwise OR of two ints or two uints.
+
+```
+math.bitOr(5, 3)     // 7
+math.bitOr(1u, 2u)   // 3u
+```
+
+### math.bitAnd
+
+Returns the bitwise AND of two ints or two uints.
+
+```
+math.bitAnd(5, 3)     // 1
+math.bitAnd(3u, 2u)   // 2u
+```
+
+### math.bitXor
+
+Returns the bitwise XOR of two ints or two uints.
+
+```
+math.bitXor(5, 3)     // 6
+math.bitXor(3u, 5u)   // 6u
+```
+
+### math.bitNot
+
+Returns the bitwise NOT (ones' complement) of an int or uint.
+
+```
+math.bitNot(5)    // -6
+math.bitNot(0u)   // 18446744073709551615u
+```
+
+### math.bitShiftLeft
+
+Shifts an int or uint left by an int number of bits. A shift of 64 or more returns `0`, and a negative shift is an error.
+
+```
+math.bitShiftLeft(5, 1)    // 10
+math.bitShiftLeft(1, 64)   // 0
+```
+
+### math.bitShiftRight
+
+Shifts an int or uint right by an int number of bits, filling with zeros (the sign is not extended). A shift of 64 or more returns `0`, and a negative shift is an error.
+
+```
+math.bitShiftRight(10, 1)   // 5
+math.bitShiftRight(-1, 63)  // 1
+```
 
 ---
 
@@ -1518,4 +2144,330 @@ Returns a new string with all ASCII characters upper-cased.
 
 ```
 "TacoCat".upperAscii()   // "TACOCAT"
+```
+
+### .toUpper
+
+Returns the string with every letter upper-cased, using Unicode case rules (unlike `.upperAscii`). It is a member function only: `x.toUpper()`, not `toUpper(x)`.
+
+```
+"Hello World".toUpper()   // "HELLO WORLD"
+"straße".toUpper()        // "STRASSE"
+```
+
+### .toLower
+
+Returns the string with every letter lower-cased, using Unicode case rules (unlike `.lowerAscii`). It is a member function only.
+
+```
+"Hello World".toLower()   // "hello world"
+```
+
+### .trimSpace
+
+Returns the string with leading and trailing Unicode white space removed. It is a member function only.
+
+```
+"  hi \n".trimSpace()   // "hi"
+```
+
+### .wordWrap
+
+Wraps a string at word boundaries so no line exceeds the given width; an optional second argument replaces the `\n` line break.
+
+```
+"the quick brown fox".wordWrap(10)           // "the quick\nbrown fox"
+"the quick brown fox".wordWrap(10, "<br>")   // "the quick<br>brown fox"
+```
+
+### .replaceAllRegex
+
+Replaces every match of a regular expression with a replacement string, in which `$1` or `${name}` expands to a capture group. An invalid pattern is an error.
+
+```
+"a1b22c".replaceAllRegex("[0-9]+", "-")          // "a-b-c"
+"key=value".replaceAllRegex("(\\w+)=(\\w+)", "$2=$1")   // "value=key"
+```
+
+### .splitRegex
+
+Declared to split a string around matches of a regular expression, but it currently returns `null` for every input (it asks for zero substrings). Use `regexp.Split(pattern, -1, s)` instead.
+
+```
+regexp.Split("[0-9]+", -1, "a1b22c")   // ["a", "b", "c"]
+```
+
+### SplitN
+
+Declared as `SplitN(sep, n, s)` to split `s` around `sep` into at most `n` substrings, but it currently fails for every call ("interface {} is int64, not int"). Use `s.split(sep, n)` instead.
+
+```
+"a,b,c".split(",", 2)   // ["a", "b,c"]
+```
+
+### HumanSize
+
+Formats a byte count with binary (1024-based) units: `B`, `K`, `M`, `G`, `T` and up. It takes an int, a double (truncated) or a string of digits; a string that is not a whole number returns `"NaN"`.
+
+```
+HumanSize(500)          // "500B"
+HumanSize(1536)         // "1.5K"
+HumanSize("2048")       // "2K"
+HumanSize(1073741824)   // "1G"
+```
+
+### Semver
+
+Parses a semantic version string into a map of strings: `major`, `minor`, `patch`, `prerelease`, `metadata` and `original`. A string that is not a semantic version is an error.
+
+```
+Semver("1.2.3-beta.1+build.5").minor        // "2"
+Semver("1.2.3-beta.1+build.5").prerelease   // "beta.1"
+```
+
+### SemverCompare
+
+Returns whether a version satisfies a constraint, `SemverCompare(constraint, version)`, using [Masterminds semver](https://github.com/Masterminds/semver) constraint syntax (`>=1.2.0`, `~1.2`, `^1`, `1.x`, ranges joined with `,` or `||`). An invalid constraint or version is an error.
+
+```
+SemverCompare(">=1.2.0", "1.3.0")   // true
+SemverCompare("<1.0", "1.3.0")      // false
+```
+
+### text
+
+Returns the string form of any value (`fmt.Sprint` of its Go value). Callable as `text(x)` or `x.text()`; a `null` argument is an error, or yields `null` where null-safe evaluation is on.
+
+```
+text(42)          // "42"
+(1.5).text()      // "1.5"
+```
+
+### f
+
+Renders a Go template with its second argument as data, `f(format, data)`. Both `{{ }}` and `$( )` delimiters work. When `data` is a map from the input its keys are the template's top-level variables; any other value is bound as `.data`. A template error is an error.
+
+```
+f("Hello {{.name}}", person)     // "Hello Ada"  where person = {"name": "Ada"}
+f("Hello $(.name)", person)      // "Hello Ada"
+f("{{.data}} items", 3)          // "3 items"
+```
+
+---
+
+## urls
+
+### url
+
+Parses an absolute URI or an absolute path into a URL value for the `get…` accessors. A relative reference or malformed URL is an error.
+
+```
+url("https://example.com:8080/a b/c?x=1&x=2").getHost()   // "example.com:8080"
+url("/absolute-path").getEscapedPath()                    // "/absolute-path"
+```
+
+### isURL
+
+Returns whether a string is an absolute URI or an absolute path that `url` would accept.
+
+```
+isURL("https://example.com")   // true
+isURL("../relative-path")      // false
+```
+
+### .getScheme
+
+Returns a URL's scheme, or `""` when it has none.
+
+```
+url("https://example.com/").getScheme()   // "https"
+url("/path").getScheme()                  // ""
+```
+
+### .getHost
+
+Returns a URL's host with its port, IPv6 addresses in brackets, or `""` when it has none.
+
+```
+url("https://example.com:80/").getHost()   // "example.com:80"
+url("https://[::1]:80/").getHost()         // "[::1]:80"
+```
+
+### .getHostname
+
+Returns a URL's host without its port, IPv6 addresses without brackets, or `""` when it has none.
+
+```
+url("https://example.com:80/").getHostname()   // "example.com"
+url("https://[::1]:80/").getHostname()         // "::1"
+```
+
+### .getPort
+
+Returns a URL's port as a string, or `""` when it has none.
+
+```
+url("https://example.com:80/").getPort()   // "80"
+url("https://example.com/").getPort()      // ""
+```
+
+### .getEscapedPath
+
+Returns a URL's path, percent-escaped, or `""` when it has none.
+
+```
+url("https://example.com/path with spaces/").getEscapedPath()   // "/path%20with%20spaces/"
+```
+
+### .getQuery
+
+Returns a URL's query parameters as a map from key to the list of its values, unescaped; a URL without a query returns `{}`.
+
+```
+url("https://example.com/path?k1=a&k2=b&k2=c").getQuery()   // {"k1": ["a"], "k2": ["b", "c"]}
+```
+
+---
+
+## net
+
+### net.ContainsCIDR
+
+Returns whether an IP address lies inside a CIDR block, `net.ContainsCIDR(cidr, ip)`. An unparseable CIDR or IP returns `false`.
+
+```
+net.ContainsCIDR("10.0.0.0/8", "10.1.2.3")      // true
+net.ContainsCIDR("10.0.0.0/8", "192.168.0.1")   // false
+```
+
+### net.IsValidIP
+
+Returns whether a string is a valid IPv4 or IPv6 address.
+
+```
+net.IsValidIP("::1")         // true
+net.IsValidIP("300.1.1.1")   // false
+```
+
+---
+
+## uuid
+
+### uuid.V1
+
+Returns a new version 1 (time and node based) UUID string.
+
+```
+uuid.V1()   // "6ba7b810-9dad-11d1-80b4-00c04fd430c8"
+```
+
+### uuid.V4
+
+Returns a new version 4 (random) UUID string.
+
+```
+uuid.V4()   // "f47ac10b-58cc-4372-a567-0e02b2c3d479"
+```
+
+### uuid.Nil
+
+Returns the nil UUID, all zeros.
+
+```
+uuid.Nil()   // "00000000-0000-0000-0000-000000000000"
+```
+
+### uuid.IsValid
+
+Returns whether a string is a UUID in any form `uuid.Parse` accepts; the version and variant are not checked.
+
+```
+uuid.IsValid("{6ba7b810-9dad-11d1-80b4-00c04fd430c8}")   // true
+uuid.IsValid("not-a-uuid")                               // false
+```
+
+### uuid.Parse
+
+Parses a UUID in standard, `urn:uuid:`, braced (`{…}`) or raw hex form and returns it in canonical lowercase form. An invalid UUID is an error.
+
+```
+uuid.Parse("urn:uuid:6BA7B810-9DAD-11D1-80B4-00C04FD430C8")   // "6ba7b810-9dad-11d1-80b4-00c04fd430c8"
+```
+
+### uuid.HashUUID
+
+Returns a deterministic, version 5 style UUID from the SHA-256 hash of a list of values, concatenated as strings under the nil namespace; the same input always gives the same UUID.
+
+```
+uuid.HashUUID(["a", "b"])   // "22c078ba-731c-5c77-838b-77f0998f8057"
+uuid.HashUUID(["ab"])       // "22c078ba-731c-5c77-838b-77f0998f8057" (values are concatenated)
+```
+
+---
+
+## test
+
+### test.Assert
+
+Fails the evaluation unless a condition is true; returns `""` when it holds. The argument is a list, `[condition]` or `[message, condition]`, and a failure reads `assertion failed: <message>`.
+
+```
+test.Assert([size(items) > 0])
+test.Assert(["must be positive", count > 0])   // error: assertion failed: must be positive
+```
+
+### test.Fail
+
+Always fails the evaluation, with an optional message. The argument is a list, `[]` or `[message]`, and the error reads `template generation failed: <message>`.
+
+```
+test.Fail(["unsupported kind"])   // error: template generation failed: unsupported kind
+```
+
+### test.Required
+
+Returns a value, failing the evaluation when it is `null` or `""`. The argument is a list, `[value]` or `[message, value]`; the default message is "can not render template: a required value was not set".
+
+```
+test.Required(["x"])                         // "x"
+test.Required(["name is required", ""])      // error: name is required
+```
+
+### test.Ternary
+
+Declared as `test.Ternary(ifTrue, ifFalse, condition)`, but in CEL it currently returns `ifFalse` whatever the condition. Use the `condition ? ifTrue : ifFalse` operator instead.
+
+```
+1 > 0 ? "yes" : "no"   // "yes"
+```
+
+### test.Kind
+
+Returns the Go kind of the value behind its argument: `int64` for an int, `float64` for a double, `string`, `bool`; lists and maps report `ptr`.
+
+```
+test.Kind(1)     // "int64"
+test.Kind("a")   // "string"
+```
+
+### test.IsKind
+
+Returns whether `test.Kind` of the second argument equals the first, where the kind `number` matches any integer or floating-point kind.
+
+```
+test.IsKind("string", "a")   // true
+test.IsKind("number", 1)     // true
+```
+
+---
+
+## debugging
+
+### debug
+
+Returns its argument unchanged after logging it at debug level on the `cel` logger; `debug(label, value)` prefixes the log line with a label.
+
+```
+debug({"a": 1})            // {"a": 1}, logged
+debug("count", size(xs))   // size(xs), logged as "count: …"
 ```
