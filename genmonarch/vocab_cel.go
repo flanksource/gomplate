@@ -40,13 +40,17 @@ func ExtractCEL(extra ...cel.EnvOption) (CELSpec, error) {
 		Keywords: gomplate.CELKeywords(),
 		Types:    celBuiltinTypes,
 	}
+	groups, err := celGroups()
+	if err != nil {
+		return CELSpec{}, err
+	}
 
 	namespaces := map[string]bool{}
 	for name, decl := range env.Functions() {
 		if !isAuthorable(name) {
 			continue
 		}
-		fn := Function{Name: name, Doc: decl.Description()}
+		fn := Function{Name: name, Doc: decl.Description(), Group: groups[name]}
 		if ns, _, ok := splitNamespace(name); ok {
 			fn.Namespace = ns
 			namespaces[ns] = true

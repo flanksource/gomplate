@@ -85,7 +85,7 @@ func marshalIndent(v any) ([]byte, error) {
 func renderIndex(b *Bundle) string {
 	var out strings.Builder
 	out.WriteString(generatedHeader)
-	out.WriteString("\nimport type { ConformanceCase, LanguageDefinition, GomplateSpec } from \"../types\";\n\n")
+	out.WriteString("\nimport type { ConformanceCase, LanguageDefinition, GomplateSpec } from \"../types.js\";\n\n")
 
 	ids := append([]string(nil), b.Order...)
 	sort.Strings(ids)

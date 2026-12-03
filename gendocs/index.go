@@ -1,0 +1,271 @@
+package gendocs
+
+import (
+	"fmt"
+	"regexp"
+	"sort"
+	"strings"
+
+	"github.com/flanksource/gomplate/v4/genmonarch"
+)
+
+// index is every function a language's catalogue exposes.
+type index struct {
+	entries []entry
+	macros  []genmonarch.Macro
+}
+
+// entry is one callable name with its rendered signatures.
+type entry struct {
+	name       string
+	namespace  string
+	doc        string
+	signatures []string
+}
+
+func (e entry) leaf() string { return leafOf(e.name) }
+
+func leafOf(name string) string { return name[strings.LastIndex(name, ".")+1:] }
+
+func celIndex(spec genmonarch.CELSpec) index {
+	idx := index{macros: spec.Macros}
+	for _, f := range spec.Functions {
+		e := entry{name: f.Name, namespace: f.Namespace, doc: f.Doc}
+		for _, o := range f.Overloads {
+			e.signatures = append(e.signatures, celSignature(f.Name, o))
+		}
+		idx.entries = append(idx.entries, e)
+	}
+	return idx
+}
+
+func celSignature(name string, o genmonarch.Overload) string {
+	args, call := o.Args, name
+	if o.Member && len(args) > 0 {
+		call = args[0] + "." + name
+		args = args[1:]
+	}
+	return celTypeNames.Replace(fmt.Sprintf("%s(%s) -> %s", call, strings.Join(args, ", "), o.Result))
+}
+
+// celTypeNames spells the well-known protobuf types the way an author writes them.
+var celTypeNames = strings.NewReplacer(
+	"google.protobuf.Timestamp", "timestamp",
+	"google.protobuf.Duration", "duration",
+	"google.protobuf.Any", "dyn",
+)
+
+var goTypeNames = strings.NewReplacer("interface {}", "any", "[]uint8", "[]byte")
+
+func goTemplateIndex(spec genmonarch.GoTemplateSpec) index {
+	var idx index
+	for _, f := range spec.Functions {
+		idx.entries = append(idx.entries, entry{name: f.Name, namespace: f.Namespace, doc: f.Doc, signatures: []string{goTypeNames.Replace(f.Name + f.Signature)}})
+	}
+	return idx
+}
+
+var functionHeading = regexp.MustCompile(`^\.?[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$`)
+
+// headingFunction returns the function name an H3 heading documents, or false
+// for a topical heading such as "Bitwise Operations".
+func headingFunction(heading string) (string, bool) {
+	name := strings.Trim(heading, "` ")
+	if !functionHeading.MatchString(name) {
+		return "", false
+	}
+	return strings.TrimPrefix(name, "."), true
+}
+
+// knows reports whether the catalogue holds a function an H3 heading names, by
+// full name or by leaf (`.keys`; go-template headings drop the namespace).
+func (idx index) knows(name string) bool {
+	for _, e := range idx.entries {
+		if strings.EqualFold(e.name, name) || strings.EqualFold(e.leaf(), name) {
+			return true
+		}
+	}
+	// Receiver-style macros are declared by leaf: `math.greatest` is the
+	// `greatest` macro on the `math` target.
+	for _, m := range idx.macros {
+		if m.Name == name || m.Name == leafOf(name) {
+			return true
+		}
+	}
+	return false
+}
+
+// filter drops gomplate's H3 blocks documenting a function the catalogue does
+// not hold (an opt-in group the host never enables), and an H2 left with
+// nothing but its heading.
+func (idx index) filter(blocks []block) (kept []block, dropped []string) {
+	for _, b := range blocks {
+		if name, ok := headingFunction(b.heading); ok && b.level == 3 && !idx.knows(name) {
+			dropped = append(dropped, name)
+			continue
+		}
+		kept = append(kept, b)
+	}
+	var out []block
+	for i, b := range kept {
+		emptyGroup := i+1 == len(kept) || kept[i+1].level == 2
+		if b.level == 2 && emptyGroup && b.onlyHeading() {
+			continue
+		}
+		out = append(out, b)
+	}
+	return out, dropped
+}
+
+// render writes the index after page (every block before it, in order) and
+// returns each function's and macro's anchor: its section in page when one
+// documents it, else its row's table in the index. s has already slugged any
+// heading above page (an H1 title); anchors are slugged in document order, so
+// they match the rendered headings.
+func (idx index) render(host string, s slugger, page []block, dropped []string) (string, map[string]string) {
+	prose := anchorsOf(page, s)
+	anchors := map[string]string{}
+	var b strings.Builder
+
+	b.WriteString(heading(s, 2, "Function index"))
+	fmt.Fprintf(&b, "Every function the expression engine registers in %s, with its typed signatures. **Docs** links to the section above; a dash means it is documented nowhere but here.\n\n", host)
+	for _, ns := range idx.namespaces() {
+		title := ns
+		if title == "" {
+			title = "Global functions"
+		}
+		table := slugOf(s, title)
+		fmt.Fprintf(&b, "### %s\n\n| Function | Signatures | Description | Docs |\n|---|---|---|---|\n", title)
+		for _, e := range idx.entries {
+			if e.namespace != ns {
+				continue
+			}
+			section := prose.anchor(e)
+			anchors[e.name] = firstNonEmpty(section, table)
+			fmt.Fprintf(&b, "| `%s` | %s | %s | %s |\n", e.name, signatureCell(e.signatures), cell(e.doc), docsLink(section))
+		}
+		b.WriteString("\n")
+	}
+	if len(idx.macros) > 0 {
+		table := slugOf(s, "Macros")
+		b.WriteString("### Macros\n\nMacros expand when the expression is parsed, so most take an iteration variable and a body rather than values. A receiver macro is called on its target (`list.all(x, p)`, `math.greatest(a, b)`), a global one bare (`has(x.f)`).\n\n| Macro | Arguments | Call | Description | Docs |\n|---|---|---|---|---|\n")
+		for _, m := range idx.macros {
+			call, args := "`"+m.Name+"(…)`", fmt.Sprint(m.ArgCount)
+			if m.ReceiverStyle {
+				call = "`<target>." + m.Name + "(…)`"
+			}
+			if m.ArgCount == 0 {
+				args = "any"
+			}
+			section := prose.anchor(entry{name: m.Name})
+			if _, seen := anchors[m.Name]; !seen {
+				anchors[m.Name] = firstNonEmpty(section, table)
+			}
+			fmt.Fprintf(&b, "| `%s` | %s | %s | %s | %s |\n", m.Name, args, call, cell(m.Doc), docsLink(section))
+		}
+		b.WriteString("\n")
+	}
+	if len(dropped) > 0 {
+		sort.Strings(dropped)
+		b.WriteString(heading(s, 3, "Not available in "+host))
+		fmt.Fprintf(&b, "gomplate documents these in opt-in function groups that %s does not register, so an expression calling them fails to compile: %s.\n",
+			host, "`"+strings.Join(dropped, "`, `")+"`")
+	}
+	return b.String(), anchors
+}
+
+// heading writes a heading and advances the slugger past it.
+func heading(s slugger, level int, title string) string {
+	slugOf(s, title)
+	return strings.Repeat("#", level) + " " + title + "\n\n"
+}
+
+func slugOf(s slugger, title string) string { return s.slug(strings.ReplaceAll(title, "`", "")) }
+
+func docsLink(anchor string) string {
+	if anchor == "" {
+		return "—"
+	}
+	return "[docs](#" + anchor + ")"
+}
+
+func firstNonEmpty(values ...string) string {
+	for _, v := range values {
+		if v != "" {
+			return v
+		}
+	}
+	return ""
+}
+
+func (idx index) namespaces() []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, e := range idx.entries {
+		if !seen[e.namespace] {
+			seen[e.namespace] = true
+			out = append(out, e.namespace)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+func signatureCell(signatures []string) string {
+	sorted := append([]string(nil), signatures...)
+	sort.Strings(sorted)
+	quoted := make([]string, len(sorted))
+	for i, s := range sorted {
+		quoted[i] = "`" + cell(s) + "`"
+	}
+	return strings.Join(quoted, "<br>")
+}
+
+func cell(s string) string {
+	return strings.ReplaceAll(strings.ReplaceAll(strings.TrimSpace(s), "|", `\|`), "\n", " ")
+}
+
+type headingAnchor struct {
+	group, function, anchor string
+}
+
+type anchorSet []headingAnchor
+
+// anchorsOf slugs every H2/H3 heading of blocks in document order with s,
+// recording which H2 group each function heading sits under.
+func anchorsOf(blocks []block, s slugger) anchorSet {
+	var out anchorSet
+	group := ""
+	for _, b := range blocks {
+		if b.level == 0 {
+			continue
+		}
+		anchor := slugOf(s, b.heading)
+		if b.level == 2 {
+			group = strings.ToLower(b.heading)
+			continue
+		}
+		if name, ok := headingFunction(b.heading); ok {
+			out = append(out, headingAnchor{group: group, function: strings.ToLower(name), anchor: anchor})
+		}
+	}
+	return out
+}
+
+// anchor finds the section documenting an entry: its full name, else its leaf
+// under the H2 group named for its namespace ("coll" → "Collection"), else its
+// leaf anywhere for an un-namespaced function. Empty when none does.
+func (a anchorSet) anchor(e entry) string {
+	name, leaf, ns := strings.ToLower(e.name), strings.ToLower(e.leaf()), strings.ToLower(e.namespace)
+	for _, h := range a {
+		if h.function == name {
+			return h.anchor
+		}
+	}
+	for _, h := range a {
+		if leafOf(h.function) == leaf && (ns == "" || strings.HasPrefix(h.group, ns) || strings.HasPrefix(ns, h.group)) {
+			return h.anchor
+		}
+	}
+	return ""
+}
