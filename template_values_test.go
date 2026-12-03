@@ -118,7 +118,6 @@ var _ = Describe("Go template values provider", func() {
 		Entry("unsigned count arithmetic", "{{ add .item.metadata.count 1 }}"),
 		Entry("bytes", "{{ .item.raw }}"),
 		Entry("time method", `{{ .item.created.Format "2006-01-02" }}`),
-		Entry("time pointer", "{{ .item.updated }}"),
 		Entry("top level uuid", "{{ .id }}"),
 		Entry("top level duration", "{{ .age }}"),
 		Entry("money", "{{ .price }}"),
@@ -138,6 +137,23 @@ var _ = Describe("Go template values provider", func() {
 		Entry("whole environment to json", "{{ .labels | toJSON }}"),
 	)
 
+	// A struct field reads by its Go name as well as its json key. `with` and `range` only test or
+	// iterate their pipeline, so the dot they set is the value itself, as a variable's is, not its
+	// serialized map (which knows the json keys only).
+	DescribeTable("reads a struct by its Go field names wherever it becomes dot",
+		func(text, expected string) {
+			out, err := RunTemplate(tvEnvironment(), Template{Template: text})
+			Expect(err).ToNot(HaveOccurred())
+			Expect(out).To(Equal(expected))
+		},
+		Entry("chained field", "{{ .item.Meta.Name }}", "web"),
+		Entry("variable then field", "{{ $m := .item.Meta }}{{ $m.Name }}/{{ $m.Count }}", "web/3"),
+		Entry("with on a struct", "{{ with .item.Meta }}{{ .Name }}/{{ .Count }}{{ end }}", "web/3"),
+		Entry("with on a function result", `{{ with (index .items 1) }}{{ .Meta.Name }}{{ end }}`, "db"),
+		Entry("range over a struct slice", "{{ range .items }}{{ .Meta.Name }},{{ end }}", "web,db,"),
+		Entry("range over a struct slice with a variable", "{{ range $i, $v := .items }}{{ $i }}={{ $v.Meta.Name }};{{ end }}", "0=web;1=db;"),
+	)
+
 	// Serialize only preserved uuids and durations at the top level of the environment (its FIXME):
 	// nested in a struct a uuid became a list of bytes and a duration nanoseconds. Read lazily they
 	// render the same at any depth, as CEL already reads them.
@@ -150,6 +166,23 @@ var _ = Describe("Go template values provider", func() {
 		Entry("promoted embedded uuid", "{{ .item.id }}", "6f1c0d6a-1b2c-4c3d-8e9f-0a1b2c3d4e5f"),
 		Entry("nested uuid compared to a string", `{{ eq .item.id "6f1c0d6a-1b2c-4c3d-8e9f-0a1b2c3d4e5f" }}`, "true"),
 		Entry("nested duration", "{{ .item.age }}", "1m30s"),
+	)
+
+	// A *time.Time went through Serialize and printed as an empty map; it prints as the time it points to.
+	DescribeTable("renders a non-nil *time.Time like the time.Time it points to",
+		func(text, expected string) {
+			updated := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+			env := tvEnvironment()
+			env["step"] = struct{ Created *time.Time }{Created: &updated}
+			funcs := map[string]any{"createdAt": func() *time.Time { return &updated }}
+			out, err := RunTemplate(env, Template{Template: text, Functions: funcs})
+			Expect(err).ToNot(HaveOccurred())
+			Expect(out).To(Equal(expected))
+		},
+		Entry("field printed directly", "{{ .step.Created }}", "2026-01-02 03:04:05 +0000 UTC"),
+		Entry("json tagged field of a struct", "{{ .item.updated }}", "2026-11-13 08:00:00 +0000 UTC"),
+		Entry("function result", "{{ createdAt }}", "2026-01-02 03:04:05 +0000 UTC"),
+		Entry("function result method", `{{ (createdAt).Format "2006-01-02" }}`, "2026-01-02"),
 	)
 
 	DescribeTable("renders a missing value as empty text, and <no value> when strict",

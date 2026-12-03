@@ -181,11 +181,25 @@ gen-changelog:
 	docker run -it -v $(shell pwd):/app --workdir /app -e CHANGELOG_GITHUB_TOKEN hairyhenderson/github_changelog_generator \
 		github_changelog_generator --no-filter-by-milestone --exclude-labels duplicate,question,invalid,wontfix,admin
 
+HUGO_VERSION ?= v0.171.0
+HUGO := $(LOCALBIN)/hugo
+
+$(HUGO): | $(LOCALBIN)
+	GOBIN=$(LOCALBIN) $(GO) install github.com/gohugoio/hugo@$(HUGO_VERSION)
+
 docs/themes/hugo-material-docs:
 	git clone https://github.com/digitalcraftsman/hugo-material-docs.git $@
 
-gen-docs: docs/themes/hugo-material-docs
-	cd docs/; hugo
+gen-docs: docs/themes/hugo-material-docs $(HUGO)
+	$(HUGO) --source docs --minify
+
+.PHONY: docs-diagrams
+docs-diagrams:
+	cd docs/diagrams; facet html how-it-works.tsx --live -o ../static/diagrams
+
+.PHONY: docs-serve
+docs-serve: docs/themes/hugo-material-docs $(HUGO)
+	$(HUGO) server --source docs --port 5305 --bind 127.0.0.1
 
 docs/content/functions/%.md: docs-src/content/functions/%.yml docs-src/content/functions/func_doc.md.tmpl
 	gomplate -d data=$< -f docs-src/content/functions/func_doc.md.tmpl -o $@
