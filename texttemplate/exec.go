@@ -39,8 +39,12 @@ type state struct {
 	vars  []variable // push-down stack of variable values.
 	depth int        // the height of the stack of executing templates.
 	// gomplate: per-execution options, copied into nested template states.
-	values  ValuesProvider
-	nilSafe bool
+	values    ValuesProvider
+	nilSafe   bool
+	onMissing func(MissingRef) (any, error)
+	action    actionRef   // the action being evaluated, for MissingRef.Action
+	misses    int         // lookups OnMissing has answered, so a chain stops at the first
+	keep      *keepSignal // set by a KeepAction answer until the action is unwound
 }
 
 // variable holds the dynamic value of a variable such as $, $x etc.
@@ -223,6 +227,8 @@ func (t *Template) execute(wr io.Writer, data any, opts ExecuteOptions) (err err
 		vars:    []variable{{"$", value}},
 		values:  opts.Values,  // gomplate: values provider
 		nilSafe: opts.NilSafe, // gomplate: nil-safe access
+		// gomplate: a hook answers every lookup that finds nothing
+		onMissing: opts.OnMissing,
 	}
 	if t.Tree == nil || t.Root == nil {
 		state.errorf("%q is an incomplete or empty template", t.Name())
@@ -268,12 +274,7 @@ func (s *state) walk(dot reflect.Value, node parse.Node) {
 	s.at(node)
 	switch node := node.(type) {
 	case *parse.ActionNode:
-		// Do not pop variables so they persist until next end.
-		// Also, if the action declares variables, don't print the result.
-		val := s.evalPipeline(dot, node.Pipe)
-		if len(node.Pipe.Decl) == 0 {
-			s.printValue(node, s.consume(val)) // gomplate: consume
-		}
+		s.walkAction(dot, node) // gomplate: see missing.go
 	case *parse.BreakNode:
 		panic(errWalkBreak)
 	case *parse.CommentNode:
@@ -304,14 +305,16 @@ func (s *state) walk(dot reflect.Value, node parse.Node) {
 // are identical in behavior except that 'with' sets dot.
 func (s *state) walkIfOrWith(typ parse.NodeType, dot reflect.Value, pipe *parse.PipeNode, list, elseList *parse.ListNode) {
 	defer s.pop(s.mark())
-	val := s.consume(s.evalPipeline(dot, pipe)) // gomplate: consume
+	s.beginAction(pipe, false) // gomplate
+	raw := s.evalPipeline(dot, pipe)
+	val := s.consume(raw) // gomplate: consume to test; `with` keeps the raw value as dot, as a variable does
 	truth, ok := isTrue(indirectInterface(val))
 	if !ok {
 		s.errorf("if/with can't use %v", val)
 	}
 	if truth {
 		if typ == parse.NodeWith {
-			s.walk(val, list)
+			s.walk(raw, list)
 		} else {
 			s.walk(dot, list)
 		}
@@ -363,7 +366,8 @@ func (s *state) walkRange(dot reflect.Value, r *parse.RangeNode) {
 		}
 	}()
 	defer s.pop(s.mark())
-	val, _ := indirect(s.consume(s.evalPipeline(dot, r.Pipe))) // gomplate: consume
+	s.beginAction(r.Pipe, false) // gomplate
+	val, _ := indirect(s.rangeable(s.evalPipeline(dot, r.Pipe)))
 	// mark top of stack before any variables in the body are pushed.
 	mark := s.mark()
 	oneIteration := func(index, elem reflect.Value) {
@@ -511,6 +515,7 @@ func (s *state) walkTemplate(dot reflect.Value, t *parse.TemplateNode) {
 		s.errorf("exceeded maximum template depth (%v)", maxExecDepth)
 	}
 	// Variables declared by the pipeline persist.
+	s.beginAction(t.Pipe, false) // gomplate
 	dot = s.evalPipeline(dot, t.Pipe)
 	newState := *s
 	newState.depth++
@@ -666,7 +671,11 @@ func (s *state) evalVariableNode(dot reflect.Value, variable *parse.VariableNode
 func (s *state) evalFieldChain(dot, receiver reflect.Value, node parse.Node, ident []string, args []parse.Node, final reflect.Value) reflect.Value {
 	n := len(ident)
 	for i := 0; i < n-1; i++ {
+		answered := s.misses
 		receiver = s.evalField(dot, ident[i], node, nil, missingVal, receiver)
+		if s.misses != answered { // gomplate: OnMissing answered for the whole reference
+			return receiver
+		}
 	}
 	// Now if it's a method, it gets the arguments.
 	return s.evalField(dot, ident[n-1], node, args, final, receiver)
@@ -687,6 +696,9 @@ func (s *state) evalFunction(dot reflect.Value, node *parse.IdentifierNode, cmd 
 // value of the pipeline, if any.
 func (s *state) evalField(dot reflect.Value, fieldName string, node parse.Node, args []parse.Node, final, receiver reflect.Value) reflect.Value {
 	if !receiver.IsValid() {
+		if s.onMissing != nil { // gomplate
+			return s.miss(node, ReasonNilPointer, fieldName)
+		}
 		if s.tmpl.option.missingKey == mapError { // Treat invalid value as missing map key.
 			s.errorf("nil data; no entry for key %q", fieldName)
 		}
@@ -695,6 +707,9 @@ func (s *state) evalField(dot reflect.Value, fieldName string, node parse.Node, 
 	typ := receiver.Type()
 	receiver, isNil := indirect(receiver)
 	if receiver.Kind() == reflect.Interface && isNil {
+		if s.onMissing != nil { // gomplate
+			return s.miss(node, ReasonNilPointer, fieldName)
+		}
 		if s.nilSafe { // gomplate: nil-safe access
 			return zero
 		}
@@ -712,7 +727,7 @@ func (s *state) evalField(dot reflect.Value, fieldName string, node parse.Node, 
 				s.errorf("%s is not a method but has arguments", fieldName)
 			}
 			if !value.IsValid() {
-				return s.missingField(fieldName)
+				return s.missingField(node, fieldName, receiver)
 			}
 			return value
 		}
@@ -754,6 +769,9 @@ func (s *state) evalField(dot reflect.Value, fieldName string, node parse.Node, 
 			}
 			result := receiver.MapIndex(nameVal)
 			if !result.IsValid() {
+				if s.onMissing != nil { // gomplate
+					return s.miss(node, ReasonMissingKey, fieldName)
+				}
 				switch s.tmpl.option.missingKey {
 				case mapInvalid:
 					// Just use the invalid value.
@@ -768,13 +786,16 @@ func (s *state) evalField(dot reflect.Value, fieldName string, node parse.Node, 
 	case reflect.Pointer:
 		etyp := receiver.Type().Elem()
 		if etyp.Kind() == reflect.Struct {
-			if _, ok := etyp.FieldByName(fieldName); !ok {
+			if _, ok := etyp.FieldByName(fieldName); !ok && s.values == nil { // gomplate: with a provider the name may be a json key, which only a value resolves
 				// If there's no such field, say "can't evaluate"
 				// instead of "nil pointer evaluating".
 				break
 			}
 		}
 		if isNil {
+			if s.onMissing != nil { // gomplate
+				return s.miss(node, ReasonNilPointer, fieldName)
+			}
 			if s.nilSafe { // gomplate: nil-safe access
 				return zero
 			}
@@ -786,7 +807,7 @@ func (s *state) evalField(dot reflect.Value, fieldName string, node parse.Node, 
 		if hasArgs {
 			s.errorf("%s is not a method but has arguments", fieldName)
 		}
-		return s.missingField(fieldName)
+		return s.missingField(node, fieldName, receiver)
 	}
 	s.errorf("can't evaluate field %s in type %s", fieldName, typ)
 	panic("not reached")
@@ -831,7 +852,7 @@ func (s *state) evalCall(dot, fun reflect.Value, isBuiltin bool, node parse.Node
 	}
 
 	// gomplate: index reads its receiver raw so the provider and nil-safety apply.
-	if isBuiltin && name == "index" && (s.values != nil || s.nilSafe) {
+	if isBuiltin && name == "index" && (s.values != nil || s.nilSafe || s.onMissing != nil) {
 		return s.evalIndex(dot, node, args, final)
 	}
 
@@ -1128,7 +1149,7 @@ func indirectInterface(v reflect.Value) reflect.Value {
 // the template.
 func (s *state) printValue(n parse.Node, v reflect.Value) {
 	s.at(n)
-	if s.nilSafe && !v.IsValid() { // gomplate: a missing value prints as empty text
+	if (s.nilSafe || s.onMissing != nil) && !v.IsValid() { // gomplate: a missing value prints as empty text
 		return
 	}
 	iface, ok := printableValue(v)

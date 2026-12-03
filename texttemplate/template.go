@@ -22,6 +22,15 @@ type common struct {
 	muFuncs    sync.RWMutex // protects parseFuncs and execFuncs
 	parseFuncs FuncMap
 	execFuncs  map[string]reflect.Value
+	// gomplate: the text each parsed tree came from, so a missing reference can report its action.
+	sources map[*parse.Tree]string // protected by muTmpl
+}
+
+func (c *common) source(tree *parse.Tree) (string, bool) {
+	c.muTmpl.RLock()
+	defer c.muTmpl.RUnlock()
+	text, ok := c.sources[tree]
+	return text, ok
 }
 
 // Template is the representation of a parsed template. The *parse.Tree
@@ -72,6 +81,7 @@ func (t *Template) init() {
 	if t.common == nil {
 		c := new(common)
 		c.tmpl = make(map[string]*Template)
+		c.sources = make(map[*parse.Tree]string)
 		c.parseFuncs = make(FuncMap)
 		c.execFuncs = make(map[string]reflect.Value)
 		t.common = c
@@ -102,6 +112,7 @@ func (t *Template) Clone() (*Template, error) {
 		tmpl := v.copy(nt.common)
 		nt.tmpl[k] = tmpl
 	}
+	maps.Copy(nt.sources, t.sources)
 	t.muFuncs.RLock()
 	defer t.muFuncs.RUnlock()
 	maps.Copy(nt.parseFuncs, t.parseFuncs)
@@ -214,6 +225,9 @@ func (t *Template) Parse(text string) (*Template, error) {
 	}
 	// Add the newly parsed trees, including the one for t, into our common structure.
 	for name, tree := range trees {
+		t.muTmpl.Lock()
+		t.sources[tree] = text
+		t.muTmpl.Unlock()
 		if _, err := t.AddParseTree(name, tree); err != nil {
 			return nil, err
 		}

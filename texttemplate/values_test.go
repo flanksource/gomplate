@@ -181,3 +181,31 @@ var _ = Describe("NilSafe", func() {
 		Expect(out).To(Equal("[]"))
 	})
 })
+
+var _ = Describe("OnMissing", func() {
+	data := map[string]any{"list": []any{1}, "m": map[string]any{"a": 1}}
+
+	It("reports the action of a missing reference inside a defined template", func() {
+		var got []texttemplate.MissingRef
+		text := `{{ define "inner" }}[{{ .m.nope }}]{{ end }}{{ template "inner" . }}`
+		out, err := render(text, data, texttemplate.ExecuteOptions{OnMissing: func(ref texttemplate.MissingRef) (any, error) {
+			got = append(got, ref)
+			return "x", nil
+		}})
+		Expect(err).ToNot(HaveOccurred())
+		Expect(out).To(Equal("[x]"))
+		Expect(got).To(Equal([]texttemplate.MissingRef{{Path: ".m.nope", Key: "nope", Reason: texttemplate.ReasonMissingKey, Action: "{{ .m.nope }}"}}))
+	})
+
+	It("reports an index past the end without a provider, and keeps resolving present values", func() {
+		var got []texttemplate.MissingRef
+		out, err := render("{{ index .list 0 }}{{ index .list 3 }}", data, texttemplate.ExecuteOptions{OnMissing: func(ref texttemplate.MissingRef) (any, error) {
+			got = append(got, ref)
+			return "-", nil
+		}})
+		Expect(err).ToNot(HaveOccurred())
+		Expect(out).To(Equal("1-"))
+		Expect(got).To(HaveLen(1))
+		Expect(got[0].Reason).To(Equal(texttemplate.ReasonIndexOutOfRange))
+	})
+})
