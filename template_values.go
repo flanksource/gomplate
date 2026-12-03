@@ -80,10 +80,12 @@ func keepsNative(v reflect.Value) bool {
 	if !v.CanInterface() {
 		return false
 	}
-	switch v.Interface().(type) {
+	switch t := v.Interface().(type) {
 	case time.Time, time.Duration, ref.Val, proto.Message,
 		decimal.Money, bigdecimal.Money, *decimal.Money, *bigdecimal.Money:
 		return true
+	case *time.Time:
+		return t != nil // a nil pointer stays missing/nil rather than a native time
 	}
 	return false
 }

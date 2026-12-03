@@ -22,6 +22,18 @@ type StructTemplater struct {
 	// If specified create a function for each value so that is can be accessed via {{ value }} in addition to {{ .value }}
 	ValueFunctions bool
 	RequiredTag    string
+
+	// Strict renders every string with Template.Strict: a reference through a nil pointer and an
+	// index out of range are errors, and a missing map key or struct field renders as "<no value>"
+	// instead of empty text, exactly as RunTemplate does with Strict. The default (false) renders a
+	// missing value as empty text.
+	Strict bool
+
+	// OnMissing is called whenever a lookup finds nothing while a string renders (see
+	// Template.OnMissing and MissingRef). It returns the value to use in its place, an error that
+	// aborts the walk with the reference named, or KeepAction to leave the original {{ … }} text for
+	// a later pass. When set it takes precedence over Strict.
+	OnMissing func(MissingRef) (any, error)
 }
 
 type Delims struct {
@@ -237,6 +249,8 @@ func (w StructTemplater) Template(val string) (string, error) {
 			Functions:  w.Funcs,
 			RightDelim: delims.Right,
 			LeftDelim:  delims.Left,
+			Strict:     w.Strict,
+			OnMissing:  w.OnMissing,
 		}, w.Values)
 
 		if err != nil {
