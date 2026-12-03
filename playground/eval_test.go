@@ -174,10 +174,11 @@ count: 3
 		Expect(resp.Error.Column).To(BeNumerically(">", 0))
 	})
 
-	ginkgo.It("reports an unknown identifier rather than evaluating to empty", func() {
-		resp, err := run(Request{Language: LanguageCEL, Source: `nope.field`})
+	ginkgo.It("evaluates an unknown root to null, as a non-strict RunExpression does", func() {
+		resp, err := run(Request{Language: LanguageCEL, Source: `nope.field == null`})
 		Expect(err).ToNot(HaveOccurred())
-		Expect(resp.Error).ToNot(BeNil())
+		Expect(resp.Error).To(BeNil())
+		Expect(resp.Result).To(Equal("true"))
 	})
 
 	ginkgo.It("surfaces malformed input as an error instead of an empty environment", func() {

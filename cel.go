@@ -141,12 +141,30 @@ func GetCelEnv(environment map[string]any) []cel.EnvOption {
 // to get a source position out of the issues -- which RunExpression's error
 // does not carry. Building that environment from GetCelEnv alone reports a
 // template's own Functions and CelEnvs as undeclared references.
+//
+// A non-strict template with an Expression also gets a dyn variable for each
+// root of that expression the environment lacks, as RunExpressionContext
+// declares them. An expression that does not parse gets none: the caller's own
+// compile of it reports the parse error.
 func CompileEnvOptions(environment map[string]any, template Template) []cel.EnvOption {
+	nativeTypes := currentNativeTypes()
 	opts := staticCelEnvOptions()
 	if !template.Strict {
 		opts = append(opts, nilsafe.Library(nilsafe.WithZeroValues()))
 	}
-	return append(opts, celEnvOptions(environment, template, currentNativeTypes(), template.celFunctions())...)
+	opts = append(opts, celEnvOptions(environment, template, nativeTypes, template.celFunctions())...)
+	if template.Strict || template.Expression == "" {
+		return opts
+	}
+	env, err := extendedCelEnv(environment, template, nativeTypes, nil)
+	if err != nil {
+		return opts // the caller's cel.NewEnv over the same options reports this error
+	}
+	parsed, issues := env.Parse(template.Expression)
+	if issues != nil && issues.Err() != nil {
+		return opts
+	}
+	return append(opts, dynVariables(undeclaredRoots(env, parsed))...)
 }
 
 // The following identifiers are reserved to allow easier embedding of CEL into a host language.
