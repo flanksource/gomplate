@@ -58,6 +58,27 @@ A missing key or nil value renders as empty text. Field access through `nil`, an
 
 Type errors, such as indexing a list with a string, still fail. Set `Strict: true` on the `Template` to restore `text/template` behaviour, as it does for CEL: those accesses fail, and a missing key renders `<no value>`.
 
+### Strict and on-missing rendering in `StructTemplater`
+
+`StructTemplater` renders every string it walks and is lenient by default. Set `Strict: true` to render each string with `Template.Strict` (the same as `RunTemplate`): a nil pointer or out-of-range index is an error and a missing key renders `<no value>`. Set `OnMissing` to decide per reference instead. It is called for every lookup that finds nothing (a missing map key or struct field, a field through nil, an `index` past the end) and wins over `Strict`; the same field exists on `Template`.
+
+```go
+w := gomplate.StructTemplater{
+	Values: env,
+	OnMissing: func(ref gomplate.MissingRef) (any, error) {
+		switch ref.Key {
+		case "later":
+			return gomplate.KeepAction, nil // leave "{{ .later.value }}" for a second pass
+		case "optional":
+			return "", nil // substitute empty text
+		}
+		return nil, fmt.Errorf("%s is not defined", ref.Path) // abort, wrapped in *gomplate.MissingError
+	},
+}
+```
+
+The hook's value replaces the whole reference (a chain such as `.a.b.c` reports once, at the segment that missed, and `{{ .a.b.c | upper }}` pipes the replacement on). `ref.Action` is the enclosing action's source, and `KeepAction` writes it back unchanged; it is an error for an action that prints nothing (`if`, `with`, `range`, `template`, or a `$x :=` declaration). The hook also sees references the template guards itself, such as `{{ .a.b | default "x" }}` or `{{ if .a.b }}`, before the guard runs.
+
 ### Custom values providers
 
 Go callers can replace how fields are resolved and values converted by setting `Template.ValuesProvider` to a `texttemplate.ValuesProvider`. Embedding `gomplate.DefaultValuesProvider` keeps the default behaviour for everything the custom provider does not handle:

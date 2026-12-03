@@ -35,6 +35,12 @@ const celRegexProgramSizeLimit = 10_000
 // speed. Starting from a nil slice also guarantees the first append copies
 // funcs.CelEnvOption rather than aliasing its backing array.
 func staticCelEnvOptions() []cel.EnvOption {
+	return append(CoreCelEnvOptions(), extensionCelOptions()...)
+}
+
+// CoreCelEnvOptions returns gomplate's own CEL options without any registered
+// extension, so tooling can tell what an opt-in group adds on top of the core.
+func CoreCelEnvOptions() []cel.EnvOption {
 	var opts []cel.EnvOption //nolint:prealloc
 	opts = append(opts, funcs.CelEnvOption...)
 	opts = append(opts, Lists(), URLs(), Regex())
@@ -57,7 +63,6 @@ func staticCelEnvOptions() []cel.EnvOption {
 	opts = append(opts, collectionCelOptions()...)
 	opts = append(opts, decimalSumOption())
 	opts = append(opts, cel.RegexProgramSizeLimit(celRegexProgramSizeLimit))
-	opts = append(opts, extensionCelOptions()...)
 	return opts
 }
 
