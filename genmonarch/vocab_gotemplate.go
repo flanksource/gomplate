@@ -16,6 +16,7 @@ import (
 
 	gomplate "github.com/flanksource/gomplate/v4"
 	"github.com/flanksource/gomplate/v4/genmonarch/grammar"
+	"github.com/flanksource/gomplate/v4/internal/templatefuncs"
 )
 
 // ExtractGoTemplate reads the go-template surface from the FuncMap gomplate
@@ -44,6 +45,7 @@ func ExtractGoTemplate() (GoTemplateSpec, error) {
 
 	namespaces := map[string]bool{}
 	ordinary := map[string]any{}
+	extensions := templatefuncs.ExtensionBindings()
 	for name, entry := range gomplate.CreateFuncs(context.Background()) {
 		ns, isNamespace := namespaceValue(entry)
 		if !isNamespace {
@@ -52,8 +54,15 @@ func ExtractGoTemplate() (GoTemplateSpec, error) {
 		}
 		namespaces[name] = true
 		methods, err := methodsOf(ns, name)
+		group := extensions[name].Group
 		if err != nil {
+			if group != "" {
+				return GoTemplateSpec{}, fmt.Errorf("reading extension %q namespace %s: %w", group, name, err)
+			}
 			return GoTemplateSpec{}, err
+		}
+		for i := range methods {
+			methods[i].Group = group
 		}
 		spec.Functions = append(spec.Functions, methods...)
 	}
@@ -65,14 +74,8 @@ func ExtractGoTemplate() (GoTemplateSpec, error) {
 		spec.Functions = append(spec.Functions, Function{
 			Name:      name,
 			Signature: sig,
+			Group:     extensions[name].Group,
 		})
-	}
-	groups, err := templateGroups()
-	if err != nil {
-		return GoTemplateSpec{}, err
-	}
-	for i := range spec.Functions {
-		spec.Functions[i].Group = groups[spec.Functions[i].Name]
 	}
 
 	for ns := range namespaces {

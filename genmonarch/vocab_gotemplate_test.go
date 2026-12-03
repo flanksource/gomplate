@@ -1,6 +1,9 @@
 package genmonarch
 
 import (
+	"strings"
+
+	gomplate "github.com/flanksource/gomplate/v4"
 	ginkgo "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 )
@@ -70,4 +73,23 @@ var _ = ginkgo.Describe("the go-template vocabulary read from the live FuncMap",
 		Expect(err).ToNot(HaveOccurred())
 		Expect(again).To(Equal(spec))
 	})
+})
+
+var _ = ginkgo.It("extracts only the winning extension binding and assigns its group", func() {
+	gomplate.Register(
+		gomplate.Extension{Name: "acme-masked", TemplateFuncs: map[string]any{
+			"acmeLookup": func() any { return &strings.Builder{} },
+		}},
+		gomplate.Extension{Name: "acme-winner", TemplateFuncs: map[string]any{
+			"acmeLookup": strings.ToUpper,
+		}},
+	)
+	ginkgo.DeferCleanup(gomplate.Register, gomplate.Extension{Name: "acme-masked"}, gomplate.Extension{Name: "acme-winner"})
+
+	spec, err := ExtractGoTemplate()
+	Expect(err).NotTo(HaveOccurred())
+	Expect(spec.Namespaces).NotTo(ContainElement("acmeLookup"))
+	Expect(spec.Functions).To(ContainElement(Function{
+		Name: "acmeLookup", Signature: "(s string) string", Group: "acme-winner",
+	}))
 })

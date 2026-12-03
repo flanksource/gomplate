@@ -11,15 +11,22 @@
 //
 // Build reads no Go source, so a production binary can serve its catalogue.
 //
+//	template, err := catalog.TemplateFunctions(acmeFuncs, acmeDocs)
+//	if err != nil {
+//		return err
+//	}
 //	c, err := catalog.Build(catalog.Host{
 //		Name:     "Acme",
 //		CEL:      acmeDeclarations,           // cel.Function(..., cel.FunctionDocs(...))
-//		Template: catalog.TemplateFunctions(acmeFuncs, acmeDocs),
+//		Template: template,
 //		Docs: catalog.Docs{
 //			CEL:        catalog.Page{URL: "/docs/cel/", Options: gendocs.Options{Intro: "…"}},
 //			GoTemplate: catalog.Page{URL: "/docs/templates/"},
 //		},
 //	})
+//	if err != nil {
+//		return err
+//	}
 //	// serve c.Spec as JSON; write c.CELPage.Markdown and c.Languages() at build time.
 package catalog
 
@@ -34,6 +41,7 @@ import (
 	gomplate "github.com/flanksource/gomplate/v4"
 	"github.com/flanksource/gomplate/v4/gendocs"
 	"github.com/flanksource/gomplate/v4/genmonarch"
+	"github.com/flanksource/gomplate/v4/internal/templatefuncs"
 	"github.com/flanksource/gomplate/v4/web/packages/lang"
 )
 
@@ -145,7 +153,8 @@ func describeHostCEL(functions []genmonarch.Function, docs map[string]string) er
 		if doc, ok := docs[name]; ok {
 			functions[i].Doc = doc
 			described[name] = true
-		} else if strings.TrimSpace(functions[i].Doc) == "" {
+		}
+		if strings.TrimSpace(functions[i].Doc) == "" {
 			undescribed = append(undescribed, name)
 		}
 	}
@@ -204,32 +213,27 @@ func templateSpec(host []genmonarch.Function) (genmonarch.GoTemplateSpec, error)
 	if err != nil {
 		return genmonarch.GoTemplateSpec{}, fmt.Errorf("catalog: %w", err)
 	}
-	registered := map[string]bool{}
-	for _, ext := range gomplate.RegisteredExtensions() {
-		registered[ext.Name] = true
-	}
+	bindings := templatefuncs.ExtensionBindings()
 	spec := packaged.GoTemplate
 	spec.Functions = nil
 	names := map[string]bool{}
+	extensionMetadata := map[string]genmonarch.Function{}
 	for _, fn := range packaged.GoTemplate.Functions {
-		if fn.Group == "" || registered[fn.Group] {
+		if fn.Group != "" {
+			extensionMetadata[fn.Name] = fn
+		} else if _, overridden := bindings[templateBindingName(fn)]; !overridden {
 			spec.Functions = append(spec.Functions, fn)
 			names[fn.Name] = true
 		}
 	}
-	// An extension gomplate does not ship (the host's own) is not in the
-	// packaged catalogue; its functions are declared by their reflected types.
-	for _, ext := range gomplate.RegisteredExtensions() {
-		functions, err := ReflectTemplateFunctions(ext.TemplateFuncs)
+	for name, binding := range bindings {
+		functions, err := extensionTemplateFunctions(name, binding, extensionMetadata)
 		if err != nil {
-			return genmonarch.GoTemplateSpec{}, fmt.Errorf("catalog: extension %q: %w", ext.Name, err)
+			return genmonarch.GoTemplateSpec{}, fmt.Errorf("catalog: extension %q: %w", binding.Group, err)
 		}
 		for _, fn := range functions {
-			if !names[fn.Name] {
-				fn.Group = ext.Name
-				names[fn.Name] = true
-				spec.Functions = append(spec.Functions, fn)
-			}
+			names[fn.Name] = true
+			spec.Functions = append(spec.Functions, fn)
 		}
 	}
 	for _, fn := range host {
@@ -245,6 +249,13 @@ func templateSpec(host []genmonarch.Function) (genmonarch.GoTemplateSpec, error)
 	sort.Slice(spec.Functions, func(i, j int) bool { return spec.Functions[i].Name < spec.Functions[j].Name })
 	spec.Namespaces = namespacesOf(spec.Functions)
 	return spec, nil
+}
+
+func templateBindingName(fn genmonarch.Function) string {
+	if fn.Namespace != "" {
+		return fn.Namespace
+	}
+	return fn.Name
 }
 
 func namespaceOf(name string) string {

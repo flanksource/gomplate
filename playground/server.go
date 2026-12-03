@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 
 	"github.com/flanksource/gomplate/v4/catalog"
@@ -39,16 +40,19 @@ func NewHandler(options Options) (*Handler, error) {
 		}
 		return &Handler{spec: *options.Spec, options: options}, nil
 	}
-	var template []genmonarch.Function
-	if options.Functions != nil {
-		var err error
-		if template, err = catalog.ReflectTemplateFunctions(options.Functions(context.Background())); err != nil {
-			return nil, err
-		}
+	host := options.template(context.Background())
+	template, err := catalog.ReflectTemplateFunctions(host.Functions)
+	if err != nil {
+		return nil, err
 	}
+	host.Functions = maps.Clone(host.Functions)
+	maps.DeleteFunc(host.Functions, func(_ string, fn any) bool {
+		call, ok := fn.(func() any)
+		return !ok || call == nil
+	})
 	c, err := catalog.Build(catalog.Host{
 		Name:     "this playground",
-		CEL:      options.celEnvs(context.Background()),
+		CEL:      append(host.CELFunctionDeclarations(), host.CelEnvs...),
 		Template: template,
 	})
 	if err != nil {

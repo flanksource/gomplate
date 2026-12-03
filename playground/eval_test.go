@@ -13,10 +13,12 @@ import (
 	"cel.dev/cel-go/common/types"
 	"cel.dev/cel-go/common/types/ref"
 	gomplate "github.com/flanksource/gomplate/v4"
+	"github.com/flanksource/gomplate/v4/genmonarch"
 	"github.com/flanksource/gomplate/v4/js"
 	"github.com/flanksource/gomplate/v4/kubernetes"
 	ginkgo "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
+	"github.com/onsi/gomega/gstruct"
 )
 
 func TestPlayground(t *testing.T) {
@@ -362,6 +364,44 @@ var _ = ginkgo.Describe("a host's own language", func() {
 
 		// The namespace is what the tokenizer colours `catalog.` by.
 		Expect(body.CEL.Namespaces).To(ContainElement("catalog"))
+	})
+
+	ginkgo.It("serves and evaluates CEL bindings from Functions alongside CelEnvs", func() {
+		options := hostOptions()
+		calls := 0
+		options.Functions = func(context.Context) map[string]any {
+			return map[string]any{
+				"_hostName": func() any { calls++; return "mission-control" },
+				"goOnly":    func(s string) string { return s },
+			}
+		}
+		handler, err := NewHandler(options)
+		Expect(err).NotTo(HaveOccurred())
+
+		rec := httptest.NewRecorder()
+		handler.Mux().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/spec", nil))
+		Expect(rec.Code).To(Equal(http.StatusOK))
+		var spec genmonarch.Spec
+		Expect(json.Unmarshal(rec.Body.Bytes(), &spec)).To(Succeed())
+		Expect(spec.Complete).To(BeTrue())
+		Expect(spec.CEL.Functions).To(ContainElements(
+			gstruct.MatchFields(gstruct.IgnoreExtras, gstruct.Fields{"Name": Equal("catalog.query")}),
+			gstruct.MatchFields(gstruct.IgnoreExtras, gstruct.Fields{
+				"Name": Equal("_hostName"),
+				"Overloads": Equal([]genmonarch.Overload{{
+					ID: "_hostName", Args: []string{}, Result: cel.AnyType.String(),
+				}}),
+			}),
+		))
+		goOnly := gstruct.MatchFields(gstruct.IgnoreExtras, gstruct.Fields{"Name": Equal("goOnly")})
+		Expect(spec.CEL.Functions).NotTo(ContainElement(goOnly))
+		Expect(spec.GoTemplate.Functions).To(ContainElement(goOnly))
+		Expect(calls).To(BeZero())
+
+		resp, err := handler.Evaluate(context.Background(), Request{Language: LanguageCEL, Source: "catalog.query(_hostName())"})
+		Expect(err).NotTo(HaveOccurred())
+		Expect(resp.Error).To(BeNil(), "unexpected error: %+v", resp.Error)
+		Expect(resp.Result).To(Equal("queried:mission-control"))
 	})
 })
 

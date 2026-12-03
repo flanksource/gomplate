@@ -14,7 +14,7 @@ func Extension() gomplate.Extension {
 		Name:       "kubernetes",
 		CelOptions: Library(),
 		TemplateFuncs: map[string]any{
-			"k8s":       func() any { return ns },
+			"k8s":       func() *templateFuncs { return ns },
 			"isHealthy": ns.IsHealthy,
 			"isReady":   ns.IsReady,
 			"getStatus": ns.GetStatus,

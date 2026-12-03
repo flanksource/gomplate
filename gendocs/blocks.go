@@ -127,9 +127,13 @@ var slugStrip = regexp.MustCompile(`[^\p{L}\p{N}\- _]`)
 func (s slugger) slug(heading string) string {
 	base := strings.ReplaceAll(slugStrip.ReplaceAllString(strings.ToLower(heading), ""), " ", "-")
 	slug := base
-	if n := s[base]; n > 0 {
-		slug = fmt.Sprintf("%s-%d", base, n)
+	for {
+		if _, used := s[slug]; !used {
+			break
+		}
+		s[base]++
+		slug = fmt.Sprintf("%s-%d", base, s[base])
 	}
-	s[base]++
+	s[slug] = 0
 	return slug
 }
