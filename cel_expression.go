@@ -104,17 +104,13 @@ func celInput(environment map[string]any, nativeTypes *nativeTypeSnapshot) map[s
 }
 
 func compileCELProgram(data map[string]any, template Template, nativeTypes *nativeTypeSnapshot, trackState bool) (cel.Program, *cel.Ast, error) {
-	env, err := extendedCelEnv(data, template, nativeTypes)
-	if err != nil {
-		return nil, nil, err
-	}
 	expression := strings.ReplaceAll(template.Expression, "\n", " ")
 	if trackState {
 		expression = template.Expression
 	}
-	ast, issues := env.Compile(expression)
-	if issues != nil && issues.Err() != nil {
-		return nil, nil, oops.With("template", template.Expression).Errorf("issues: %s", issues.String())
+	env, ast, err := checkCELExpression(data, template, nativeTypes, expression)
+	if err != nil {
+		return nil, nil, err
 	}
 
 	// OptOptimize folds constants and precompiles regexes while the program is
@@ -134,15 +130,44 @@ func compileCELProgram(data map[string]any, template Template, nativeTypes *nati
 	return program, ast, nil
 }
 
+// checkCELExpression parses expression in the template's environment and type-checks it,
+// returning the environment that checked it. Compile is parse then check; splitting them lets a
+// non-strict template declare the roots the environment lacks (undeclaredRoots) from the one
+// parse, so they read as null instead of failing as undeclared references. Strict templates
+// keep the checker's undeclared reference error.
+func checkCELExpression(data map[string]any, template Template, nativeTypes *nativeTypeSnapshot, expression string) (*cel.Env, *cel.Ast, error) {
+	env, err := extendedCelEnv(data, template, nativeTypes, nil)
+	if err != nil {
+		return nil, nil, err
+	}
+	parsed, issues := env.Parse(expression)
+	if issues != nil && issues.Err() != nil {
+		return nil, nil, oops.With("template", template.Expression).Errorf("issues: %s", issues.String())
+	}
+	if !template.Strict {
+		if undeclared := undeclaredRoots(env, parsed); len(undeclared) > 0 {
+			if env, err = extendedCelEnv(data, template, nativeTypes, undeclared); err != nil {
+				return nil, nil, err
+			}
+		}
+	}
+	checked, issues := env.Check(parsed)
+	if issues != nil && issues.Err() != nil {
+		return nil, nil, oops.With("template", template.Expression).Errorf("issues: %s", issues.String())
+	}
+	return env, checked, nil
+}
+
 var (
 	extendedCelEnvCache = cache.New(time.Hour, time.Hour)
 	// extendedCelEnvBuilds counts the environments built for the cache, for its specs.
 	extendedCelEnvBuilds atomic.Int64
 )
 
-// extendedCelEnv layers the per-call declarations over the base environment. Declarations
-// alone decide the result, so it is cached by them; CelEnvs are opaque and never cached.
-func extendedCelEnv(data map[string]any, template Template, nativeTypes *nativeTypeSnapshot) (*cel.Env, error) {
+// extendedCelEnv layers the per-call declarations over the base environment, plus a dyn
+// variable for each undeclared root. Declarations alone decide the result, so it is cached by
+// them; CelEnvs are opaque and never cached.
+func extendedCelEnv(data map[string]any, template Template, nativeTypes *nativeTypeSnapshot, undeclared []string) (*cel.Env, error) {
 	functions := template.celFunctions()
 	base, err := baseCelEnv()
 	if template.Strict {
@@ -151,12 +176,15 @@ func extendedCelEnv(data map[string]any, template Template, nativeTypes *nativeT
 	if err != nil {
 		return nil, err
 	}
-	options := celEnvOptions(data, template, nativeTypes, functions)
+	options := append(celEnvOptions(data, template, nativeTypes, functions), dynVariables(undeclared)...)
 	if len(template.CelEnvs) > 0 {
 		return base.Extend(options...)
 	}
 
 	key := celEnvCacheKey(data, template.Strict, nativeTypes.generation, functions)
+	if len(undeclared) > 0 {
+		key += "\x00undeclared:" + strings.Join(undeclared, ",")
+	}
 	if cached, found := extendedCelEnvCache.Get(key); found {
 		return cached.(*cel.Env), nil
 	}
@@ -185,6 +213,14 @@ func celEnvOptions(data map[string]any, template Template, nativeTypes *nativeTy
 	envOptions = append(envOptions, celFunctionDeclarations(functions)...)
 	envOptions = append(envOptions, template.CelEnvs...)
 	return envOptions
+}
+
+func dynVariables(names []string) []cel.EnvOption {
+	options := make([]cel.EnvOption, 0, len(names))
+	for _, name := range names {
+		options = append(options, cel.Variable(name, cel.DynType))
+	}
+	return options
 }
 
 // celCacheKey keys the program cache. The auto-derived key includes the function declarations,

@@ -119,6 +119,8 @@ obj.a.?d.orValue("fallback") // "fallback value"
 
 See [or](#or) and [orValue](#orvalue) below for details.
 
+A non-strict template (`Strict: false`) also reads a top-level variable the environment does not hold as `null`, instead of failing with `undeclared reference`: `records == null` is `true` and `records.truncated != true` is `true` when there is no `records`. `!` is not a zero-value operator, so `!records.truncated` is `null`, exactly as when `records` is present and `null`; write `records.truncated != true` for a boolean. Comprehension variables, functions, namespaces and types are never treated as missing variables, and a `Strict` template keeps the `undeclared reference` error.
+
 ---
 
 ## matchQuery

@@ -43,7 +43,8 @@ var _ = Describe("JSON evaluation bridge", func() {
 
 	It("preserves compiler positions", func() {
 		var response playground.Response
-		Expect(json.Unmarshal([]byte(evaluateJSON(`{"language":"cel","source":"missing"}`)), &response)).To(Succeed())
+		// A missing root reads as null; a bare function name is still an undeclared reference.
+		Expect(json.Unmarshal([]byte(evaluateJSON(`{"language":"cel","source":"size"}`)), &response)).To(Succeed())
 		Expect(response.Error).NotTo(BeNil())
 		Expect(response.Error.Line).To(Equal(1))
 		Expect(response.Error.Column).To(Equal(1))

@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"cel.dev/cel-go/cel"
 	. "github.com/onsi/gomega"
 	"github.com/stretchr/testify/assert"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
@@ -989,4 +990,84 @@ func TestNilSafe(t *testing.T) {
 		// matchLabel on missing labels key: null arg → null → ""
 		{map[string]any{"config": map[string]any{}}, "matchLabel(config.labels, 'k', 'v')", ""},
 	})
+}
+
+// A non-strict expression declares each top-level identifier the environment does not
+// hold, so it reads as null through the nil-safe library instead of failing the check.
+func TestNilSafeUndeclaredRoot(t *testing.T) {
+	present := map[string]any{"other": int64(1)}
+	tests := []struct {
+		expression string
+		env        map[string]any
+		want       any
+	}{
+		{"x", present, nil},
+		{"x.y.z", present, nil},
+		{"x == null", present, true},
+		{"x.y + 1", present, int64(1)},
+		// `!` is not one of the zero-value operators, so it propagates null exactly as it
+		// does for a declared null root; `!= true` is the boolean form of the same check.
+		{"!records.truncated", present, nil},
+		{"!records.truncated", map[string]any{"records": nil}, nil},
+		{"records.truncated != true", present, true},
+		{"[1, 2].map(i, i + other)", present, []any{int64(2), int64(3)}},
+		{"[1, 2].exists(n, n == other + y)", present, true},
+		{"type(1) == int", present, true},
+		{`strings.quote("q") + string(size([x]))`, present, `"q"1`},
+	}
+	for _, tc := range tests {
+		t.Run(tc.expression, func(t *testing.T) {
+			out, err := gomplate.RunExpression(tc.env, gomplate.Template{Expression: tc.expression})
+			assert.NoError(t, err)
+			assert.EqualValues(t, tc.want, out)
+		})
+	}
+}
+
+func TestNilSafeUndeclaredRootStrict(t *testing.T) {
+	_, err := gomplate.RunExpression(map[string]any{}, gomplate.Template{Expression: "records.truncated", Strict: true})
+	assert.ErrorContains(t, err, "undeclared reference to 'records'")
+}
+
+func TestNilSafeUndeclaredRootHas(t *testing.T) {
+	out, err := gomplate.RunExpression(map[string]any{}, gomplate.Template{Expression: "has(x.y)"})
+	assert.NoError(t, err)
+	assert.Nil(t, out)
+}
+
+// The program compiled while x was missing must still read x once a later call holds it,
+// including when the caller shares one program across both calls through CacheKey.
+func TestNilSafeUndeclaredRootCache(t *testing.T) {
+	for _, cacheKey := range []string{"", "undeclared-root-cache"} {
+		template := gomplate.Template{Expression: "x.y", CacheKey: cacheKey}
+		missing, err := gomplate.RunExpression(map[string]any{}, template)
+		assert.NoError(t, err)
+		assert.Nil(t, missing)
+		present, err := gomplate.RunExpression(map[string]any{"x": map[string]any{"y": "real"}}, template)
+		assert.NoError(t, err)
+		assert.Equal(t, "real", present)
+	}
+}
+
+// CompileEnvOptions declares the same missing roots RunExpression does, and only the free
+// ones: never a comprehension variable, a function, a namespace or a type.
+func TestCompileEnvOptionsDeclaresUndeclaredRoots(t *testing.T) {
+	expression := `[[1].map(i, i + a), [b].filter(v, v == 1), strings.quote("q"), size(c.d), type(e) == int]`
+	env, err := cel.NewEnv(gomplate.CompileEnvOptions(map[string]any{"a": 1}, gomplate.Template{Expression: expression})...)
+	assert.NoError(t, err)
+	_, issues := env.Compile(expression)
+	assert.NoError(t, issues.Err())
+	candidates := map[string]bool{"a": true, "b": true, "c": true, "e": true, "i": true, "v": true, "strings": true, "size": true, "int": true}
+	var declared []string
+	for _, variable := range env.Variables() {
+		if candidates[variable.Name()] && variable.Type().Kind() == cel.DynKind {
+			declared = append(declared, variable.Name())
+		}
+	}
+	assert.ElementsMatch(t, []string{"a", "b", "c", "e"}, declared)
+
+	strict, err := cel.NewEnv(gomplate.CompileEnvOptions(map[string]any{"a": 1}, gomplate.Template{Expression: expression, Strict: true})...)
+	assert.NoError(t, err)
+	_, issues = strict.Compile(expression)
+	assert.ErrorContains(t, issues.Err(), "undeclared reference to 'b'")
 }
