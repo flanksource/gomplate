@@ -1,0 +1,4 @@
+{{- /* Inlines a Phosphor thin glyph from assets/icons/<name>.svg; fails the build when it is missing. */ -}}
+{{- $icon := resources.Get (printf "icons/%s.svg" .) -}}
+{{- if not $icon -}}{{- errorf "night-icon: assets/icons/%s.svg not found" . -}}{{- end -}}
+<span class="icon" aria-hidden="true">{{ $icon.Content | safeHTML }}</span>

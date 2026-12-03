@@ -2,7 +2,6 @@ baseURL = "/"
 languageCode = "en-us"
 title = "gomplate documentation"
 theme = "hugo-material-docs"
-googleAnalytics = "UA-82637990-3"
 
 [params]
   author = "hairyhenderson"
@@ -27,9 +26,12 @@ googleAnalytics = "UA-82637990-3"
   primary = "spalding-gray"
   accent = "spalding-blue"
 
-[social]
+[params.social]
   twitter = "hairyhenderson"
   github  = "hairyhenderson"
+
+[services.googleAnalytics]
+  id = "UA-82637990-3"
 
 [outputs]
   home = ["HTML", "RSS", "JSON"]
