@@ -93,6 +93,13 @@ var _ = Describe("Build", Ordered, func() {
 		Expect(c.CELPage.Markdown).To(ContainSubstring("### Not available in Acme"))
 	})
 
+	It("describes a function its declaration leaves undescribed by its section on the page", func() {
+		Expect([]string{
+			functionNamed(c.Spec.GoTemplate.Functions, "strings.ToUpper").Doc,
+			functionNamed(c.Spec.CEL.Functions, "keys").Doc,
+		}).To(Equal([]string{"Converts to upper-case.", "Returns a list of keys from a map."}))
+	})
+
 	It("renders Monaco languages over the catalogue's own word lists", func() {
 		raw, err := c.Languages()
 		Expect(err).NotTo(HaveOccurred())
@@ -167,6 +174,26 @@ var _ = Describe("Build", Ordered, func() {
 		gomplate.Register(gomplate.Extension{Name: ext.Name})
 		functions = Must(Build(acmeHost())).Spec.GoTemplate.Functions
 		Expect(functionNamed(functions, "isHealthy")).To(BeNil())
+	})
+})
+
+var _ = Describe("gomplate's core", func() {
+	// An editor's hover and the reference page's index show this description;
+	// a core function without one is documented nowhere a host can publish.
+	It("describes every function it registers", func() {
+		c, err := Build(Host{Name: "Acme"})
+		Expect(err).NotTo(HaveOccurred())
+		undescribed := func(functions []genmonarch.Function) []string {
+			var out []string
+			for _, fn := range functions {
+				if fn.Group == "" && strings.TrimSpace(fn.Doc) == "" {
+					out = append(out, fn.Name)
+				}
+			}
+			return out
+		}
+		Expect(undescribed(c.Spec.CEL.Functions)).To(BeEmpty(), "CEL functions without a description in CEL.md or their declaration")
+		Expect(undescribed(c.Spec.GoTemplate.Functions)).To(BeEmpty(), "Go template functions without a description in GO_TEMPLATE.md")
 	})
 })
 

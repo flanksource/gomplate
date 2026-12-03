@@ -38,3 +38,17 @@ func TestJavascript(t *testing.T) {
 		})
 	}
 }
+
+func TestStructTemplaterJavascript(t *testing.T) {
+	doc := struct {
+		Body   string
+		Values map[string]any
+	}{
+		Body:   "$js: name.toUpperCase() + '-' + (x + y)",
+		Values: map[string]any{"sum": "$js: x + y"},
+	}
+	err := gomplate.StructTemplater{Values: map[string]any{"name": "acme", "x": 5, "y": 3}}.Walk(&doc)
+	assert.NoError(t, err)
+	assert.Equal(t, "ACME-8", doc.Body)
+	assert.Equal(t, map[string]any{"sum": "8"}, doc.Values)
+}

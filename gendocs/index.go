@@ -122,10 +122,10 @@ func (idx index) filter(blocks []block) (kept []block, dropped []string) {
 
 // render writes the index after the Markdown body and returns each function's
 // and macro's anchor: its section in the body, else its table in the index.
-func (idx index) render(host, body string, dropped []string) (string, map[string]string) {
+func (idx index) render(host, body string, dropped []string) (string, map[string]string, map[string]string) {
 	s := slugger{}
 	prose := anchorsOf(body, s)
-	anchors := map[string]string{}
+	anchors, docs := map[string]string{}, map[string]string{}
 	var b strings.Builder
 
 	b.WriteString(heading(s, 2, "Function index"))
@@ -141,9 +141,10 @@ func (idx index) render(host, body string, dropped []string) (string, map[string
 			if e.namespace != ns {
 				continue
 			}
-			section := prose.anchor(e)
-			anchors[e.name] = firstNonEmpty(section, table)
-			fmt.Fprintf(&b, "| `%s` | %s | %s | %s |\n", e.name, signatureCell(e.signatures), cell(e.doc), docsLink(section))
+			section := prose.section(e)
+			anchors[e.name] = firstNonEmpty(section.anchor, table)
+			docs[e.name] = firstNonEmpty(strings.TrimSpace(e.doc), section.summary)
+			fmt.Fprintf(&b, "| `%s` | %s | %s | %s |\n", e.name, signatureCell(e.signatures), cell(docs[e.name]), docsLink(section.anchor))
 		}
 		b.WriteString("\n")
 	}
@@ -158,11 +159,11 @@ func (idx index) render(host, body string, dropped []string) (string, map[string
 			if m.ArgCount == 0 {
 				args = "any"
 			}
-			section := prose.anchor(entry{name: m.Name})
+			section := prose.section(entry{name: m.Name})
 			if _, seen := anchors[m.Name]; !seen {
-				anchors[m.Name] = firstNonEmpty(section, table)
+				anchors[m.Name] = firstNonEmpty(section.anchor, table)
 			}
-			fmt.Fprintf(&b, "| `%s` | %s | %s | %s | %s |\n", m.Name, args, call, cell(m.Doc), docsLink(section))
+			fmt.Fprintf(&b, "| `%s` | %s | %s | %s | %s |\n", m.Name, args, call, cell(firstNonEmpty(strings.TrimSpace(m.Doc), section.summary)), docsLink(section.anchor))
 		}
 		b.WriteString("\n")
 	}
@@ -172,7 +173,7 @@ func (idx index) render(host, body string, dropped []string) (string, map[string
 		fmt.Fprintf(&b, "gomplate documents these in opt-in function groups that %s does not register, so an expression calling them fails to compile: %s.\n",
 			host, "`"+strings.Join(dropped, "`, `")+"`")
 	}
-	return b.String(), anchors
+	return b.String(), anchors, docs
 }
 
 // heading writes a heading and advances the slugger past it.
@@ -228,6 +229,8 @@ func cell(s string) string {
 
 type headingAnchor struct {
 	group, function, anchor string
+	// summary is the first paragraph of the section's prose.
+	summary string
 }
 
 type anchorSet []headingAnchor
@@ -254,12 +257,37 @@ func anchorsOf(body string, s slugger) anchorSet {
 			group = strings.ToLower(title)
 		case 3:
 			if name, ok := headingFunction(title); ok {
-				out = append(out, headingAnchor{group: group, function: strings.ToLower(name), anchor: anchor})
+				out = append(out, headingAnchor{group: group, function: strings.ToLower(name), anchor: anchor, summary: sectionSummary(h, source)})
 			}
 		}
 		return ast.WalkSkipChildren, nil
 	})
 	return out
+}
+
+// sectionSummary is the first paragraph of a section's prose, on one line: the
+// first paragraph after its heading and before the next one, skipping code,
+// tables and separators. Empty when the section has none.
+func sectionSummary(h *ast.Heading, source []byte) string {
+	for n := h.NextSibling(); n != nil; n = n.NextSibling() {
+		if _, heading := n.(*ast.Heading); heading {
+			return ""
+		}
+		paragraph, ok := n.(*ast.Paragraph)
+		if !ok {
+			continue
+		}
+		lines := make([]string, 0, paragraph.Lines().Len())
+		for i := range paragraph.Lines().Len() {
+			segment := paragraph.Lines().At(i)
+			lines = append(lines, strings.TrimSpace(string(segment.Value(source))))
+		}
+		// The default parser has no table extension: a table reads as a paragraph of rows.
+		if summary := strings.Join(lines, " "); !strings.HasPrefix(summary, "|") {
+			return summary
+		}
+	}
+	return ""
 }
 
 func renderedHeadingText(h *ast.Heading, source []byte) string {
@@ -284,20 +312,20 @@ func renderedHeadingText(h *ast.Heading, source []byte) string {
 	return strings.TrimSpace(title.String())
 }
 
-// anchor finds the section documenting an entry: its full name, else its leaf
+// section finds the section documenting an entry: its full name, else its leaf
 // under the H2 group named for its namespace ("coll" → "Collection"), else its
 // leaf anywhere for an un-namespaced function. Empty when none does.
-func (a anchorSet) anchor(e entry) string {
+func (a anchorSet) section(e entry) headingAnchor {
 	name, leaf, ns := strings.ToLower(e.name), strings.ToLower(e.leaf()), strings.ToLower(e.namespace)
 	for _, h := range a {
 		if h.function == name {
-			return h.anchor
+			return h
 		}
 	}
 	for _, h := range a {
 		if leafOf(h.function) == leaf && (ns == "" || strings.HasPrefix(h.group, ns) || strings.HasPrefix(ns, h.group)) {
-			return h.anchor
+			return h
 		}
 	}
-	return ""
+	return headingAnchor{}
 }
