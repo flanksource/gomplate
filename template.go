@@ -20,6 +20,17 @@ import (
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
+// MissingRef describes a lookup that found nothing in a go template, as Template.OnMissing receives it.
+type MissingRef = gotemplate.MissingRef
+
+// MissingError wraps an error returned by Template.OnMissing with the reference it was returned for.
+type MissingError = gotemplate.MissingError
+
+// KeepAction, returned from Template.OnMissing, leaves the enclosing {{ … }} action's original text
+// in the output instead of its value. It is refused for actions that print nothing (variable
+// declarations, if, with, range, template).
+var KeepAction = gotemplate.KeepAction
+
 var funcMap gotemplate.FuncMap
 
 var (
@@ -55,6 +66,17 @@ type Template struct {
 	// Strict disables nil-safe evaluation: for cel expressions missing attributes are errors, and
 	// for go templates field access through nil and out-of-range or nil index are errors.
 	Strict bool `yaml:"-" json:"-"`
+
+	// OnMissing, for go templates, is called whenever a lookup finds nothing: a missing map key or
+	// struct field, a field read through a nil pointer or nil value, or an index past the end. The
+	// value it returns replaces the whole reference (nil renders as empty text); an error aborts the
+	// render, wrapped in a *MissingError that names the reference; returning KeepAction leaves the
+	// original {{ … }} action text in the output for a later pass.
+	//
+	// It takes precedence over Strict, which takes precedence over the default nil-safe rendering of
+	// a missing value as empty text. Note that it also sees references guarded by the template itself,
+	// such as `{{ .a.b | default "x" }}` or `{{ if .a.b }}`, before the guard runs.
+	OnMissing func(MissingRef) (any, error) `yaml:"-" json:"-"`
 
 	// ValuesProvider resolves fields and shapes consumed values for go templates, so the
 	// environment is read lazily instead of being serialized up front.
@@ -356,7 +378,11 @@ func goTemplate(ctx commonsContext.Context, template Template, environment map[s
 	}
 
 	var buf bytes.Buffer
-	if err := tpl.ExecuteWith(&buf, environment, gotemplate.ExecuteOptions{Values: provider, NilSafe: !template.Strict}); err != nil {
+	if err := tpl.ExecuteWith(&buf, environment, gotemplate.ExecuteOptions{
+		Values:    provider,
+		NilSafe:   !template.Strict && template.OnMissing == nil,
+		OnMissing: template.OnMissing,
+	}); err != nil {
 		return "", oops.
 			With("template", template.Template).
 			// With("environment", environment).
