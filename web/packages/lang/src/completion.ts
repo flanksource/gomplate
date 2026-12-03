@@ -1,8 +1,8 @@
 import type * as monaco from "monaco-editor";
-import type { GomplateSpec, Monaco, SpecFunction, SpecMacro } from "./types";
-import { functionDocumentation, macroDocumentation } from "./hover";
-import { childEntries, pathExpression, pathFlavour, resolvePath } from "./environment";
-import { environmentPrefixAt } from "./prefix";
+import type { GomplateSpec, Monaco, SpecFunction, SpecMacro } from "./types.js";
+import { functionDocumentation, macroDocumentation } from "./hover.js";
+import { childEntries, pathExpression, pathFlavour, resolvePath } from "./environment.js";
+import { environmentPrefixAt } from "./prefix.js";
 
 /** Supplies the document expressions are evaluated against, on every request. */
 export type EnvironmentSource = () => unknown;

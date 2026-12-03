@@ -1,5 +1,5 @@
-import type { CelSpec, GoTemplateSpec, GomplateSpec } from "./types";
-import { pathFlavour } from "./environment";
+import type { CelSpec, GoTemplateSpec, GomplateSpec } from "./types.js";
+import { pathFlavour } from "./environment.js";
 
 /**
  * The Monarch word lists a tokenizer rule refers to as `@name`.

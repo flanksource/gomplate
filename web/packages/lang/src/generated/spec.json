@@ -304,7 +304,8 @@
             ],
             "result": "google.protobuf.Any"
           }
-        ]
+        ],
+        "group": "kubernetes"
       },
       {
         "name": "GetStatus",
@@ -316,7 +317,8 @@
             ],
             "result": "google.protobuf.Any"
           }
-        ]
+        ],
+        "group": "kubernetes"
       },
       {
         "name": "Has",
@@ -365,7 +367,8 @@
             ],
             "result": "bool"
           }
-        ]
+        ],
+        "group": "kubernetes"
       },
       {
         "name": "IsReady",
@@ -377,7 +380,8 @@
             ],
             "result": "bool"
           }
-        ]
+        ],
+        "group": "kubernetes"
       },
       {
         "name": "JSON",
@@ -2293,7 +2297,8 @@
             ],
             "result": "google.protobuf.Any"
           }
-        ]
+        ],
+        "group": "kubernetes"
       },
       {
         "name": "k8s.getResourcesLimit",
@@ -2307,7 +2312,8 @@
             ],
             "result": "google.protobuf.Any"
           }
-        ]
+        ],
+        "group": "kubernetes"
       },
       {
         "name": "k8s.getResourcesRequests",
@@ -2321,7 +2327,8 @@
             ],
             "result": "google.protobuf.Any"
           }
-        ]
+        ],
+        "group": "kubernetes"
       },
       {
         "name": "k8s.getStatus",
@@ -2334,7 +2341,8 @@
             ],
             "result": "google.protobuf.Any"
           }
-        ]
+        ],
+        "group": "kubernetes"
       },
       {
         "name": "k8s.isHealthy",
@@ -2347,7 +2355,8 @@
             ],
             "result": "bool"
           }
-        ]
+        ],
+        "group": "kubernetes"
       },
       {
         "name": "k8s.isReady",
@@ -2360,7 +2369,8 @@
             ],
             "result": "bool"
           }
-        ]
+        ],
+        "group": "kubernetes"
       },
       {
         "name": "k8s.is_healthy",
@@ -2373,7 +2383,8 @@
             ],
             "result": "bool"
           }
-        ]
+        ],
+        "group": "kubernetes"
       },
       {
         "name": "k8s.labels",
@@ -2386,7 +2397,8 @@
             ],
             "result": "google.protobuf.Any"
           }
-        ]
+        ],
+        "group": "kubernetes"
       },
       {
         "name": "k8s.memoryAsBytes",
@@ -2420,7 +2432,8 @@
             ],
             "result": "string"
           }
-        ]
+        ],
+        "group": "kubernetes"
       },
       {
         "name": "k8s.nodeProperties",
@@ -2433,7 +2446,8 @@
             ],
             "result": "google.protobuf.Any"
           }
-        ]
+        ],
+        "group": "kubernetes"
       },
       {
         "name": "k8s.podProperties",
@@ -2446,7 +2460,8 @@
             ],
             "result": "google.protobuf.Any"
           }
-        ]
+        ],
+        "group": "kubernetes"
       },
       {
         "name": "kebabCase",
@@ -5688,11 +5703,13 @@
       },
       {
         "name": "getHealth",
-        "signature": "(in interface {}) kubernetes.HealthStatus"
+        "signature": "(in interface {}) kubernetes.HealthStatus",
+        "group": "kubernetes"
       },
       {
         "name": "getStatus",
-        "signature": "(in interface {}) string"
+        "signature": "(in interface {}) string",
+        "group": "kubernetes"
       },
       {
         "name": "has",
@@ -5724,7 +5741,8 @@
       },
       {
         "name": "isHealthy",
-        "signature": "(in interface {}) bool"
+        "signature": "(in interface {}) bool",
+        "group": "kubernetes"
       },
       {
         "name": "isKind",
@@ -5732,7 +5750,8 @@
       },
       {
         "name": "isReady",
-        "signature": "(in interface {}) bool"
+        "signature": "(in interface {}) bool",
+        "group": "kubernetes"
       },
       {
         "name": "jmespath",
@@ -5761,32 +5780,38 @@
       {
         "name": "k8s.GetHealth",
         "namespace": "k8s",
-        "signature": "(in interface {}) kubernetes.HealthStatus"
+        "signature": "(in interface {}) kubernetes.HealthStatus",
+        "group": "kubernetes"
       },
       {
         "name": "k8s.GetHealthMap",
         "namespace": "k8s",
-        "signature": "(in interface {}) map[string]string"
+        "signature": "(in interface {}) map[string]string",
+        "group": "kubernetes"
       },
       {
         "name": "k8s.GetStatus",
         "namespace": "k8s",
-        "signature": "(in interface {}) string"
+        "signature": "(in interface {}) string",
+        "group": "kubernetes"
       },
       {
         "name": "k8s.IsHealthy",
         "namespace": "k8s",
-        "signature": "(in interface {}) bool"
+        "signature": "(in interface {}) bool",
+        "group": "kubernetes"
       },
       {
         "name": "k8s.IsReady",
         "namespace": "k8s",
-        "signature": "(in interface {}) bool"
+        "signature": "(in interface {}) bool",
+        "group": "kubernetes"
       },
       {
         "name": "k8s.Neat",
         "namespace": "k8s",
-        "signature": "(in string) (string, error)"
+        "signature": "(in string) (string, error)",
+        "group": "kubernetes"
       },
       {
         "name": "keyValToMap",
@@ -5902,7 +5927,8 @@
       },
       {
         "name": "neat",
-        "signature": "(in string) (string, error)"
+        "signature": "(in string) (string, error)",
+        "group": "kubernetes"
       },
       {
         "name": "net.ContainsCIDR",

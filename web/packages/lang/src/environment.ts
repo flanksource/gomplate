@@ -138,10 +138,14 @@ export function pathExpression(languageId: string, segments: readonly PathSegmen
   const flavour = pathFlavour(languageId);
   if (!flavour) return null;
   if (flavour === "gotemplate") {
-    if (segments.some((segment) => typeof segment === "number" || !isIdentifier(segment))) {
-      return null;
-    }
-    return segments.length === 0 ? "." : segments.map((segment) => `.${String(segment)}`).join("");
+    // A dotted path spells only identifier keys; from the first list index or
+    // non-identifier key on, the path is `index`'s arguments. Parenthesised, the
+    // call is valid wherever the path would be — as a pipeline or an argument.
+    const dotted = segments.findIndex((segment) => typeof segment === "number" || !isIdentifier(segment));
+    const head = (dotted < 0 ? segments : segments.slice(0, dotted)).map((segment) => `.${String(segment)}`).join("");
+    if (dotted < 0) return head || ".";
+    const keys = segments.slice(dotted).map((segment) => (typeof segment === "number" ? String(segment) : JSON.stringify(segment)));
+    return `(index ${head || "."} ${keys.join(" ")})`;
   }
 
   const root = flavour === "jsonpath" ? "$" : "";

@@ -1,7 +1,7 @@
 {
-  "name": "@flanksource/gomplate-lang",
+  "name": "@flanksource/gomplate",
   "version": "0.1.0",
-  "description": "Monaco language support for the expression languages gomplate evaluates: CEL, Go templates, JSONPath",
+  "description": "Monaco Monarch languages, function catalogues, and React playground components for gomplate",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -11,35 +11,59 @@
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
+  "types": "./dist/src/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
+      "types": "./dist/src/index.d.ts",
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
     },
     "./spec": {
-      "types": "./dist/spec.d.ts",
+      "types": "./dist/src/spec.d.ts",
       "import": "./dist/spec.js",
       "require": "./dist/spec.cjs"
-    }
+    },
+    "./playground": {
+      "types": "./dist/playground/index.d.ts",
+      "import": "./dist/playground.js"
+    },
+    "./playground.css": "./dist/playground-styles.css"
   },
   "files": [
     "dist"
   ],
-  "sideEffects": false,
+  "sideEffects": ["**/*.css"],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  },
   "scripts": {
     "build": "vite build && tsc --project tsconfig.build.json",
+    "postbuild": "cp ../../../LICENSE dist/LICENSE",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
-    "monaco-editor": ">=0.48 <1"
+    "@flanksource/clicky-ui": "^0.3.58",
+    "monaco-editor": ">=0.48 <1",
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@flanksource/clicky-ui": { "optional": true },
+    "react": { "optional": true },
+    "react-dom": { "optional": true }
   },
   "devDependencies": {
+    "@flanksource/clicky-ui": "^0.3.58",
+    "@tailwindcss/vite": "catalog:",
+    "@types/react": "catalog:",
     "jsdom": "catalog:",
     "monaco-editor": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "tailwindcss": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"

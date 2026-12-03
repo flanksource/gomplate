@@ -977,6 +977,40 @@
   },
   {
     "language": "cel",
+    "source": "CEL: acmeDeclarations,",
+    "boundaries": [
+      0,
+      3,
+      5,
+      21
+    ],
+    "origin": "README.md"
+  },
+  {
+    "language": "cel",
+    "source": "CEL: catalog.Page{URL: \"/docs/reference/cel/\", Options: gendocs.Options{",
+    "boundaries": [
+      0,
+      3,
+      5,
+      12,
+      13,
+      17,
+      18,
+      21,
+      23,
+      45,
+      47,
+      54,
+      56,
+      63,
+      64,
+      71
+    ],
+    "origin": "README.md"
+  },
+  {
+    "language": "cel",
     "source": "CSV([\"Alice,30\", \"Bob,31\"])[0][0]",
     "boundaries": [
       0,
@@ -1007,6 +1041,30 @@
   },
   {
     "language": "cel",
+    "source": "Docs: catalog.Docs{",
+    "boundaries": [
+      0,
+      4,
+      6,
+      13,
+      14,
+      18
+    ],
+    "origin": "README.md"
+  },
+  {
+    "language": "cel",
+    "source": "Frontmatter: true,",
+    "boundaries": [
+      0,
+      11,
+      13,
+      17
+    ],
+    "origin": "README.md"
+  },
+  {
+    "language": "cel",
     "source": "Go,25",
     "boundaries": [
       0,
@@ -1014,6 +1072,35 @@
       3
     ],
     "origin": "GO_TEMPLATE.md"
+  },
+  {
+    "language": "cel",
+    "source": "GoTemplate: catalog.Page{URL: \"/docs/reference/templates/\"},",
+    "boundaries": [
+      0,
+      10,
+      12,
+      19,
+      20,
+      24,
+      25,
+      28,
+      30,
+      58,
+      59
+    ],
+    "origin": "README.md"
+  },
+  {
+    "language": "cel",
+    "source": "Intro:       \"Acme evaluates CEL in rule conditions.\",",
+    "boundaries": [
+      0,
+      5,
+      13,
+      53
+    ],
+    "origin": "README.md"
   },
   {
     "language": "cel",
@@ -1026,11 +1113,76 @@
   },
   {
     "language": "cel",
+    "source": "Name: \"Acme\",",
+    "boundaries": [
+      0,
+      4,
+      6,
+      12
+    ],
+    "origin": "README.md"
+  },
+  {
+    "language": "cel",
+    "source": "OnMissing: func(ref gomplate.MissingRef) (any, error) {",
+    "boundaries": [
+      0,
+      9,
+      11,
+      15,
+      16,
+      20,
+      28,
+      29,
+      39,
+      41,
+      42,
+      45,
+      47,
+      52,
+      54
+    ],
+    "origin": "GO_TEMPLATE.md"
+  },
+  {
+    "language": "cel",
     "source": "R'raw\\dstring'",
     "boundaries": [
       0
     ],
     "origin": "edge-case"
+  },
+  {
+    "language": "cel",
+    "source": "Template: must(catalog.TemplateFunctions(acmeFuncs, acmeDocs)),",
+    "boundaries": [
+      0,
+      8,
+      10,
+      14,
+      15,
+      22,
+      23,
+      40,
+      41,
+      50,
+      52,
+      60,
+      61,
+      62
+    ],
+    "origin": "README.md"
+  },
+  {
+    "language": "cel",
+    "source": "Values: env,",
+    "boundaries": [
+      0,
+      6,
+      8,
+      11
+    ],
+    "origin": "GO_TEMPLATE.md"
   },
   {
     "language": "cel",
@@ -1971,6 +2123,26 @@
       21
     ],
     "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "case \"later\":",
+    "boundaries": [
+      0,
+      5,
+      12
+    ],
+    "origin": "GO_TEMPLATE.md"
+  },
+  {
+    "language": "cel",
+    "source": "case \"optional\":",
+    "boundaries": [
+      0,
+      5,
+      15
+    ],
+    "origin": "GO_TEMPLATE.md"
   },
   {
     "language": "cel",
@@ -4166,12 +4338,56 @@
   },
   {
     "language": "cel",
+    "source": "return \"\", nil",
+    "boundaries": [
+      0,
+      7,
+      9,
+      11
+    ],
+    "origin": "GO_TEMPLATE.md"
+  },
+  {
+    "language": "cel",
     "source": "return err",
     "boundaries": [
       0,
       7
     ],
     "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "return gomplate.KeepAction, nil",
+    "boundaries": [
+      0,
+      7,
+      15,
+      16,
+      26,
+      28
+    ],
+    "origin": "GO_TEMPLATE.md"
+  },
+  {
+    "language": "cel",
+    "source": "return nil, fmt.Errorf(\"%s is not defined\", ref.Path)",
+    "boundaries": [
+      0,
+      7,
+      10,
+      12,
+      15,
+      16,
+      22,
+      23,
+      42,
+      44,
+      47,
+      48,
+      52
+    ],
+    "origin": "GO_TEMPLATE.md"
   },
   {
     "language": "cel",
@@ -4397,6 +4613,18 @@
       48
     ],
     "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "switch ref.Key {",
+    "boundaries": [
+      0,
+      7,
+      10,
+      11,
+      15
+    ],
+    "origin": "GO_TEMPLATE.md"
   },
   {
     "language": "cel",
@@ -5127,6 +5355,16 @@
       11,
       12,
       20
+    ],
+    "origin": "README.md"
+  },
+  {
+    "language": "cel",
+    "source": "}},",
+    "boundaries": [
+      0,
+      1,
+      2
     ],
     "origin": "README.md"
   },

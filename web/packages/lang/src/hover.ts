@@ -1,4 +1,4 @@
-import type { GomplateSpec, Monaco, SpecFunction, SpecMacro } from "./types";
+import type { GomplateSpec, Monaco, SpecFunction, SpecMacro } from "./types.js";
 
 /**
  * Indexes are built per registration, not once per module.
@@ -81,8 +81,10 @@ export function functionDocumentation(fn: SpecFunction): string {
     }
   }
   if (fn.examples?.length) {
-    lines.push("", "**Examples**", "", "```cel", ...fn.examples, "```");
+    // A Go signature marks a template function; its examples are templates.
+    lines.push("", "**Examples**", "", fn.signature ? "```gomplate" : "```cel", ...fn.examples, "```");
   }
+  if (fn.docsUrl) lines.push("", `[Reference](${fn.docsUrl})`);
   return lines.join("\n");
 }
 
@@ -93,6 +95,7 @@ export function macroDocumentation(macro: SpecMacro): string {
   const lines = ["```", shape, "```", "", `_Macro, ${arity}. Expanded at parse time._`];
   if (macro.doc) lines.push("", macro.doc);
   if (macro.examples?.length) lines.push("", "```cel", ...macro.examples, "```");
+  if (macro.docsUrl) lines.push("", `[Reference](${macro.docsUrl})`);
   return lines.join("\n");
 }
 

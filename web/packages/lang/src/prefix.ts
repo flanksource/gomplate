@@ -1,6 +1,6 @@
-import { spec } from "./generated";
-import { pathFlavour } from "./environment";
-import type { PathSegment } from "./environment";
+import { spec } from "./generated/index.js";
+import { pathFlavour } from "./environment.js";
+import type { PathSegment } from "./environment.js";
 
 /** The subset of a Monaco model this module reads. */
 export interface PrefixModel {

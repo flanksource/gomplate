@@ -29,6 +29,10 @@ export interface SpecFunction {
   signature?: string;
   overloads?: Overload[];
   examples?: string[];
+  /** The opt-in extension that registers it (its gomplate.Extension name); absent for the core. */
+  group?: string;
+  /** The function's section in a published reference page; hover and completion link to it. */
+  docsUrl?: string;
 }
 
 /** A CEL macro. Expanded at parse time, so never a function. */
@@ -38,6 +42,8 @@ export interface SpecMacro {
   receiverStyle: boolean;
   doc?: string;
   examples?: string[];
+  /** The macro's section in a published reference page. */
+  docsUrl?: string;
 }
 
 export interface CelSpec {
@@ -69,6 +75,12 @@ export interface GoTemplateSpec {
 export interface GomplateSpec {
   cel: CelSpec;
   gotemplate: GoTemplateSpec;
+  /**
+   * The host's whole surface (catalog.Build): it replaces the packaged
+   * catalogue instead of being added to it, so functions the host does not
+   * register are not offered.
+   */
+  complete?: boolean;
 }
 
 /**

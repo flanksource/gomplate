@@ -1,4 +1,4 @@
-import type { Monaco } from "./types";
+import type { Monaco } from "./types.js";
 
 export const GOMPLATE_LIGHT_THEME = "gomplate-light";
 export const GOMPLATE_DARK_THEME = "gomplate-dark";
