@@ -21,6 +21,8 @@ err := tpl.ExecuteWith(w, env, texttemplate.ExecuteOptions{
 
 `NilSafe` makes field access through a nil interface or nil pointer, and `index` of a nil value, a nil pointer, a missing key or an out-of-range integer position, yield the missing value instead of an error, and an action whose value is missing prints empty text instead of `<no value>`. Type errors stay errors and `missingkey=error` still wins. Options apply to nested `{{ template }}` and `{{ block }}` calls.
 
+`OnMissing func(MissingRef) (any, error)` is called for every lookup that finds nothing (a missing map key or struct field, a field through nil, `index` of nil or past the end) and replaces `NilSafe` and the `missingkey` option. `MissingRef` carries the reference as written (`Path`), the missed segment (`Key`), the source text of the enclosing action (`Action`, recorded by `Parse`) and a `Reason`. The returned value is the value of the whole reference (a field chain stops at its first miss; nil prints as empty text), an error ends the execution wrapped in `*MissingError`, and the `KeepAction` sentinel prints the action's original text instead (only for a printing action).
+
 Options are per execution, so one parsed template can be shared by executions with different providers.
 
 ## Upstream sync
