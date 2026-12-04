@@ -30,7 +30,10 @@ func Has(in interface{}, key interface{}) bool {
 	switch av.Kind() {
 	case reflect.Map:
 		kv := reflect.ValueOf(key)
-		return av.MapIndex(kv).IsValid()
+		if key == nil && av.Type().Key().Kind() == reflect.Interface {
+			kv = reflect.Zero(av.Type().Key())
+		}
+		return kv.IsValid() && kv.Type().AssignableTo(av.Type().Key()) && kv.Comparable() && av.MapIndex(kv).IsValid()
 	case reflect.Slice, reflect.Array:
 		l := av.Len()
 		for i := 0; i < l; i++ {
@@ -114,7 +117,7 @@ func Append(v interface{}, list interface{}) ([]interface{}, error) {
 		return nil, err
 	}
 
-	return append(l, v), nil
+	return append(l[:len(l):len(l)], v), nil
 }
 
 // Prepend v to the beginning of list. No matter what type of input slice or array list is, a new []interface{} is always returned.

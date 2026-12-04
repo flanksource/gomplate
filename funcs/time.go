@@ -308,6 +308,9 @@ func parseNum(in interface{}) (integral int64, fractional int64, err error) {
 	if i, ok := in.(int); ok {
 		return int64(i), 0, nil
 	}
+	if i, ok := in.(int64); ok {
+		return i, 0, nil
+	}
 	if u, ok := in.(uint64); ok {
 		return int64(u), 0, nil
 	}

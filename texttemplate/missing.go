@@ -181,14 +181,14 @@ func actionSource(text string, pos int, left, right string) string {
 	for i := pos; i < len(text); i++ {
 		c := text[i]
 		switch {
+		case quote == 0 && strings.HasPrefix(text[i:], right):
+			return text[start : i+len(right)]
 		case quote == 0 && (c == '"' || c == '`' || c == '\''):
 			quote = c
 		case quote != 0 && c == '\\' && quote != '`':
 			i++
 		case quote != 0 && c == quote:
 			quote = 0
-		case quote == 0 && strings.HasPrefix(text[i:], right):
-			return text[start : i+len(right)]
 		}
 	}
 	return ""

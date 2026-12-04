@@ -19,15 +19,17 @@ func convertMap(arg ref.Val) (map[string]any, error) {
 // sliceToNative concatenates the elements of each list argument as Go values of type K.
 func sliceToNative[K any](args ...ref.Val) ([]K, error) {
 	var out []K
+	elementType := reflect.TypeFor[K]()
 	for _, arg := range args {
 		list := reflect.ValueOf(celvalues.Native(arg))
 		if list.Kind() != reflect.Slice && list.Kind() != reflect.Array {
 			return nil, fmt.Errorf("not a list %T", arg.Value())
 		}
 		for i := range list.Len() {
-			element, ok := list.Index(i).Interface().(K)
-			if !ok {
-				return nil, fmt.Errorf("list element %d is %T, not %s", i, list.Index(i).Interface(), reflect.TypeFor[K]())
+			native := list.Index(i).Interface()
+			element, ok := native.(K)
+			if !ok && (native != nil || elementType.Kind() != reflect.Interface) {
+				return nil, fmt.Errorf("list element %d is %T, not %s", i, native, elementType)
 			}
 			out = append(out, element)
 		}

@@ -70,6 +70,7 @@ export default function HowGomplateWorksNarrow() {
         backgroundImage: `linear-gradient(${NIGHT.grid} 1px, transparent 1px), linear-gradient(90deg, ${NIGHT.grid} 1px, transparent 1px)`,
         backgroundSize: '28px 28px',
         fontFamily: SANS,
+        lineHeight: 1.25,
       }}
     >
       <Diagram className="relative">

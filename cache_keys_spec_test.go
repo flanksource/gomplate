@@ -59,4 +59,11 @@ var _ = Describe("cache key boundaries", func() {
 		Expect((Template{CacheKey: "1:boundary"}).celCacheKey(nil, 0, nil)).
 			NotTo(Equal((Template{CacheKey: "boundary"}).celCacheKey(nil, 1, nil)))
 	})
+
+	It("keeps caller labels separate even when they match the structured encoding", func() {
+		derived := (Template{Expression: "true"}).celCacheKey(nil, 0, nil)
+		profile := (Template{CacheKey: "key", Strict: true}).celCacheKey(nil, 1, nil)
+		Expect((Template{CacheKey: derived}).celCacheKey(nil, 0, nil)).NotTo(Equal(derived))
+		Expect((Template{CacheKey: profile}).celCacheKey(nil, 0, nil)).NotTo(Equal(profile))
+	})
 })

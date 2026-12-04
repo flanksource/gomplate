@@ -4,8 +4,9 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"encoding/binary"
 	"fmt"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -163,20 +164,32 @@ func short(v string) string {
 // autoCacheKey encodes template fields and environment variable names with length prefixes.
 // Go templates always use it; CEL uses it when CacheKey is not supplied.
 func (t Template) autoCacheKey(env map[string]any) string {
-	envVars := make([]string, 0, len(env)+1)
-	for k := range env {
-		envVars = append(envVars, k)
-	}
-	sort.Slice(envVars, func(i, j int) bool { return envVars[i] < envVars[j] })
+	var buffer [256]byte
+	return string(t.appendCacheKey(buffer[:0], env))
+}
 
-	fields := append([]string{t.CacheKey, t.RightDelim, t.LeftDelim, t.Expression, t.Javascript, t.JSONPath, t.Template}, envVars...)
-	var key strings.Builder
-	for _, field := range fields {
-		key.WriteString(strconv.Itoa(len(field)))
-		key.WriteByte(':')
-		key.WriteString(field)
+func (t Template) appendCacheKey(key []byte, env map[string]any) []byte {
+	for _, field := range [...]string{t.CacheKey, t.RightDelim, t.LeftDelim, t.Expression, t.Javascript, t.JSONPath, t.Template} {
+		key = appendCacheField(key, field)
 	}
-	return key.String()
+	var smallEnv [8]string
+	envVars := smallEnv[:0]
+	if len(env) > len(smallEnv) {
+		envVars = make([]string, 0, len(env))
+	}
+	for name := range env {
+		envVars = append(envVars, name)
+	}
+	slices.Sort(envVars)
+	key = binary.AppendUvarint(key, uint64(len(envVars)))
+	for _, name := range envVars {
+		key = appendCacheField(key, name)
+	}
+	return key
+}
+
+func appendCacheField(key []byte, field string) []byte {
+	return append(binary.AppendUvarint(key, uint64(len(field))), field...)
 }
 
 // cacheKey returns the key to use for the program/template cache. If the caller
@@ -317,7 +330,7 @@ func runGoTemplate(ctx commonsContext.Context, template Template, environment ma
 		pass.LeftDelim = d.Left
 		pass.RightDelim = d.Right
 		pass.DelimSets = nil
-		out, err := goTemplate(ctx, pass, environment)
+		out, err := goTemplate(ctx, pass, environment, true)
 		if err != nil {
 			return out, err
 		}
@@ -327,15 +340,16 @@ func runGoTemplate(ctx commonsContext.Context, template Template, environment ma
 }
 
 // goTemplate caches eligible parses by their full identity and executes with fresh input.
-func goTemplate(ctx commonsContext.Context, template Template, environment map[string]any) (string, error) {
+func goTemplate(ctx commonsContext.Context, template Template, environment map[string]any, trimOutput bool) (string, error) {
 	template, err := parseAndStripTemplateHeader(template)
 	if err != nil {
 		return "", err
 	}
-	cacheKey := template.autoCacheKey(nil)
+	var cacheKey string
 	var tpl *gotemplate.Template
-
-	if template.isGoTemplateCacheable() {
+	cacheable := template.isGoTemplateCacheable()
+	if cacheable {
+		cacheKey = template.autoCacheKey(nil)
 		cached, ok := goTemplateCache.Get(cacheKey)
 		if ok {
 			if cachedTpl, ok := cached.(*gotemplate.Template); ok {
@@ -367,7 +381,7 @@ func goTemplate(ctx commonsContext.Context, template Template, environment map[s
 			return "", oops.With("template", template.Template).Wrap(err)
 		}
 
-		if template.isGoTemplateCacheable() {
+		if cacheable {
 			goTemplateCache.Set(cacheKey, tpl, template.CacheTime)
 		}
 	}
@@ -389,7 +403,10 @@ func goTemplate(ctx commonsContext.Context, template Template, environment map[s
 			Wrap(err)
 	}
 
-	out := strings.TrimSpace(buf.String())
+	out := buf.String()
+	if trimOutput {
+		out = strings.TrimSpace(out)
+	}
 	if ctx.Logger != nil && out != template.Template && properties.On(false, "gomplate.log") {
 		ctx.Logger.V(4).Infof("templated %s ==> %s", template.ShortString(), out)
 	}
@@ -425,6 +442,9 @@ func parseAndStripTemplateHeader(template Template) (Template, error) {
 const templateHeaderPrefix = "# gotemplate: "
 
 func extractHeaderAndContent(template string) (string, string) {
+	if !strings.HasPrefix(template, "#") && !strings.HasPrefix(template, "---") {
+		return "", template
+	}
 	scanner := bufio.NewScanner(strings.NewReader(template))
 
 	// Loop through headers.

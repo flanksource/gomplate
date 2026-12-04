@@ -1636,7 +1636,7 @@ math.containsFloat([1, 2])       // false
 
 ### math.IsInt
 
-Declared to report whether its argument is an integer or a string that parses as one, but in CEL it currently returns `false` for every argument. Compare `type(x) == int` instead.
+Reports whether its argument is an integer or a string that parses as one.
 
 ```
 type(5) == int   // true
@@ -1644,7 +1644,7 @@ type(5) == int   // true
 
 ### math.IsFloat
 
-Declared to report whether its argument is a double or a string that parses as a non-integer number, but in CEL it currently returns `false` for every argument. Compare `type(x) == double`, or use `math.containsFloat([x])`.
+Reports whether its argument is a double or a string that parses as a non-integer number.
 
 ```
 math.containsFloat([2.5])   // true
@@ -1652,7 +1652,7 @@ math.containsFloat([2.5])   // true
 
 ### math.IsNum
 
-Declared to report whether its argument is an integer or a float (or a string that parses as one), but in CEL it currently returns `false` for every argument. Compare `type(x) in [int, uint, double]` instead.
+Reports whether its argument is an integer or a float (or a string that parses as one).
 
 ```
 type(2.5) in [int, uint, double]   // true

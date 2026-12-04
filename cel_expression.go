@@ -1,10 +1,10 @@
 package gomplate
 
 import (
+	"encoding/binary"
 	"fmt"
 	"maps"
 	"slices"
-	"strconv"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -40,11 +40,12 @@ func RunExpressionContext(ctx commonsContext.Context, environment map[string]any
 	}
 	nativeTypes := currentNativeTypes()
 	data := celInput(environment, nativeTypes)
-	cacheKey := template.celCacheKey(environment, nativeTypes.generation, functions)
-
+	var cacheKey string
 	var program cel.Program
 	var ast *cel.Ast
-	if tracker == nil && template.IsCacheable() {
+	cacheable := tracker == nil && template.IsCacheable()
+	if cacheable {
+		cacheKey = template.celCacheKey(environment, nativeTypes.generation, functions)
 		cached, found := celExpressionCache.Get(cacheKey)
 		if found {
 			if cachedProgram, ok := cached.(*cel.Program); ok {
@@ -58,7 +59,7 @@ func RunExpressionContext(ctx commonsContext.Context, environment map[string]any
 		if err != nil {
 			return "", err
 		}
-		if tracker == nil && template.IsCacheable() {
+		if cacheable {
 			celExpressionCache.Set(cacheKey, &program, template.CacheTime)
 		}
 	}
@@ -223,14 +224,23 @@ func dynVariables(names []string) []cel.EnvOption {
 	return options
 }
 
-// celCacheKey keys the program cache, length-prefixing the caller's key so it cannot collide
-// with the strict and native-type fields. The auto-derived key includes the function declarations,
-// so two templates that differ only in them never share a program; an explicit CacheKey is the
-// caller's assertion and is used as given.
+// celCacheKey reserves a zero byte for structured keys. A label in the default profile
+// can use its original string directly unless it starts with the reserved byte.
 func (t Template) celCacheKey(environment map[string]any, nativeTypeGeneration uint64, functions []CelFunction) string {
-	key := t.cacheKey(environment)
-	if t.CacheKey == "" && len(functions) > 0 {
-		key += "\x00" + celFunctionSignature(functions)
+	if t.CacheKey != "" && t.CacheKey[0] != 0 && !t.Strict && nativeTypeGeneration == 0 {
+		return t.CacheKey
 	}
-	return strconv.FormatBool(t.Strict) + ":" + strconv.FormatUint(nativeTypeGeneration, 10) + ":" + strconv.Itoa(len(key)) + ":" + key
+
+	var buffer [256]byte
+	key := append(buffer[:0], 0, 0)
+	if t.Strict {
+		key[1] = 1
+	}
+	key = binary.AppendUvarint(key, nativeTypeGeneration)
+	if t.CacheKey != "" {
+		key = append(key, 0)
+		return string(append(key, t.CacheKey...))
+	}
+	key = t.appendCacheKey(append(key, 1), environment)
+	return string(appendCELFunctionSignature(key, functions))
 }

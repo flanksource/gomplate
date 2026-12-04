@@ -35,7 +35,7 @@ func TestHumanizeDuration(t *testing.T) {
 		{30*time.Hour + 10*time.Minute, "1d6h10m"},
 		// A template number is an int.
 		{90, "90ns"},
-		{int((90 * time.Second).Nanoseconds()), "1m30s"},
+		{(90 * time.Second).Nanoseconds(), "1m30s"},
 	}
 
 	for _, tc := range tests {

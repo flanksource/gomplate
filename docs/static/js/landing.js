@@ -2,16 +2,33 @@
 // and scales the fixed-width facet diagrams to their column (a port of the
 // flanksource-website skill's DiagramFrame.tsx).
 
+const copyStatus = document.getElementById('copy-command-status');
 for (const button of document.querySelectorAll('[data-copy]')) {
+  const reset = () => {
+    button.removeAttribute('data-copied');
+    button.setAttribute('aria-label', 'Copy command');
+  };
+  const showFailure = () => {
+    reset();
+    copyStatus.textContent = 'Copy failed. Select the command and copy it manually.';
+  };
+  let copiedTimer;
   button.addEventListener('click', async () => {
-    const text = button.getAttribute('data-copy');
-    await navigator.clipboard.writeText(text);
+    clearTimeout(copiedTimer);
+    if (!navigator.clipboard?.writeText) {
+      showFailure();
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(button.getAttribute('data-copy'));
+    } catch {
+      showFailure();
+      return;
+    }
+    copyStatus.textContent = '';
     button.setAttribute('data-copied', '');
     button.setAttribute('aria-label', 'Copied');
-    setTimeout(() => {
-      button.removeAttribute('data-copied');
-      button.setAttribute('aria-label', 'Copy command');
-    }, 2000);
+    copiedTimer = setTimeout(reset, 2000);
   });
 }
 

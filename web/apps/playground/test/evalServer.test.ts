@@ -18,6 +18,7 @@ afterEach(() => {
 function childProcess() {
   return Object.assign(new EventEmitter(), {
     stdout: new PassThrough(), stderr: new PassThrough(), stdin: new PassThrough(),
+    kill: vi.fn(),
   });
 }
 
@@ -88,12 +89,43 @@ describe("evaluation server startup", () => {
 
   it("rejects a startup timeout and closes the child's input", async () => {
     vi.useFakeTimers();
-    const child = childProcess();
+    const kill = vi.spyOn(process, "kill").mockReturnValue(true);
+    const child = Object.assign(childProcess(), { pid: 42 });
     vi.mocked(spawn).mockReturnValue(child as unknown as ReturnType<typeof spawn>);
     const startup = startEvalServer({ repoRoot: "/repo", host: "127.0.0.1", port: 8321, logger });
     const rejected = expect(startup).rejects.toThrow("did not bind within 120 seconds");
     await vi.advanceTimersByTimeAsync(120_000);
     await rejected;
     expect(child.stdin.writableEnded).toBe(true);
+    await vi.runOnlyPendingTimersAsync();
+    if (process.platform === "win32") {
+      expect(child.kill).toHaveBeenCalledWith("SIGKILL");
+    } else {
+      expect(kill).toHaveBeenCalledWith(-child.pid, "SIGKILL");
+    }
+  });
+
+  it("cancels startup when the Vite server closes and clears the kill timer on exit", async () => {
+    vi.useFakeTimers();
+    vi.stubEnv("VITEST", "");
+    vi.stubEnv("GOMPLATE_PLAYGROUND_SERVER", "1");
+    const kill = vi.spyOn(process, "kill").mockReturnValue(true);
+    const child = Object.assign(childProcess(), { pid: 42 });
+    vi.mocked(spawn).mockReturnValue(child as unknown as ReturnType<typeof spawn>);
+    const httpServer = new EventEmitter();
+    const plugin = evalServer({ repoRoot: "/repo", host: "127.0.0.1", port: 8321 });
+    if (typeof plugin.configureServer !== "function") throw new Error("expected a configureServer hook");
+    const configured = plugin.configureServer.call({} as never, {
+      config: { logger, server: { proxy: { "/api": { target: "http://127.0.0.1:8321" } } } },
+      httpServer,
+    } as unknown as ViteDevServer);
+    const rejected = expect(configured).rejects.toThrow("startup cancelled");
+    httpServer.emit("close");
+    await rejected;
+    expect(child.stdin.writableEnded).toBe(true);
+    child.emit("exit", 0, null);
+    await vi.runOnlyPendingTimersAsync();
+    expect(kill).not.toHaveBeenCalled();
+    expect(child.kill).not.toHaveBeenCalled();
   });
 });

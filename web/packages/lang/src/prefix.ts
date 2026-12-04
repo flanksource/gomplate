@@ -32,6 +32,8 @@ export interface EnvironmentPrefix {
 
 const IDENT = /[A-Za-z0-9_]/;
 const SUBSCRIPT = /^(?:(\d+)|"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')$/;
+const GO_INDEX = /\(index\s+(\.(?:[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)?)((?:\s+(?:\d+|"(?:[^"\\]|\\.)*"))+)\s*\)$/;
+const GO_INDEX_KEY = /\d+|"(?:[^"\\]|\\.)*"/g;
 
 /**
  * Reads the path expression the cursor sits in, or null when it sits somewhere
@@ -59,7 +61,7 @@ export function environmentPrefixAt(
   const leaf = before.slice(leafStart);
   const head = before.slice(0, leafStart);
 
-  const chain = parseChain(head);
+  const chain = parseChain(head, flavour === "gotemplate");
   if (!chain) return null;
   // Without a dot the leaf can only be a root name, so anything that looks like
   // the tail of a path before it (`items[0]name`) is malformed, not a prefix.
@@ -101,7 +103,7 @@ interface Chain {
  * Backwards because a path has no left boundary of its own: it ends where the
  * expression around it begins, and that is only knowable by walking off it.
  */
-function parseChain(head: string): Chain | null {
+function parseChain(head: string, goTemplate: boolean): Chain | null {
   let pos = head.length;
   const dotted = pos > 0 && head[pos - 1] === ".";
   if (dotted) pos--;
@@ -110,6 +112,17 @@ function parseChain(head: string): Chain | null {
   let rooted = false;
 
   for (;;) {
+    if (goTemplate && head[pos - 1] === ")" && (dotted || rooted)) {
+      const index = GO_INDEX.exec(head.slice(0, pos));
+      if (!index) return null;
+      const segments = index[1]!.slice(1).split(".").filter(Boolean) as PathSegment[];
+      for (const [key] of index[2]!.matchAll(GO_INDEX_KEY)) {
+        const segment = parseSubscript(key);
+        if (segment === null) return null;
+        segments.push(segment);
+      }
+      return { segments: segments.concat(reversed.reverse()), start: index.index, dotted, rooted: true };
+    }
     if (pos > 0 && head[pos - 1] === "]") {
       const open = head.lastIndexOf("[", pos - 2);
       if (open < 0) return null;
@@ -145,9 +158,9 @@ function parseSubscript(inner: string): PathSegment | null {
   const match = SUBSCRIPT.exec(inner.trim());
   if (!match) return null;
   if (match[1] !== undefined) return Number(match[1]);
-  const quoted = match[2] ?? match[3]!;
+  const quoted = match[2] ?? match[3]!.replace(/\\'/g, "'");
   try {
-    return JSON.parse(`"${quoted.replace(/\\'/g, "'")}"`) as string;
+    return JSON.parse(`"${quoted}"`) as string;
   } catch {
     return null;
   }
@@ -159,15 +172,34 @@ function parseSubscript(inner: string): PathSegment | null {
  */
 function insideAction(before: string): boolean {
   const { left, right, leftComment, rightComment } = spec.gotemplate.delimiters;
-
-  const open = before.lastIndexOf(left);
-  if (open < 0) return false;
-  if (before.lastIndexOf(right) > open) return false;
-
-  // `{{/*` opens with the ordinary left delimiter, so an unterminated comment
-  // reads as an open action unless it is checked for separately.
-  const comment = before.lastIndexOf(leftComment);
-  if (comment >= open && before.lastIndexOf(rightComment) < comment) return false;
-
-  return true;
+  let pos = 0;
+  while (pos < before.length) {
+    const open = before.indexOf(left, pos);
+    if (open < 0) return false;
+    pos = open + left.length;
+    const commentStart = /^-\s/.test(before.slice(pos)) ? pos + 2 : pos;
+    if (before.startsWith(leftComment, commentStart)) {
+      const end = before.indexOf(rightComment, commentStart + leftComment.length);
+      if (end < 0) return false;
+      const close = before.indexOf(right, end + rightComment.length);
+      if (close < 0) return false;
+      pos = close + right.length;
+      continue;
+    }
+    let quote = "";
+    for (; pos < before.length; pos++) {
+      const ch = before[pos]!;
+      if (quote) {
+        if (ch === "\\" && quote !== "`") pos++;
+        else if (ch === quote) quote = "";
+      } else if (before.startsWith(right, pos)) {
+        break;
+      } else if (ch === '"' || ch === "'" || ch === "`") {
+        quote = ch;
+      }
+    }
+    if (pos >= before.length) return quote === "";
+    pos += right.length;
+  }
+  return false;
 }

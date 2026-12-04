@@ -22,10 +22,4 @@ export default defineConfig({
     sourcemap: true,
     target: "es2022",
   },
-  test: {
-    environment: "jsdom",
-    globals: true,
-    setupFiles: ["./test/setup.ts"],
-    include: ["test/**/*.test.ts"],
-  },
 });

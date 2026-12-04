@@ -786,7 +786,7 @@ func (s *state) evalField(dot reflect.Value, fieldName string, node parse.Node, 
 	case reflect.Pointer:
 		etyp := receiver.Type().Elem()
 		if etyp.Kind() == reflect.Struct {
-			if _, ok := etyp.FieldByName(fieldName); !ok && s.values == nil { // gomplate: with a provider the name may be a json key, which only a value resolves
+			if _, ok := etyp.FieldByName(fieldName); !ok && s.values == nil && s.onMissing == nil {
 				// If there's no such field, say "can't evaluate"
 				// instead of "nil pointer evaluating".
 				break
@@ -802,8 +802,8 @@ func (s *state) evalField(dot reflect.Value, fieldName string, node parse.Node, 
 			s.errorf("nil pointer evaluating %s.%s", typ, fieldName)
 		}
 	}
-	// gomplate: with a provider every struct reads like a map, so an unknown key is missing.
-	if s.values != nil && receiver.Kind() == reflect.Struct {
+	// gomplate: providers and missing-value hooks can handle unknown struct fields.
+	if receiver.Kind() == reflect.Struct && (s.values != nil || s.onMissing != nil) {
 		if hasArgs {
 			s.errorf("%s is not a method but has arguments", fieldName)
 		}

@@ -185,6 +185,46 @@ var _ = Describe("NilSafe", func() {
 var _ = Describe("OnMissing", func() {
 	data := map[string]any{"list": []any{1}, "m": map[string]any{"a": 1}}
 
+	It("reports a missing struct field without a values provider", func() {
+		var got texttemplate.MissingRef
+		out, err := render("{{ .Name }} {{ .Absent }}", person{Name: "Sam"}, texttemplate.ExecuteOptions{
+			OnMissing: func(ref texttemplate.MissingRef) (any, error) {
+				got = ref
+				return "replacement", nil
+			},
+		})
+		Expect(err).NotTo(HaveOccurred())
+		Expect(out).To(Equal("Sam replacement"))
+		Expect(got).To(Equal(texttemplate.MissingRef{Path: ".Absent", Key: "Absent", Reason: texttemplate.ReasonMissingField, Action: "{{ .Absent }}"}))
+	})
+
+	It("reports an unknown field read through a nil struct pointer without a values provider", func() {
+		var got texttemplate.MissingRef
+		out, err := render("{{ .Absent }}", (*person)(nil), texttemplate.ExecuteOptions{
+			OnMissing: func(ref texttemplate.MissingRef) (any, error) {
+				got = ref
+				return "replacement", nil
+			},
+		})
+		Expect(err).NotTo(HaveOccurred())
+		Expect(out).To(Equal("replacement"))
+		Expect(got.Reason).To(Equal(texttemplate.ReasonNilPointer))
+	})
+
+	It("keeps a custom action when the closing delimiter begins with a quote", func() {
+		const action = "[[ printf `%s!` (.missing) \""
+		tpl, err := texttemplate.New("test").Delims("[[", `"`).Parse("before " + action + " after")
+		Expect(err).NotTo(HaveOccurred())
+		var out strings.Builder
+		Expect(tpl.ExecuteWith(&out, data, texttemplate.ExecuteOptions{
+			OnMissing: func(ref texttemplate.MissingRef) (any, error) {
+				Expect(ref.Action).To(Equal(action))
+				return texttemplate.KeepAction, nil
+			},
+		})).To(Succeed())
+		Expect(out.String()).To(Equal("before " + action + " after"))
+	})
+
 	It("reports the action of a missing reference inside a defined template", func() {
 		var got []texttemplate.MissingRef
 		text := `{{ define "inner" }}[{{ .m.nope }}]{{ end }}{{ template "inner" . }}`

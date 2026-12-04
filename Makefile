@@ -195,7 +195,7 @@ gen-docs: docs/themes/hugo-material-docs $(HUGO)
 
 .PHONY: docs-diagrams
 docs-diagrams:
-	cd docs/diagrams; facet html how-it-works.tsx --live -o ../static/diagrams
+	facet html docs/diagrams/how-it-works.tsx docs/diagrams/how-it-works-narrow.tsx --live --inline -o docs/static/diagrams
 
 .PHONY: docs-serve
 docs-serve: docs/themes/hugo-material-docs $(HUGO)

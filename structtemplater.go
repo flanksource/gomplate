@@ -12,7 +12,6 @@ import (
 	"github.com/flanksource/commons/logger"
 	"github.com/flanksource/commons/properties"
 	"github.com/mitchellh/reflectwalk"
-	"gopkg.in/yaml.v3"
 )
 
 type StructTemplater struct {
@@ -76,17 +75,6 @@ func (w StructTemplater) Struct(reflect.Value) error {
 	return nil
 }
 
-func setMapIndex(newMap reflect.Value, newKey reflect.Value, val reflect.Value) error {
-	if !newKey.Type().AssignableTo(newMap.Type().Key()) {
-		if !newKey.Type().ConvertibleTo(newMap.Type().Key()) {
-			return fmt.Errorf("cannot convert %v of type %s to %s", newKey.Interface(), newKey.Type(), newMap.Type().Key())
-		}
-		newKey = newKey.Convert(newMap.Type().Key())
-	}
-	newMap.SetMapIndex(newKey, val)
-	return nil
-}
-
 func (w StructTemplater) StructField(f reflect.StructField, v reflect.Value) error {
 	if !v.CanSet() {
 		return nil
@@ -123,96 +111,22 @@ func (w StructTemplater) StructField(f reflect.StructField, v reflect.Value) err
 			if v.Len() > 0 {
 				newSlice := reflect.MakeSlice(v.Type(), v.Len(), v.Cap())
 				for i := 0; i < v.Len(); i++ {
-					val := v.Index(i)
-					switch val.Kind() {
-					case reflect.String:
-						newVal, err := w.Template(val.String())
-						if err != nil {
-							return err
-						}
-						newSlice.Index(i).Set(reflect.ValueOf(newVal))
-					case reflect.Map:
-						marshalled, err := yaml.Marshal(val.Interface())
-						if err != nil {
-							newSlice.Index(i).Set(val)
-						} else {
-							templated, err := w.Template(string(marshalled))
-							if err != nil {
-								return err
-							}
-
-							var unmarshalled map[string]any
-							if err := yaml.Unmarshal([]byte(templated), &unmarshalled); err != nil {
-								newSlice.Index(i).Set(val)
-							} else {
-								newSlice.Index(i).Set(reflect.ValueOf(unmarshalled))
-							}
-						}
-					default:
-						newSlice.Index(i).Set(val)
+					rendered, err := w.Template(v.Index(i).String())
+					if err != nil {
+						return err
 					}
+					newSlice.Index(i).SetString(rendered)
 				}
 				v.Set(newSlice)
 			}
 		}
 
 	case reflect.Map:
-		if len(v.MapKeys()) != 0 {
-			newMap := reflect.MakeMap(v.Type())
-			for _, key := range v.MapKeys() {
-				val := v.MapIndex(key)
-				newKey, err := w.templateKey(key)
-				if err != nil {
-					return err
-				}
-
-				concreteVal := reflect.ValueOf(val.Interface())
-				switch concreteVal.Kind() {
-				case reflect.String:
-					newVal, err := w.mapValue(concreteVal.String(), v.Type().Elem())
-					if err != nil {
-						return err
-					}
-					if err := setMapIndex(newMap, newKey, newVal); err != nil {
-						return err
-					}
-
-				case reflect.Map:
-					evaluated, err := w.evaluateExpressions(val.Interface())
-					if err != nil {
-						return err
-					}
-					marshalled, err := yaml.Marshal(evaluated)
-					if err != nil {
-						if err := setMapIndex(newMap, newKey, val); err != nil {
-							return err
-						}
-					} else {
-						templated, err := w.Template(string(marshalled))
-						if err != nil {
-							return err
-						}
-
-						var unmarshalled map[string]any
-						if err := yaml.Unmarshal([]byte(templated), &unmarshalled); err != nil {
-							if err := setMapIndex(newMap, newKey, val); err != nil {
-								return err
-							}
-						} else {
-							if err := setMapIndex(newMap, newKey, reflect.ValueOf(unmarshalled)); err != nil {
-								return err
-							}
-						}
-					}
-
-				default:
-					if err := setMapIndex(newMap, newKey, val); err != nil {
-						return err
-					}
-				}
-			}
-			v.Set(newMap)
+		rendered, err := w.renderCollectionValue(v, 0)
+		if err != nil {
+			return err
 		}
+		v.Set(rendered)
 	}
 
 	return nil
@@ -235,50 +149,65 @@ func (w StructTemplater) evaluate(expression Template) (any, error) {
 	return out, nil
 }
 
-// mapValue renders a string map value: a map of any keeps an expression's native result.
-func (w StructTemplater) mapValue(val string, elem reflect.Type) (reflect.Value, error) {
-	expression, ok := ExpressionTemplate(val)
-	if !ok || elem.Kind() != reflect.Interface {
-		out, err := w.Template(val)
-		return reflect.ValueOf(out), err
-	}
-	out, err := w.evaluate(expression)
-	if err != nil {
-		return reflect.Value{}, err
-	}
-	if out == nil {
-		return reflect.Zero(elem), nil
-	}
-	return reflect.ValueOf(out), nil
-}
-
-// evaluateExpressions replaces every `$cel:` and `$js:` string under a nested map or list with its
-// native result, before the Go template pass renders the rest of it as YAML.
-func (w StructTemplater) evaluateExpressions(value any) (any, error) {
-	switch typed := value.(type) {
-	case string:
-		if expression, ok := ExpressionTemplate(typed); ok {
-			return w.evaluate(expression)
+// renderCollectionValue renders each original string once and preserves the collection's Go type.
+func (w StructTemplater) renderCollectionValue(value reflect.Value, depth int) (reflect.Value, error) {
+	switch value.Kind() {
+	case reflect.Interface:
+		if value.IsNil() {
+			return value, nil
 		}
-		return typed, nil
-	case map[string]any:
-		out := make(map[string]any, len(typed))
-		for key, item := range typed {
-			evaluated, err := w.evaluateExpressions(item)
-			if err != nil {
-				return nil, err
+		item := value.Elem()
+		if item.Kind() == reflect.String {
+			if expression, ok := ExpressionTemplate(item.String()); ok {
+				out, err := w.evaluate(expression)
+				if err != nil || out == nil {
+					return reflect.Zero(value.Type()), err
+				}
+				rendered := reflect.ValueOf(out)
+				if !rendered.Type().AssignableTo(value.Type()) {
+					return reflect.Value{}, fmt.Errorf("cannot assign expression result of type %s to %s", rendered.Type(), value.Type())
+				}
+				return rendered, nil
 			}
-			out[key] = evaluated
+		}
+		return w.renderCollectionValue(item, depth)
+	case reflect.String:
+		out, err := w.renderString(value.String(), depth <= 1)
+		return reflect.ValueOf(out).Convert(value.Type()), err
+	case reflect.Map:
+		if value.Len() == 0 {
+			return value, nil
+		}
+		out := reflect.MakeMapWithSize(value.Type(), value.Len())
+		entries := value.MapRange()
+		for entries.Next() {
+			key, err := w.templateKey(entries.Key(), depth == 0)
+			if err != nil {
+				return reflect.Value{}, err
+			}
+			item, err := w.renderCollectionValue(entries.Value(), depth+1)
+			if err != nil {
+				return reflect.Value{}, err
+			}
+			out.SetMapIndex(key, item)
 		}
 		return out, nil
-	case []any:
-		out := make([]any, len(typed))
-		for i, item := range typed {
-			evaluated, err := w.evaluateExpressions(item)
+	case reflect.Slice, reflect.Array:
+		if value.Len() == 0 {
+			return value, nil
+		}
+		var out reflect.Value
+		if value.Kind() == reflect.Slice {
+			out = reflect.MakeSlice(value.Type(), value.Len(), value.Len())
+		} else {
+			out = reflect.New(value.Type()).Elem()
+		}
+		for i := range value.Len() {
+			item, err := w.renderCollectionValue(value.Index(i), depth+1)
 			if err != nil {
-				return nil, err
+				return reflect.Value{}, err
 			}
-			out[i] = evaluated
+			out.Index(i).Set(item)
 		}
 		return out, nil
 	default:
@@ -312,13 +241,13 @@ func expressionText(out any) (string, error) {
 	}
 }
 
-func (w StructTemplater) templateKey(v reflect.Value) (reflect.Value, error) {
+func (w StructTemplater) templateKey(v reflect.Value, trimOutput bool) (reflect.Value, error) {
 	if v.Kind() == reflect.String {
-		key, err := w.Template(v.String())
+		key, err := w.renderString(v.String(), trimOutput)
 		if err != nil {
 			return reflect.Value{}, err
 		}
-		return reflect.ValueOf(key), nil
+		return reflect.ValueOf(key).Convert(v.Type()), nil
 	}
 	return v, nil
 }
@@ -334,6 +263,10 @@ func (w StructTemplater) Walk(object interface{}) error {
 }
 
 func (w StructTemplater) Template(val string) (string, error) {
+	return w.renderString(val, true)
+}
+
+func (w StructTemplater) renderString(val string, trimOutput bool) (string, error) {
 	if strings.TrimSpace(val) == "" {
 		return val, nil
 	}
@@ -387,13 +320,12 @@ func (w StructTemplater) Template(val string) (string, error) {
 			LeftDelim:  delims.Left,
 			Strict:     w.Strict,
 			OnMissing:  w.OnMissing,
-		}, w.Values)
+		}, w.Values, trimOutput)
 
 		if err != nil {
 			return val, err
 		}
 	}
-	val = strings.TrimSpace(val)
 	if strings.TrimSpace(val) != strings.TrimSpace(in) && w.Context.Logger.IsLevelEnabled(6) && properties.On(false, "gomplate.log") {
 		w.Context.Logger.V(6).Infof("==> %s", val)
 	}
