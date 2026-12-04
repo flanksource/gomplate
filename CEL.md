@@ -962,7 +962,7 @@ Parses a date-time string in any of the common forms and returns a timestamp, or
 ```
 time.ParseDateTime("2023-11-14T22:13:20Z")   // 2023-11-14T22:13:20Z
 time.ParseDateTime("2023-11-14")             // 2023-11-14T00:00:00Z
-time.ParseDateTime("1700000000")             // 2023-11-14T22:13:20Z
+time.ParseDateTime("1700000000")             // 2023-11-14T22:13:20Z, in the local zone
 time.ParseDateTime("now-1h")                 // one hour ago
 time.ParseDateTime("garbage")                // null
 ```
@@ -2191,10 +2191,10 @@ Replaces every match of a regular expression with a replacement string, in which
 
 ### .splitRegex
 
-Declared to split a string around matches of a regular expression, but it currently returns `null` for every input (it asks for zero substrings). Use `regexp.Split(pattern, -1, s)` instead.
+Declared to split a string around matches of a regular expression, but it currently returns `null` for every input (it asks for zero substrings). Use `regexp.Split([pattern, s])` instead.
 
 ```
-regexp.Split("[0-9]+", -1, "a1b22c")   // ["a", "b", "c"]
+regexp.Split(["[0-9]+", "a1b22c"])   // ["a", "b", "c"]
 ```
 
 ### SplitN
