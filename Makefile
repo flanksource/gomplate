@@ -224,18 +224,6 @@ tidy:
 .DELETE_ON_ERROR:
 .SECONDARY:
 
-.PHONY: gencel
-gencel:
-	go build -o .bin/gencel -gcflags="all=-N -l" cmd/gencel.go
-
-.PHONY: gencel-gen
-gencel-gen: gencel
-	cd funcs/ && ../.bin/gencel
-
-.PHONY: cleancel
-cleancel:
-	rm funcs/*_gen.go
-
 MONARCH_OUT := web/packages/lang/src/generated
 
 # Regenerates the Monaco language definitions from cel-go's grammar, the
