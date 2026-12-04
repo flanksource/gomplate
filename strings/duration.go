@@ -14,6 +14,7 @@ package strings
 
 import (
 	"errors"
+	"regexp"
 	"strings"
 	"time"
 
@@ -164,7 +165,27 @@ func (d Duration) String() string {
 		buf[w] = '-'
 	}
 
-	return strings.ReplaceAll(strings.ReplaceAll(string(buf[w:]), "0s", ""), "0m", "")
+	return dropZeroMinutesAndSeconds(string(buf[w:]))
+}
+
+var durationComponent = regexp.MustCompile(`[0-9.]+[^0-9.]+`)
+
+// dropZeroMinutesAndSeconds removes the minute and second components whose whole value is zero
+// ("1h0m5s" -> "1h5s"), keeping a duration that is nothing else.
+func dropZeroMinutesAndSeconds(s string) string {
+	var kept strings.Builder
+	for _, component := range durationComponent.FindAllString(s, -1) {
+		if component != "0m" && component != "0s" {
+			kept.WriteString(component)
+		}
+	}
+	if kept.Len() == 0 || kept.String() == "-" {
+		return s
+	}
+	if strings.HasPrefix(s, "-") {
+		return "-" + kept.String()
+	}
+	return kept.String()
 }
 
 // fmtFrac formats the fraction of v/10**prec (e.g., ".12345") into the
@@ -417,6 +438,8 @@ func parseDuration(s string) (Duration, error) {
 // weeks-days-hours. The zero duration formats as 0s.
 func HumanDuration(duration interface{}) string {
 	switch v := duration.(type) {
+	case int:
+		return Duration(time.Duration(v)).String()
 	case int64:
 		return Duration(time.Duration(v)).String()
 	case float64:

@@ -1,6 +1,7 @@
 package gomplate
 
 import (
+	"math"
 	"strings"
 
 	. "github.com/onsi/ginkgo/v2"
@@ -45,6 +46,10 @@ var _ = Describe("verification collection functions", func() {
 		Entry("one row", `[{'amount':12}].one().amount == 12`),
 		Entry("exact decimal sum", `['9007199254740993.01','0.09'].sum() == '9007199254740993.1'`),
 		Entry("decimal cancellation", `['1.20','-1.20'].sum() == '0'`),
+		Entry("decimal input rounding", `['9007199254740993.0000000001'].sum() == '9007199254740993'`),
+		Entry("decimal half even", `['0.12345678901234567885'].sum() == '0.1234567890123456788'`),
+		Entry("decimal underflow", `['0.00000000000000000005'].sum() == '0'`),
+		Entry("no intermediate rounding", `['9999999999999999999','1','-9999999999999999999'].sum() == '1'`),
 		Entry("join", `[{'fund':'a','amount':3}].joinBy([{'id':'a','amount':7}, {'id':'b','amount':4}], l,l.fund,r,r.id).one().right.amount == 7`),
 		Entry("join duplicate keys", `[{'fund':'a','amount':3}].joinBy([{'id':'a','amount':7}, {'id':'a','amount':8}], l,l.fund,r,r.id).map(p,p.right.amount) == [7,8]`),
 	)
@@ -62,18 +67,11 @@ var _ = Describe("verification collection functions", func() {
 			}
 		}
 	})
-	It("bounds decimal string length before exact parsing", func() {
+	It("rejects a decimal string over the length limit before parsing it", func() {
 		const decimalLengthLimit = 4096
-		for _, length := range []int{decimalLengthLimit, decimalLengthLimit + 1} {
-			decimal := "0." + strings.Repeat("0", length-3) + "1"
-			value, err := RunExpression(map[string]any{"amounts": []string{decimal}}, Template{Expression: "amounts.sum()"})
-			if length > decimalLengthLimit {
-				Expect(err).To(MatchError(ContainSubstring("sum decimal string exceeds limit of 4096 bytes")))
-			} else {
-				Expect(err).NotTo(HaveOccurred())
-				Expect(value).To(Equal(decimal))
-			}
-		}
+		decimal := "1." + strings.Repeat("0", decimalLengthLimit-1)
+		_, err := RunExpression(map[string]any{"amounts": []string{decimal}}, Template{Expression: "amounts.sum()"})
+		Expect(err).To(MatchError(ContainSubstring("sum decimal string exceeds limit of 4096 bytes")))
 	})
 	DescribeTable("rejects ambiguous or invalid evidence",
 		func(expression string, message string) {
@@ -87,6 +85,7 @@ var _ = Describe("verification collection functions", func() {
 		Entry("tied latest", `[{'date':1}, {'date':1}].latestBy(r,r.date)`, "latestBy has multiple rows"),
 		Entry("null group key", `[{'key':null}].groupBy(r,r.key)`, "groupBy key"),
 		Entry("invalid decimal sum", `['1300','KES'].sum()`, "sum requires decimal strings"),
+		Entry("decimal overflow", `['9999999999999999999','1'].sum()`, "overflow"),
 	)
 })
 

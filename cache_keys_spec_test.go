@@ -56,7 +56,7 @@ var _ = Describe("cache key boundaries", func() {
 	})
 
 	It("keeps native generations separate from explicit key prefixes", func() {
-		Expect((Template{CacheKey: "1:boundary"}).celCacheKey(nil, 0)).
-			NotTo(Equal((Template{CacheKey: "boundary"}).celCacheKey(nil, 1)))
+		Expect((Template{CacheKey: "1:boundary"}).celCacheKey(nil, 0, nil)).
+			NotTo(Equal((Template{CacheKey: "boundary"}).celCacheKey(nil, 1, nil)))
 	})
 })

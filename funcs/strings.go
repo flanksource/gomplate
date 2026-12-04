@@ -51,7 +51,6 @@ func CreateStringFuncs(ctx context.Context) map[string]interface{} {
 	f["title"] = ns.Title
 	f["toUpper"] = ns.ToUpper
 	f["toLower"] = ns.ToLower
-	f["trim"] = ns.TrimSpace
 	f["indent"] = ns.Indent
 	f["quote"] = ns.Quote
 	f["shellQuote"] = ns.ShellQuote

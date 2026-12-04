@@ -2,38 +2,35 @@ package funcs
 
 import (
 	"fmt"
+	"reflect"
 
 	"cel.dev/cel-go/common/types/ref"
+	"github.com/flanksource/gomplate/v4/celvalues"
 )
 
 func convertMap(arg ref.Val) (map[string]any, error) {
-	switch m := arg.Value().(type) {
-	case map[ref.Val]ref.Val:
-		var out = make(map[string]any)
-		for key, val := range m {
-			out[key.Value().(string)] = val.Value()
-		}
-		return out, nil
-	case map[string]any:
-		return m, nil
-	default:
-		return nil, fmt.Errorf("not a map %T", arg.Value())
+	m, ok := celvalues.Native(arg).(map[string]any)
+	if !ok {
+		return nil, fmt.Errorf("not a map with string keys %T", arg.Value())
 	}
+	return m, nil
 }
 
+// sliceToNative concatenates the elements of each list argument as Go values of type K.
 func sliceToNative[K any](args ...ref.Val) ([]K, error) {
 	var out []K
-
 	for _, arg := range args {
-		list, ok := arg.Value().([]ref.Val)
-		if !ok {
+		list := reflect.ValueOf(celvalues.Native(arg))
+		if list.Kind() != reflect.Slice && list.Kind() != reflect.Array {
 			return nil, fmt.Errorf("not a list %T", arg.Value())
 		}
-
-		for _, val := range list {
-			out = append(out, val.Value().(K))
+		for i := range list.Len() {
+			element, ok := list.Index(i).Interface().(K)
+			if !ok {
+				return nil, fmt.Errorf("list element %d is %T, not %s", i, list.Index(i).Interface(), reflect.TypeFor[K]())
+			}
+			out = append(out, element)
 		}
 	}
-
 	return out, nil
 }

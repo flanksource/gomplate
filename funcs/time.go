@@ -193,12 +193,12 @@ func (TimeFuncs) Until(n gotime.Time) gotime.Duration {
 }
 
 // InTimeRange reports whether the time of day of t falls within [start, end] (both inclusive).
-// start and end are "HH:MM" or "HH:MM:SS" strings.
+// start and end are "HH:MM" or "HH:MM:SS" strings; "HH:MM" means HH:MM:00.
 //
 // Examples:
 //
-//	InTimeRange(t, "09:00", "17:00")    → true for 9:00:00–17:00:59
-//	InTimeRange(t, "09:30", "17:30")    → true for 9:30:00–17:30:59
+//	InTimeRange(t, "09:00", "17:00")    → true for 9:00:00–17:00:00
+//	InTimeRange(t, "09:30", "17:30")    → true for 9:30:00–17:30:00
 //	InTimeRange(t, "09:00:00", "17:00:30") → true for 9:00:00–17:00:30
 func (TimeFuncs) InTimeRange(t any, start, end string) (bool, error) {
 	ts, err := toTime(t)
