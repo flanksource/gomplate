@@ -13,8 +13,7 @@ import (
 
 // GoTemplateGrammar is the lexical vocabulary of Go's text/template, read out
 // of the standard library's own lexer and function table. All three are
-// unexported there, so they are recovered from the AST -- the same approach
-// gencel already uses to read gomplate's own sources.
+// unexported there, so they are recovered from the AST.
 type GoTemplateGrammar struct {
 	// Keywords are the action keywords: if, range, end, ...
 	Keywords []string
