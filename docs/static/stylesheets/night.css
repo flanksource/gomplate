@@ -421,6 +421,16 @@ body.night {
   color: var(--color-night-green);
 }
 
+.copy-status {
+  margin: 0.5rem 0 0;
+  color: var(--color-night-muted);
+  font-size: 0.875rem;
+}
+
+.copy-status:empty {
+  margin: 0;
+}
+
 /* Terminal panel */
 
 .terminal {

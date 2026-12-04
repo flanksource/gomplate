@@ -1,9 +1,9 @@
 package gomplate
 
 import (
+	"encoding/binary"
 	"fmt"
 	"sort"
-	"strings"
 
 	"cel.dev/cel-go/cel"
 	"cel.dev/cel-go/common/types"
@@ -112,17 +112,28 @@ func celFunctionImpls(functions []CelFunction) (map[string]cel.LateBoundFunction
 // celFunctionSignature identifies the declarations, never the implementations, so templates
 // that declare the same functions share an environment and a program.
 func celFunctionSignature(functions []CelFunction) string {
-	var signature strings.Builder
+	var buffer [128]byte
+	return string(appendCELFunctionSignature(buffer[:0], functions))
+}
+
+func appendCELFunctionSignature(signature []byte, functions []CelFunction) []byte {
+	signature = binary.AppendUvarint(signature, uint64(len(functions)))
 	for _, function := range functions {
-		signature.WriteString(function.Name)
+		signature = appendCacheField(signature, function.Name)
+		signature = binary.AppendUvarint(signature, uint64(len(function.Overloads)))
 		for _, overload := range function.Overloads {
-			fmt.Fprintf(&signature, "|%s:%t:", overload.ID, overload.Member)
-			for _, arg := range overload.Args {
-				signature.WriteString(arg.String() + ",")
+			signature = appendCacheField(signature, overload.ID)
+			member := byte(0)
+			if overload.Member {
+				member = 1
 			}
-			signature.WriteString("->" + overload.Result.String())
+			signature = append(signature, member)
+			signature = binary.AppendUvarint(signature, uint64(len(overload.Args)))
+			for _, arg := range overload.Args {
+				signature = appendCacheField(signature, arg.String())
+			}
+			signature = appendCacheField(signature, overload.Result.String())
 		}
-		signature.WriteString(";")
 	}
-	return signature.String()
+	return signature
 }

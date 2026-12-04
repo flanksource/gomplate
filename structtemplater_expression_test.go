@@ -59,6 +59,33 @@ var _ = Describe("StructTemplater $cel: and $js: strings", func() {
 		Expect(doc.Body).To(Equal("acme!"))
 	})
 
+	It("evaluates list entries and preserves expression results as literal data", func() {
+		doc := &struct {
+			Values map[string]any
+			Typed  map[string][]string
+		}{
+			Values: map[string]any{
+				"items": []any{"$cel: amount + 1", "$cel: '{{ .name }}'", "{{ .name }}"},
+				"nested": map[string]any{
+					"items":       []any{`$cel: ["{{ .name }}", 23]`, "$cel: null"},
+					"{{ .name }}": "$cel: '  {{ .name }}  '",
+					"padding":     "  {{ .name }}  ",
+				},
+			},
+			Typed: map[string][]string{"items": {"$cel: amount + 1"}},
+		}
+		Expect(StructTemplater{Values: expressionEnv}.Walk(doc)).To(Succeed())
+		Expect(doc.Values).To(Equal(map[string]any{
+			"items": []any{int64(22), "{{ .name }}", "acme"},
+			"nested": map[string]any{
+				"items":   []any{[]any{"{{ .name }}", int64(23)}, nil},
+				"acme":    "  {{ .name }}  ",
+				"padding": "  acme  ",
+			},
+		}))
+		Expect(doc.Typed).To(Equal(map[string][]string{"items": {"22"}}))
+	})
+
 	It("renders a missing reference empty when lenient and fails it under OnMissing", func() {
 		lenient := &expressionDoc{Body: "$cel: setup.missing"}
 		Expect(StructTemplater{Values: expressionEnv}.Walk(lenient)).To(Succeed())

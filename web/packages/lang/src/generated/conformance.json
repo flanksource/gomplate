@@ -13,6 +13,18 @@
   },
   {
     "language": "cel",
+    "source": "\"  hi \\n\".trimSpace()",
+    "boundaries": [
+      0,
+      9,
+      10,
+      19,
+      20
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
     "source": "\"\"\"triple \"quoted\" string\"\"\"",
     "boundaries": [
       0
@@ -41,6 +53,18 @@
       23,
       30,
       31
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "\"2023-11-14T10:00:00Z\".date()",
+    "boundaries": [
+      0,
+      22,
+      23,
+      27,
+      28
     ],
     "origin": "CEL.md"
   },
@@ -149,6 +173,30 @@
       14,
       20,
       21
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "\"Hello World\".toLower()",
+    "boundaries": [
+      0,
+      13,
+      14,
+      21,
+      22
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "\"Hello World\".toUpper()",
+    "boundaries": [
+      0,
+      13,
+      14,
+      21,
+      22
     ],
     "origin": "CEL.md"
   },
@@ -323,6 +371,36 @@
       6
     ],
     "origin": "edge-case"
+  },
+  {
+    "language": "cel",
+    "source": "\"a,b,c\".split(\",\", 2)",
+    "boundaries": [
+      0,
+      7,
+      8,
+      13,
+      14,
+      17,
+      19,
+      20
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "\"a1b22c\".replaceAllRegex(\"[0-9]+\", \"-\")",
+    "boundaries": [
+      0,
+      8,
+      9,
+      24,
+      25,
+      33,
+      35,
+      38
+    ],
+    "origin": "CEL.md"
   },
   {
     "language": "cel",
@@ -817,6 +895,21 @@
   },
   {
     "language": "cel",
+    "source": "\"key=value\".replaceAllRegex(\"(\\\\w+)=(\\\\w+)\", \"$2=$1\")",
+    "boundaries": [
+      0,
+      11,
+      12,
+      27,
+      28,
+      43,
+      45,
+      52
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
     "source": "\"name\": \"world\",",
     "boundaries": [
       0,
@@ -825,6 +918,18 @@
       15
     ],
     "origin": "README.md"
+  },
+  {
+    "language": "cel",
+    "source": "\"straße\".toUpper()",
+    "boundaries": [
+      0,
+      8,
+      9,
+      16,
+      17
+    ],
+    "origin": "CEL.md"
   },
   {
     "language": "cel",
@@ -851,6 +956,34 @@
       19,
       20,
       21
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "\"the quick brown fox\".wordWrap(10)",
+    "boundaries": [
+      0,
+      21,
+      22,
+      30,
+      31,
+      33
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "\"the quick brown fox\".wordWrap(10, \"\u003cbr\u003e\")",
+    "boundaries": [
+      0,
+      21,
+      22,
+      30,
+      31,
+      33,
+      35,
+      41
     ],
     "origin": "CEL.md"
   },
@@ -905,6 +1038,34 @@
   },
   {
     "language": "cel",
+    "source": "(1.5).text()",
+    "boundaries": [
+      0,
+      1,
+      4,
+      5,
+      6,
+      10,
+      11
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "1 \u003e 0 ? \"yes\" : \"no\"",
+    "boundaries": [
+      0,
+      2,
+      4,
+      6,
+      8,
+      14,
+      16
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
     "source": "1.toJSON()",
     "boundaries": [
       0,
@@ -954,6 +1115,33 @@
       10,
       12,
       13
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "Age(\"2020-01-01T00:00:00Z\") \u003e duration(\"24h\")",
+    "boundaries": [
+      0,
+      3,
+      4,
+      26,
+      28,
+      30,
+      38,
+      39,
+      44
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "Age(90)",
+    "boundaries": [
+      0,
+      3,
+      4,
+      6
     ],
     "origin": "CEL.md"
   },
@@ -1041,6 +1229,42 @@
   },
   {
     "language": "cel",
+    "source": "Dict([\"a\", 1, \"b\", \"x\"])",
+    "boundaries": [
+      0,
+      4,
+      5,
+      6,
+      9,
+      11,
+      12,
+      14,
+      17,
+      19,
+      22,
+      23
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "Dict([\"a\", 1, \"b\"])",
+    "boundaries": [
+      0,
+      4,
+      5,
+      6,
+      9,
+      11,
+      12,
+      14,
+      17,
+      18
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
     "source": "Docs: catalog.Docs{",
     "boundaries": [
       0,
@@ -1093,6 +1317,78 @@
   },
   {
     "language": "cel",
+    "source": "HumanDuration(duration(\"2h5m\"))",
+    "boundaries": [
+      0,
+      13,
+      14,
+      22,
+      23,
+      29,
+      30
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "HumanDuration(duration(\"49h\"))",
+    "boundaries": [
+      0,
+      13,
+      14,
+      22,
+      23,
+      28,
+      29
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "HumanSize(\"2048\")",
+    "boundaries": [
+      0,
+      9,
+      10,
+      16
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "HumanSize(1073741824)",
+    "boundaries": [
+      0,
+      9,
+      10,
+      20
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "HumanSize(1536)",
+    "boundaries": [
+      0,
+      9,
+      10,
+      14
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "HumanSize(500)",
+    "boundaries": [
+      0,
+      9,
+      10,
+      13
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
     "source": "Intro:       \"Acme evaluates CEL in rule conditions.\",",
     "boundaries": [
       0,
@@ -1124,11 +1420,96 @@
   },
   {
     "language": "cel",
+    "source": "OnMissing: func(ref gomplate.MissingRef) (any, error) {",
+    "boundaries": [
+      0,
+      9,
+      11,
+      15,
+      16,
+      20,
+      28,
+      29,
+      39,
+      41,
+      42,
+      45,
+      47,
+      52,
+      54
+    ],
+    "origin": "GO_TEMPLATE.md"
+  },
+  {
+    "language": "cel",
     "source": "R'raw\\dstring'",
     "boundaries": [
       0
     ],
     "origin": "edge-case"
+  },
+  {
+    "language": "cel",
+    "source": "Semver(\"1.2.3-beta.1+build.5\").minor",
+    "boundaries": [
+      0,
+      6,
+      7,
+      29,
+      30,
+      31
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "Semver(\"1.2.3-beta.1+build.5\").prerelease",
+    "boundaries": [
+      0,
+      6,
+      7,
+      29,
+      30,
+      31
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "SemverCompare(\"\u003c1.0\", \"1.3.0\")",
+    "boundaries": [
+      0,
+      13,
+      14,
+      20,
+      22,
+      29
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "SemverCompare(\"\u003e=1.2.0\", \"1.3.0\")",
+    "boundaries": [
+      0,
+      13,
+      14,
+      23,
+      25,
+      32
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "TOML(\"a = 1\\n[b]\\nc = 'x'\")",
+    "boundaries": [
+      0,
+      4,
+      5,
+      26
+    ],
+    "origin": "CEL.md"
   },
   {
     "language": "cel",
@@ -1153,6 +1534,17 @@
   },
   {
     "language": "cel",
+    "source": "Values: env,",
+    "boundaries": [
+      0,
+      6,
+      8,
+      11
+    ],
+    "origin": "GO_TEMPLATE.md"
+  },
+  {
+    "language": "cel",
     "source": "ValuesProvider: redacting{},",
     "boundaries": [
       0,
@@ -1163,6 +1555,44 @@
       27
     ],
     "origin": "GO_TEMPLATE.md"
+  },
+  {
+    "language": "cel",
+    "source": "YAML(\"a: 1\\nb: [x, y]\")",
+    "boundaries": [
+      0,
+      4,
+      5,
+      22
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "YAMLArray(\"- a\\n- b\")",
+    "boundaries": [
+      0,
+      9,
+      10,
+      20
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "[\"1.10\", \"2.25\"].sum()",
+    "boundaries": [
+      0,
+      1,
+      7,
+      9,
+      15,
+      16,
+      17,
+      20,
+      21
+    ],
+    "origin": "CEL.md"
   },
   {
     "language": "cel",
@@ -1240,6 +1670,22 @@
   },
   {
     "language": "cel",
+    "source": "[\"b\", \"a\"].min()",
+    "boundaries": [
+      0,
+      1,
+      4,
+      6,
+      9,
+      10,
+      11,
+      14,
+      15
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
     "source": "[\"hello\", \"mellow\"].join(\" \")",
     "boundaries": [
       0,
@@ -1291,6 +1737,47 @@
   },
   {
     "language": "cel",
+    "source": "[0] + [1, 2]",
+    "boundaries": [
+      0,
+      1,
+      2,
+      4,
+      6,
+      7,
+      8,
+      10,
+      11
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "[1, 1, 2].hasOnly([1, 2, 3])",
+    "boundaries": [
+      0,
+      1,
+      2,
+      4,
+      5,
+      7,
+      8,
+      9,
+      10,
+      17,
+      18,
+      19,
+      20,
+      22,
+      23,
+      25,
+      26,
+      27
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
     "source": "[1, 2, 2, 3, 3, 3].distinct()",
     "boundaries": [
       0,
@@ -1310,6 +1797,26 @@
       19,
       27,
       28
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "[1, 2, 2, 3].isSorted()",
+    "boundaries": [
+      0,
+      1,
+      2,
+      4,
+      5,
+      7,
+      8,
+      10,
+      11,
+      12,
+      13,
+      21,
+      22
     ],
     "origin": "CEL.md"
   },
@@ -1467,6 +1974,31 @@
       25,
       27,
       28
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "[1, 2, 3, 4].hasAll([2, 3])",
+    "boundaries": [
+      0,
+      1,
+      2,
+      4,
+      5,
+      7,
+      8,
+      10,
+      11,
+      12,
+      13,
+      19,
+      20,
+      21,
+      22,
+      24,
+      25,
+      26
     ],
     "origin": "CEL.md"
   },
@@ -1630,6 +2162,24 @@
   },
   {
     "language": "cel",
+    "source": "[1, 2, 3].first()",
+    "boundaries": [
+      0,
+      1,
+      2,
+      4,
+      5,
+      7,
+      8,
+      9,
+      10,
+      15,
+      16
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
     "source": "[1, 2, 3].fold(e, acc, acc + e)",
     "boundaries": [
       0,
@@ -1652,6 +2202,95 @@
       30
     ],
     "origin": "edge-case"
+  },
+  {
+    "language": "cel",
+    "source": "[1, 2, 3].hasAll([2, 4])",
+    "boundaries": [
+      0,
+      1,
+      2,
+      4,
+      5,
+      7,
+      8,
+      9,
+      10,
+      16,
+      17,
+      18,
+      19,
+      21,
+      22,
+      23
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "[1, 2, 3].hasAny([3, 4])",
+    "boundaries": [
+      0,
+      1,
+      2,
+      4,
+      5,
+      7,
+      8,
+      9,
+      10,
+      16,
+      17,
+      18,
+      19,
+      21,
+      22,
+      23
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "[1, 2, 3].hasExactly([3, 2, 1])",
+    "boundaries": [
+      0,
+      1,
+      2,
+      4,
+      5,
+      7,
+      8,
+      9,
+      10,
+      20,
+      21,
+      22,
+      23,
+      25,
+      26,
+      28,
+      29,
+      30
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "[1, 2, 3].last()",
+    "boundaries": [
+      0,
+      1,
+      2,
+      4,
+      5,
+      7,
+      8,
+      9,
+      10,
+      14,
+      15
+    ],
+    "origin": "CEL.md"
   },
   {
     "language": "cel",
@@ -1705,6 +2344,24 @@
   },
   {
     "language": "cel",
+    "source": "[1, 2, 3].sum()",
+    "boundaries": [
+      0,
+      1,
+      2,
+      4,
+      5,
+      7,
+      8,
+      9,
+      10,
+      13,
+      14
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
     "source": "[1, 2, 3][?2].orValue(5)",
     "boundaries": [
       0,
@@ -1728,6 +2385,41 @@
   },
   {
     "language": "cel",
+    "source": "[1, 2] + [3]",
+    "boundaries": [
+      0,
+      1,
+      2,
+      4,
+      5,
+      7,
+      9,
+      10,
+      11
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "[1, 2].hasExactly([1])",
+    "boundaries": [
+      0,
+      1,
+      2,
+      4,
+      5,
+      6,
+      7,
+      17,
+      18,
+      19,
+      20,
+      21
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
     "source": "[1, 2][?2].orValue(5)",
     "boundaries": [
       0,
@@ -1744,6 +2436,63 @@
       18,
       19,
       20
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "[1, 4].hasOnly([1, 2])",
+    "boundaries": [
+      0,
+      1,
+      2,
+      4,
+      5,
+      6,
+      7,
+      14,
+      15,
+      16,
+      17,
+      19,
+      20,
+      21
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "[1, 5, 3].max()",
+    "boundaries": [
+      0,
+      1,
+      2,
+      4,
+      5,
+      7,
+      8,
+      9,
+      10,
+      13,
+      14
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "[1, 5, 3].min()",
+    "boundaries": [
+      0,
+      1,
+      2,
+      4,
+      5,
+      7,
+      8,
+      9,
+      10,
+      13,
+      14
     ],
     "origin": "CEL.md"
   },
@@ -1886,6 +2635,57 @@
   },
   {
     "language": "cel",
+    "source": "[1].hasAny([])",
+    "boundaries": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      10,
+      11,
+      12,
+      13
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "[1].hasExactly([1, 1])",
+    "boundaries": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      14,
+      15,
+      16,
+      17,
+      19,
+      20,
+      21
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "[3, 1].isSorted()",
+    "boundaries": [
+      0,
+      1,
+      2,
+      4,
+      5,
+      6,
+      7,
+      15,
+      16
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
     "source": "[3, 2, 1].sort()",
     "boundaries": [
       0,
@@ -1923,6 +2723,36 @@
   },
   {
     "language": "cel",
+    "source": "[5, 6].one()",
+    "boundaries": [
+      0,
+      1,
+      2,
+      4,
+      5,
+      6,
+      7,
+      10,
+      11
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "[5].one()",
+    "boundaries": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      7,
+      8
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
     "source": "[[1, 2], [3, 4]].flatten()",
     "boundaries": [
       0,
@@ -1947,6 +2777,19 @@
   },
   {
     "language": "cel",
+    "source": "[].first()",
+    "boundaries": [
+      0,
+      1,
+      2,
+      3,
+      8,
+      9
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
     "source": "[].join(\"/\")",
     "boundaries": [
       0,
@@ -1956,6 +2799,28 @@
       7,
       8,
       11
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "[duration(\"1m\"), duration(\"1s\")].sum()",
+    "boundaries": [
+      0,
+      1,
+      9,
+      10,
+      14,
+      15,
+      17,
+      25,
+      26,
+      30,
+      31,
+      32,
+      33,
+      36,
+      37
     ],
     "origin": "CEL.md"
   },
@@ -1974,6 +2839,35 @@
       19,
       25,
       26
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "[{\"n\": \"b\"}, {\"n\": \"a\"}].sortBy(x, x.n)",
+    "boundaries": [
+      0,
+      1,
+      2,
+      5,
+      7,
+      10,
+      11,
+      13,
+      14,
+      17,
+      19,
+      22,
+      23,
+      24,
+      25,
+      31,
+      32,
+      33,
+      35,
+      36,
+      37,
+      38
     ],
     "origin": "CEL.md"
   },
@@ -2014,6 +2908,22 @@
       7
     ],
     "origin": "README.md"
+  },
+  {
+    "language": "cel",
+    "source": "age(\"2020-01-01T00:00:00Z\") \u003e duration(\"24h\")",
+    "boundaries": [
+      0,
+      3,
+      4,
+      26,
+      28,
+      30,
+      38,
+      39,
+      44
+    ],
+    "origin": "CEL.md"
   },
   {
     "language": "cel",
@@ -2080,6 +2990,32 @@
   },
   {
     "language": "cel",
+    "source": "base64.decodeUrl(\"____\")",
+    "boundaries": [
+      0,
+      6,
+      7,
+      16,
+      17,
+      23
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "base64.decodeUrl(\"aGVsbG8\")",
+    "boundaries": [
+      0,
+      6,
+      7,
+      16,
+      17,
+      26
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
     "source": "base64.encode(\"hello\")",
     "boundaries": [
       0,
@@ -2088,6 +3024,136 @@
       13,
       14,
       21
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "base64.encode(crypto.SHA1Bytes(\"hello\"))",
+    "boundaries": [
+      0,
+      6,
+      7,
+      13,
+      14,
+      20,
+      21,
+      30,
+      31,
+      38,
+      39
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "base64.encode(crypto.SHA256Bytes(\"hello\"))",
+    "boundaries": [
+      0,
+      6,
+      7,
+      13,
+      14,
+      20,
+      21,
+      32,
+      33,
+      40,
+      41
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "base64.encodeUrl(b\"\\xff\\xff\\xff\")",
+    "boundaries": [
+      0,
+      6,
+      7,
+      16,
+      17,
+      32
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "base64.encodeUrl(b\"hello\")",
+    "boundaries": [
+      0,
+      6,
+      7,
+      16,
+      17,
+      25
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "case \"later\":",
+    "boundaries": [
+      0,
+      5,
+      12
+    ],
+    "origin": "GO_TEMPLATE.md"
+  },
+  {
+    "language": "cel",
+    "source": "case \"optional\":",
+    "boundaries": [
+      0,
+      5,
+      15
+    ],
+    "origin": "GO_TEMPLATE.md"
+  },
+  {
+    "language": "cel",
+    "source": "coalesce(\"\", null, \"x\")",
+    "boundaries": [
+      0,
+      8,
+      9,
+      11,
+      13,
+      17,
+      19,
+      22
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "coalesce([], {}, 0)",
+    "boundaries": [
+      0,
+      8,
+      9,
+      10,
+      11,
+      13,
+      14,
+      15,
+      17,
+      18
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "coalesce(obj.?name, \"unknown\")",
+    "boundaries": [
+      0,
+      8,
+      9,
+      12,
+      13,
+      14,
+      18,
+      20,
+      29
     ],
     "origin": "CEL.md"
   },
@@ -2118,6 +3184,36 @@
   },
   {
     "language": "cel",
+    "source": "crypto.SHA224(\"hello\")",
+    "boundaries": [
+      0,
+      6,
+      7,
+      13,
+      14,
+      21
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "crypto.SHA224Bytes(\"hello\").size()",
+    "boundaries": [
+      0,
+      6,
+      7,
+      18,
+      19,
+      26,
+      27,
+      28,
+      32,
+      33
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
     "source": "crypto.SHA256(\"hello\")",
     "boundaries": [
       0,
@@ -2126,6 +3222,246 @@
       13,
       14,
       21
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "crypto.SHA384(\"hello\")",
+    "boundaries": [
+      0,
+      6,
+      7,
+      13,
+      14,
+      21
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "crypto.SHA384Bytes(\"hello\").size()",
+    "boundaries": [
+      0,
+      6,
+      7,
+      18,
+      19,
+      26,
+      27,
+      28,
+      32,
+      33
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "crypto.SHA512(\"hello\")",
+    "boundaries": [
+      0,
+      6,
+      7,
+      13,
+      14,
+      21
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "crypto.SHA512Bytes(\"hello\").size()",
+    "boundaries": [
+      0,
+      6,
+      7,
+      18,
+      19,
+      26,
+      27,
+      28,
+      32,
+      33
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "crypto.SHA512_224(\"hello\")",
+    "boundaries": [
+      0,
+      6,
+      7,
+      17,
+      18,
+      25
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "crypto.SHA512_224Bytes(\"hello\").size()",
+    "boundaries": [
+      0,
+      6,
+      7,
+      22,
+      23,
+      30,
+      31,
+      32,
+      36,
+      37
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "crypto.SHA512_256(\"hello\")",
+    "boundaries": [
+      0,
+      6,
+      7,
+      17,
+      18,
+      25
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "crypto.SHA512_256Bytes(\"hello\").size()",
+    "boundaries": [
+      0,
+      6,
+      7,
+      22,
+      23,
+      30,
+      31,
+      32,
+      36,
+      37
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "data.CSVByColumn([\"name,age\\nAlice,30\\nBob,31\"])",
+    "boundaries": [
+      0,
+      4,
+      5,
+      16,
+      17,
+      18,
+      46,
+      47
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "data.CSVByRow([\"\", \"Alice,30\"])",
+    "boundaries": [
+      0,
+      4,
+      5,
+      13,
+      14,
+      15,
+      17,
+      19,
+      29,
+      30
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "data.CSVByRow([\";\", \"name;age\\nAlice;30\"])",
+    "boundaries": [
+      0,
+      4,
+      5,
+      13,
+      14,
+      15,
+      18,
+      20,
+      40,
+      41
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "data.CSVByRow([\"name,age\\nAlice,30\\nBob,31\"])",
+    "boundaries": [
+      0,
+      4,
+      5,
+      13,
+      14,
+      15,
+      43,
+      44
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "date(\"2023-11-14T23:30:00-02:00\")",
+    "boundaries": [
+      0,
+      4,
+      5,
+      32
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "date(timestamp(\"2023-11-14T10:00:00Z\"))",
+    "boundaries": [
+      0,
+      4,
+      5,
+      14,
+      15,
+      37,
+      38
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "debug(\"count\", size(xs))",
+    "boundaries": [
+      0,
+      5,
+      6,
+      13,
+      15,
+      19,
+      20,
+      22,
+      23
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "debug({\"a\": 1})",
+    "boundaries": [
+      0,
+      5,
+      6,
+      7,
+      10,
+      12,
+      13,
+      14
     ],
     "origin": "CEL.md"
   },
@@ -2206,6 +3542,19 @@
   },
   {
     "language": "cel",
+    "source": "f(\"Hello $(.name)\", person)",
+    "boundaries": [
+      0,
+      1,
+      2,
+      18,
+      20,
+      26
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
     "source": "filepath.Base(\"/home/user/projects/gencel\")",
     "boundaries": [
       0,
@@ -2253,6 +3602,19 @@
       12,
       13,
       29
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "filepath.FromSlash(\"a/b\")",
+    "boundaries": [
+      0,
+      8,
+      9,
+      18,
+      19,
+      24
     ],
     "origin": "CEL.md"
   },
@@ -2356,6 +3718,51 @@
       14,
       15,
       29
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "filepath.ToSlash(\"a/b\")",
+    "boundaries": [
+      0,
+      8,
+      9,
+      16,
+      17,
+      22
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "filepath.VolumeName(\"/a/b\")",
+    "boundaries": [
+      0,
+      8,
+      9,
+      19,
+      20,
+      26
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "first({\"b\": 2, \"a\": 1})",
+    "boundaries": [
+      0,
+      5,
+      6,
+      7,
+      10,
+      12,
+      13,
+      15,
+      18,
+      20,
+      21,
+      22
     ],
     "origin": "CEL.md"
   },
@@ -2465,6 +3872,39 @@
   },
   {
     "language": "cel",
+    "source": "in_business_hours(\"2023-11-14T10:30:00Z\")",
+    "boundaries": [
+      0,
+      17,
+      18,
+      40
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "in_business_hours(\"2023-11-18T10:30:00Z\")",
+    "boundaries": [
+      0,
+      17,
+      18,
+      40
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "isURL(\"../relative-path\")",
+    "boundaries": [
+      0,
+      5,
+      6,
+      24
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
     "source": "jmespath(\"city\", { name: \"John\", age: 30, city: \"NY\" })",
     "boundaries": [
       0,
@@ -2564,6 +4004,80 @@
       49,
       54,
       55
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "json.encode({\"a\": [1, \"x\"]})",
+    "boundaries": [
+      0,
+      4,
+      5,
+      11,
+      12,
+      13,
+      16,
+      18,
+      19,
+      20,
+      22,
+      25,
+      26,
+      27
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "json.parse('123', int).value()",
+    "boundaries": [
+      0,
+      4,
+      5,
+      10,
+      11,
+      16,
+      18,
+      21,
+      22,
+      23,
+      28,
+      29
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "json.parse('{\"a\": 1}').value()",
+    "boundaries": [
+      0,
+      4,
+      5,
+      10,
+      11,
+      21,
+      22,
+      23,
+      28,
+      29
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "json.parse('{bad').hasValue()",
+    "boundaries": [
+      0,
+      4,
+      5,
+      10,
+      11,
+      17,
+      18,
+      19,
+      27,
+      28
     ],
     "origin": "CEL.md"
   },
@@ -3045,6 +4559,51 @@
       6
     ],
     "origin": "README.md"
+  },
+  {
+    "language": "cel",
+    "source": "last({\"b\": 2, \"a\": 1})",
+    "boundaries": [
+      0,
+      4,
+      5,
+      6,
+      9,
+      11,
+      12,
+      14,
+      17,
+      19,
+      20,
+      21
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "lists.range(0)",
+    "boundaries": [
+      0,
+      5,
+      6,
+      11,
+      12,
+      13
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "lists.range(4)",
+    "boundaries": [
+      0,
+      5,
+      6,
+      11,
+      12,
+      13
+    ],
+    "origin": "CEL.md"
   },
   {
     "language": "cel",
@@ -3641,6 +5200,249 @@
   },
   {
     "language": "cel",
+    "source": "math.bitAnd(3u, 2u)",
+    "boundaries": [
+      0,
+      4,
+      5,
+      11,
+      12,
+      14,
+      16,
+      18
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "math.bitAnd(5, 3)",
+    "boundaries": [
+      0,
+      4,
+      5,
+      11,
+      12,
+      13,
+      15,
+      16
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "math.bitNot(0u)",
+    "boundaries": [
+      0,
+      4,
+      5,
+      11,
+      12,
+      14
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "math.bitNot(5)",
+    "boundaries": [
+      0,
+      4,
+      5,
+      11,
+      12,
+      13
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "math.bitOr(1u, 2u)",
+    "boundaries": [
+      0,
+      4,
+      5,
+      10,
+      11,
+      13,
+      15,
+      17
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "math.bitOr(5, 3)",
+    "boundaries": [
+      0,
+      4,
+      5,
+      10,
+      11,
+      12,
+      14,
+      15
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "math.bitShiftLeft(1, 64)",
+    "boundaries": [
+      0,
+      4,
+      5,
+      17,
+      18,
+      19,
+      21,
+      23
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "math.bitShiftLeft(5, 1)",
+    "boundaries": [
+      0,
+      4,
+      5,
+      17,
+      18,
+      19,
+      21,
+      22
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "math.bitShiftRight(-1, 63)",
+    "boundaries": [
+      0,
+      4,
+      5,
+      18,
+      19,
+      20,
+      21,
+      23,
+      25
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "math.bitShiftRight(10, 1)",
+    "boundaries": [
+      0,
+      4,
+      5,
+      18,
+      19,
+      21,
+      23,
+      24
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "math.bitXor(3u, 5u)",
+    "boundaries": [
+      0,
+      4,
+      5,
+      11,
+      12,
+      14,
+      16,
+      18
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "math.bitXor(5, 3)",
+    "boundaries": [
+      0,
+      4,
+      5,
+      11,
+      12,
+      13,
+      15,
+      16
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "math.containsFloat([1, \"2.5\"])",
+    "boundaries": [
+      0,
+      4,
+      5,
+      18,
+      19,
+      20,
+      21,
+      23,
+      28,
+      29
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "math.containsFloat([1, 2.5])",
+    "boundaries": [
+      0,
+      4,
+      5,
+      18,
+      19,
+      20,
+      21,
+      23,
+      26,
+      27
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "math.containsFloat([1, 2])",
+    "boundaries": [
+      0,
+      4,
+      5,
+      18,
+      19,
+      20,
+      21,
+      23,
+      24,
+      25
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "math.containsFloat([2.5])",
+    "boundaries": [
+      0,
+      4,
+      5,
+      18,
+      19,
+      20,
+      23,
+      24
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
     "source": "math.greatest([1, 2, 3, 4, 5])",
     "boundaries": [
       0,
@@ -3701,6 +5503,72 @@
       24,
       25,
       26
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "name: \"$js: first.toUpperCase() + ' ' + last\"",
+    "boundaries": [
+      0,
+      4,
+      6
+    ],
+    "origin": "GO_TEMPLATE.md"
+  },
+  {
+    "language": "cel",
+    "source": "net.ContainsCIDR(\"10.0.0.0/8\", \"10.1.2.3\")",
+    "boundaries": [
+      0,
+      3,
+      4,
+      16,
+      17,
+      29,
+      31,
+      41
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "net.ContainsCIDR(\"10.0.0.0/8\", \"192.168.0.1\")",
+    "boundaries": [
+      0,
+      3,
+      4,
+      16,
+      17,
+      29,
+      31,
+      44
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "net.IsValidIP(\"300.1.1.1\")",
+    "boundaries": [
+      0,
+      3,
+      4,
+      13,
+      14,
+      25
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "net.IsValidIP(\"::1\")",
+    "boundaries": [
+      0,
+      3,
+      4,
+      13,
+      14,
+      19
     ],
     "origin": "CEL.md"
   },
@@ -4285,12 +6153,73 @@
   },
   {
     "language": "cel",
+    "source": "regexp.Split([\"[0-9]+\", \"a1b22c\"])",
+    "boundaries": [
+      0,
+      6,
+      7,
+      12,
+      13,
+      14,
+      22,
+      24,
+      32,
+      33
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "return \"\", nil",
+    "boundaries": [
+      0,
+      7,
+      9,
+      11
+    ],
+    "origin": "GO_TEMPLATE.md"
+  },
+  {
+    "language": "cel",
     "source": "return err",
     "boundaries": [
       0,
       7
     ],
     "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "return gomplate.KeepAction, nil",
+    "boundaries": [
+      0,
+      7,
+      15,
+      16,
+      26,
+      28
+    ],
+    "origin": "GO_TEMPLATE.md"
+  },
+  {
+    "language": "cel",
+    "source": "return nil, fmt.Errorf(\"%s is not defined\", ref.Path)",
+    "boundaries": [
+      0,
+      7,
+      10,
+      12,
+      15,
+      16,
+      22,
+      23,
+      42,
+      44,
+      47,
+      48,
+      52
+    ],
+    "origin": "GO_TEMPLATE.md"
   },
   {
     "language": "cel",
@@ -4327,6 +6256,29 @@
       38
     ],
     "origin": "GO_TEMPLATE.md"
+  },
+  {
+    "language": "cel",
+    "source": "rows.filter(r, r.id == \"a\").one()",
+    "boundaries": [
+      0,
+      4,
+      5,
+      11,
+      12,
+      13,
+      15,
+      16,
+      17,
+      20,
+      23,
+      26,
+      27,
+      28,
+      31,
+      32
+    ],
+    "origin": "CEL.md"
   },
   {
     "language": "cel",
@@ -4519,6 +6471,278 @@
   },
   {
     "language": "cel",
+    "source": "switch ref.Key {",
+    "boundaries": [
+      0,
+      7,
+      10,
+      11,
+      15
+    ],
+    "origin": "GO_TEMPLATE.md"
+  },
+  {
+    "language": "cel",
+    "source": "test.Assert([\"must be positive\", count \u003e 0])",
+    "boundaries": [
+      0,
+      4,
+      5,
+      11,
+      12,
+      13,
+      31,
+      33,
+      39,
+      41,
+      42,
+      43
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "test.Assert([size(items) \u003e 0])",
+    "boundaries": [
+      0,
+      4,
+      5,
+      11,
+      12,
+      13,
+      17,
+      18,
+      23,
+      25,
+      27,
+      28,
+      29
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "test.Fail([\"unsupported kind\"])",
+    "boundaries": [
+      0,
+      4,
+      5,
+      9,
+      10,
+      11,
+      29,
+      30
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "test.IsKind(\"number\", 1)",
+    "boundaries": [
+      0,
+      4,
+      5,
+      11,
+      12,
+      20,
+      22,
+      23
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "test.IsKind(\"string\", \"a\")",
+    "boundaries": [
+      0,
+      4,
+      5,
+      11,
+      12,
+      20,
+      22,
+      25
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "test.Kind(\"a\")",
+    "boundaries": [
+      0,
+      4,
+      5,
+      9,
+      10,
+      13
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "test.Kind(1)",
+    "boundaries": [
+      0,
+      4,
+      5,
+      9,
+      10,
+      11
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "test.Required([\"name is required\", \"\"])",
+    "boundaries": [
+      0,
+      4,
+      5,
+      13,
+      14,
+      15,
+      33,
+      35,
+      37,
+      38
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "test.Required([\"x\"])",
+    "boundaries": [
+      0,
+      4,
+      5,
+      13,
+      14,
+      15,
+      18,
+      19
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "text(42)",
+    "boundaries": [
+      0,
+      4,
+      5,
+      7
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "time.Hour(2) == duration(\"2h\")",
+    "boundaries": [
+      0,
+      4,
+      5,
+      9,
+      10,
+      11,
+      13,
+      16,
+      24,
+      25,
+      29
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "time.InTimeRange(\"2023-11-14T10:30:00Z\", \"09:00\", \"17:00\")",
+    "boundaries": [
+      0,
+      4,
+      5,
+      16,
+      17,
+      39,
+      41,
+      48,
+      50,
+      57
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "time.InTimeRange(timestamp(\"2023-11-14T18:00:00Z\"), \"09:00\", \"17:00\")",
+    "boundaries": [
+      0,
+      4,
+      5,
+      16,
+      17,
+      26,
+      27,
+      49,
+      50,
+      52,
+      59,
+      61,
+      68
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "time.Microsecond(3)",
+    "boundaries": [
+      0,
+      4,
+      5,
+      16,
+      17,
+      18
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "time.Millisecond(250)",
+    "boundaries": [
+      0,
+      4,
+      5,
+      16,
+      17,
+      20
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "time.Minute(30)",
+    "boundaries": [
+      0,
+      4,
+      5,
+      11,
+      12,
+      14
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "time.Nanosecond(7)",
+    "boundaries": [
+      0,
+      4,
+      5,
+      15,
+      16,
+      17
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
     "source": "time.Now()",
     "boundaries": [
       0,
@@ -4571,6 +6795,71 @@
       23,
       25,
       37
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "time.ParseDateTime(\"1700000000\")",
+    "boundaries": [
+      0,
+      4,
+      5,
+      18,
+      19,
+      31
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "time.ParseDateTime(\"2023-11-14\")",
+    "boundaries": [
+      0,
+      4,
+      5,
+      18,
+      19,
+      31
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "time.ParseDateTime(\"2023-11-14T22:13:20Z\")",
+    "boundaries": [
+      0,
+      4,
+      5,
+      18,
+      19,
+      41
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "time.ParseDateTime(\"garbage\")",
+    "boundaries": [
+      0,
+      4,
+      5,
+      18,
+      19,
+      28
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "time.ParseDateTime(\"now-1h\")",
+    "boundaries": [
+      0,
+      4,
+      5,
+      18,
+      19,
+      27
     ],
     "origin": "CEL.md"
   },
@@ -4689,6 +6978,19 @@
       34,
       36,
       54
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "time.Second(5)",
+    "boundaries": [
+      0,
+      4,
+      5,
+      11,
+      12,
+      13
     ],
     "origin": "CEL.md"
   },
@@ -4813,6 +7115,85 @@
   },
   {
     "language": "cel",
+    "source": "toCSV([\";\", rows])",
+    "boundaries": [
+      0,
+      5,
+      6,
+      7,
+      10,
+      12,
+      16,
+      17
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "toCSV([rows])",
+    "boundaries": [
+      0,
+      5,
+      6,
+      7,
+      11,
+      12
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "toTOML(person)",
+    "boundaries": [
+      0,
+      6,
+      7,
+      13
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "toYAML([1, 2])",
+    "boundaries": [
+      0,
+      6,
+      7,
+      8,
+      9,
+      11,
+      12,
+      13
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "toYAML({\"a\": 1})",
+    "boundaries": [
+      0,
+      6,
+      7,
+      8,
+      11,
+      13,
+      14,
+      15
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "total: \"$cel: amount * 12\"",
+    "boundaries": [
+      0,
+      5,
+      7
+    ],
+    "origin": "GO_TEMPLATE.md"
+  },
+  {
+    "language": "cel",
     "source": "true ? \"yes\" : \"no\"",
     "boundaries": [
       0,
@@ -4873,12 +7254,44 @@
   },
   {
     "language": "cel",
+    "source": "type(2.5) in [int, uint, double]",
+    "boundaries": [
+      0,
+      4,
+      5,
+      8,
+      10,
+      13,
+      14,
+      17,
+      19,
+      23,
+      25,
+      31
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
     "source": "type(5)",
     "boundaries": [
       0,
       4,
       5,
       6
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "type(5) == int",
+    "boundaries": [
+      0,
+      4,
+      5,
+      6,
+      8,
+      11
     ],
     "origin": "CEL.md"
   },
@@ -4916,6 +7329,36 @@
   },
   {
     "language": "cel",
+    "source": "url(\"/absolute-path\").getEscapedPath()",
+    "boundaries": [
+      0,
+      3,
+      4,
+      20,
+      21,
+      22,
+      36,
+      37
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "url(\"/path\").getScheme()",
+    "boundaries": [
+      0,
+      3,
+      4,
+      11,
+      12,
+      13,
+      22,
+      23
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
     "source": "urldecode(\"hello+world+%3F\")",
     "boundaries": [
       0,
@@ -4938,6 +7381,113 @@
   },
   {
     "language": "cel",
+    "source": "uuid.HashUUID([\"a\", \"b\"])",
+    "boundaries": [
+      0,
+      4,
+      5,
+      13,
+      14,
+      15,
+      18,
+      20,
+      23,
+      24
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "uuid.HashUUID([\"ab\"])",
+    "boundaries": [
+      0,
+      4,
+      5,
+      13,
+      14,
+      15,
+      19,
+      20
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "uuid.IsValid(\"not-a-uuid\")",
+    "boundaries": [
+      0,
+      4,
+      5,
+      12,
+      13,
+      25
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "uuid.IsValid(\"{6ba7b810-9dad-11d1-80b4-00c04fd430c8}\")",
+    "boundaries": [
+      0,
+      4,
+      5,
+      12,
+      13,
+      53
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "uuid.Nil()",
+    "boundaries": [
+      0,
+      4,
+      5,
+      8,
+      9
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "uuid.Parse(\"urn:uuid:6BA7B810-9DAD-11D1-80B4-00C04FD430C8\")",
+    "boundaries": [
+      0,
+      4,
+      5,
+      10,
+      11,
+      58
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "uuid.V1()",
+    "boundaries": [
+      0,
+      4,
+      5,
+      7,
+      8
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "uuid.V4()",
+    "boundaries": [
+      0,
+      4,
+      5,
+      7,
+      8
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
     "source": "x \u003e 5 \u0026\u0026 y != null",
     "boundaries": [
       0,
@@ -4949,6 +7499,63 @@
       14
     ],
     "origin": "README.md"
+  },
+  {
+    "language": "cel",
+    "source": "yaml.encode({\"a\": 1, \"b\": [\"x\"]})",
+    "boundaries": [
+      0,
+      4,
+      5,
+      11,
+      12,
+      13,
+      16,
+      18,
+      19,
+      21,
+      24,
+      26,
+      27,
+      30,
+      31,
+      32
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "yaml.parse(\"a: 1\").value()",
+    "boundaries": [
+      0,
+      4,
+      5,
+      10,
+      11,
+      17,
+      18,
+      19,
+      24,
+      25
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "yaml.parse(\"a: [\").hasValue()",
+    "boundaries": [
+      0,
+      4,
+      5,
+      10,
+      11,
+      17,
+      18,
+      19,
+      27,
+      28
+    ],
+    "origin": "CEL.md"
   },
   {
     "language": "cel",
@@ -5024,6 +7631,35 @@
       21,
       32,
       33
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "{\"a\": 1, \"b\": 2, \"c\": 3}.pick([\"a\", \"c\"])",
+    "boundaries": [
+      0,
+      1,
+      4,
+      6,
+      7,
+      9,
+      12,
+      14,
+      15,
+      17,
+      20,
+      22,
+      23,
+      24,
+      25,
+      29,
+      30,
+      31,
+      34,
+      36,
+      39,
+      40
     ],
     "origin": "CEL.md"
   },

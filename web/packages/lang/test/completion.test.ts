@@ -184,6 +184,25 @@ describe("lists", () => {
   it("offers a list index in a go template, reached through `index`", () => {
     expect(labels("gomplate", "{{ .pod.spec.containers.")).toEqual(["0"]);
   });
+
+  it("continues from an accepted go-template index and replaces the whole expression", () => {
+    const index = insertFor("gomplate", "{{ .pod.spec.containers.", "0");
+    const text = `{{ print ${index}.`;
+    expect(labels("gomplate", text)).toEqual(["name", "image"]);
+    const item = itemFor("gomplate", `${text}im`, "image");
+    const range = item.range as monaco.IRange;
+    expect([range.startColumn, range.endColumn, item.insertText]).toEqual([
+      "{{ print ".length + 1,
+      text.length + 3,
+      '(index .pod.spec.containers 0 "image")',
+    ]);
+  });
+
+  it("continues through a quoted index key containing punctuation and delimiters", () => {
+    expect(documentItems("gomplate", '{{ (index . "odd) }} \\" key" 0).', () => ({
+      'odd) }} " key': [{ child: 1 }],
+    })).map((item) => item.label)).toEqual(["child"]);
+  });
 });
 
 describe("keys that are not identifiers", () => {
