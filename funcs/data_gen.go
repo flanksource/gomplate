@@ -117,7 +117,7 @@ var dataCSVGen = cel.Function("CSV",
 		},
 		cel.DynType,
 		cel.FunctionBinding(func(args ...ref.Val) ref.Val {
-			list, err := sliceToNative[string](args[0].(ref.Val))
+			list, err := sliceToNative[string](args[0])
 			if err != nil {
 				return types.WrapErr(err)
 			}
@@ -140,7 +140,7 @@ var dataCSVByRowGen = cel.Function("data.CSVByRow",
 		},
 		cel.DynType,
 		cel.FunctionBinding(func(args ...ref.Val) ref.Val {
-			list, err := sliceToNative[string](args[0].(ref.Val))
+			list, err := sliceToNative[string](args[0])
 			if err != nil {
 				return types.WrapErr(err)
 			}
@@ -164,7 +164,7 @@ var dataCSVByColumnGen = cel.Function("data.CSVByColumn",
 		cel.DynType,
 		cel.FunctionBinding(func(args ...ref.Val) ref.Val {
 
-			list, err := sliceToNative[string](args[0].(ref.Val))
+			list, err := sliceToNative[string](args[0])
 			if err != nil {
 				return types.WrapErr(err)
 			}
@@ -185,7 +185,7 @@ var dataToCSVGen = cel.Function("toCSV",
 		},
 		cel.StringType,
 		cel.FunctionBinding(func(args ...ref.Val) ref.Val {
-			list, err := sliceToNative[interface{}](args[0].(ref.Val))
+			list, err := sliceToNative[interface{}](args[0])
 			if err != nil {
 				return types.WrapErr(err)
 			}
@@ -206,7 +206,7 @@ var (
 	mapStrDyn = cel.MapType(cel.StringType, cel.DynType)
 )
 
-func toJson(val ref.Val) ref.Val {
+func toJSON(val ref.Val) ref.Val {
 	var typeDesc reflect.Type
 
 	switch val.Type() {
@@ -240,7 +240,7 @@ var dataToJSONGen = cel.Function("toJSON",
 			cel.DynType,
 		},
 		cel.StringType,
-		cel.UnaryBinding(toJson),
+		cel.UnaryBinding(toJSON),
 	),
 )
 

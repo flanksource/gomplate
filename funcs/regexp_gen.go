@@ -38,7 +38,7 @@ var regexpFindAllGen = cel.Function("regexp.FindAll",
 		cel.FunctionBinding(func(args ...ref.Val) ref.Val {
 
 			var x ReFuncs
-			list, err := sliceToNative[interface{}](args[0].(ref.Val))
+			list, err := sliceToNative[interface{}](args[0])
 			if err != nil {
 				return types.WrapErr(err)
 			}
@@ -135,7 +135,7 @@ var regexpSplitGen = cel.Function("regexp.Split",
 		cel.FunctionBinding(func(args ...ref.Val) ref.Val {
 
 			var x ReFuncs
-			list, err := sliceToNative[interface{}](args[0].(ref.Val))
+			list, err := sliceToNative[interface{}](args[0])
 			if err != nil {
 				return types.WrapErr(err)
 			}
