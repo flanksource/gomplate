@@ -125,7 +125,7 @@ func splitRegex(strVal ref.Val, regexVal ref.Val) ref.Val {
 	if err != nil {
 		return err
 	}
-	return types.DefaultTypeAdapter.NativeToValue(re.Split(str, 0))
+	return types.DefaultTypeAdapter.NativeToValue(re.Split(str, -1))
 }
 
 func replaceAll(args ...ref.Val) ref.Val {

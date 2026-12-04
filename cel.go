@@ -254,7 +254,7 @@ func getGoTemplateCelFunction() cel.EnvOption {
 			cel.StringType,
 			cel.FunctionBinding(func(args ...ref.Val) ref.Val {
 				format := conv.ToString(args[0])
-				data := args[1].Value()
+				data := CELValue(args[1])
 
 				env := map[string]any{}
 				switch v := data.(type) {
