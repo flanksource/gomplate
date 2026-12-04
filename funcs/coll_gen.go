@@ -28,7 +28,7 @@ var typeMapStringAny = reflect.TypeOf(map[string]interface{}{})
 // 		},
 // 		cel.DynType,
 // 		cel.FunctionBinding(func(args ...ref.Val) ref.Val {
-// 			list, err := sliceToNative[interface{}](args[0].(ref.Val))
+// 			list, err := sliceToNative[interface{}](args[0])
 // 			if err != nil {
 // 				return types.WrapErr(err)
 // 			}
@@ -64,7 +64,7 @@ var collDictGen = cel.Function("Dict",
 		},
 		cel.DynType,
 		cel.FunctionBinding(func(args ...ref.Val) ref.Val {
-			list, err := sliceToNative[interface{}](args[0].(ref.Val))
+			list, err := sliceToNative[interface{}](args[0])
 			if err != nil {
 				return types.WrapErr(err)
 			}
@@ -285,7 +285,7 @@ var collJQGen = cel.Function("jq",
 	),
 )
 
-var collJsonPathGen = cel.Function("jsonpath",
+var collJSONPathGen = cel.Function("jsonpath",
 	cel.Overload("jsonpath_string_interface{}",
 		[]*cel.Type{
 			cel.StringType, cel.DynType,

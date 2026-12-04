@@ -17,7 +17,7 @@ var testAssertGen = cel.Function("test.Assert",
 		cel.FunctionBinding(func(args ...ref.Val) ref.Val {
 
 			var x TestFuncs
-			list, err := sliceToNative[interface{}](args[0].(ref.Val))
+			list, err := sliceToNative[interface{}](args[0])
 			if err != nil {
 				return types.WrapErr(err)
 			}
@@ -42,7 +42,7 @@ var testFailGen = cel.Function("test.Fail",
 		cel.FunctionBinding(func(args ...ref.Val) ref.Val {
 
 			var x TestFuncs
-			list, err := sliceToNative[interface{}](args[0].(ref.Val))
+			list, err := sliceToNative[interface{}](args[0])
 			if err != nil {
 				return types.WrapErr(err)
 			}
@@ -67,7 +67,7 @@ var testRequiredGen = cel.Function("test.Required",
 		cel.FunctionBinding(func(args ...ref.Val) ref.Val {
 
 			var x TestFuncs
-			list, err := sliceToNative[interface{}](args[0].(ref.Val))
+			list, err := sliceToNative[interface{}](args[0])
 			if err != nil {
 				return types.WrapErr(err)
 			}

@@ -77,7 +77,7 @@ var randomStringGen = cel.Function("random.String",
 		},
 		cel.DynType,
 		cel.FunctionBinding(func(args ...ref.Val) ref.Val {
-			list, err := sliceToNative[interface{}](args[1].(ref.Val))
+			list, err := sliceToNative[interface{}](args[1])
 			if err != nil {
 				return types.WrapErr(err)
 			}
@@ -103,7 +103,7 @@ var randomItemGen = cel.Function("random.Item",
 		cel.FunctionBinding(func(args ...ref.Val) ref.Val {
 
 			var x RandomFuncs
-			list, err := sliceToNative[interface{}](args[0].(ref.Val))
+			list, err := sliceToNative[interface{}](args[0])
 			if err != nil {
 				return types.WrapErr(err)
 			}
@@ -129,7 +129,7 @@ var randomNumberGen = cel.Function("random.Number",
 		cel.FunctionBinding(func(args ...ref.Val) ref.Val {
 
 			var x RandomFuncs
-			list, err := sliceToNative[interface{}](args[0].(ref.Val))
+			list, err := sliceToNative[interface{}](args[0])
 
 			if err != nil {
 				return types.WrapErr(err)
@@ -156,7 +156,7 @@ var randomFloatGen = cel.Function("random.Float",
 		cel.FunctionBinding(func(args ...ref.Val) ref.Val {
 
 			var x RandomFuncs
-			list, err := sliceToNative[interface{}](args[0].(ref.Val))
+			list, err := sliceToNative[interface{}](args[0])
 			if err != nil {
 				return types.WrapErr(err)
 			}

@@ -53,7 +53,7 @@ var _ = Describe("StructTemplater $cel: and $js: strings", func() {
 
 	It("evaluates with the templater's CelEnvs", func() {
 		shout := cel.Function("shout", cel.Overload("shout_string", []*cel.Type{cel.StringType}, cel.StringType,
-			cel.UnaryBinding(func(v ref.Val) ref.Val { return types.String(v.(types.String) + "!") })))
+			cel.UnaryBinding(func(v ref.Val) ref.Val { return v.(types.String) + "!" })))
 		doc := &expressionDoc{Body: "$cel: shout(name)"}
 		Expect(StructTemplater{Values: expressionEnv, CelEnvs: []cel.EnvOption{shout}}.Walk(doc)).To(Succeed())
 		Expect(doc.Body).To(Equal("acme!"))

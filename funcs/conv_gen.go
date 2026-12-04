@@ -51,7 +51,7 @@ var convToBoolsGen = cel.Function("conv.ToBools",
 		cel.FunctionBinding(func(args ...ref.Val) ref.Val {
 
 			var x ConvFuncs
-			list, err := sliceToNative[interface{}](args[0].(ref.Val))
+			list, err := sliceToNative[interface{}](args[0])
 			if err != nil {
 				return types.WrapErr(err)
 			}
@@ -72,7 +72,7 @@ var convSliceGen = cel.Function("conv.Slice",
 		cel.FunctionBinding(func(args ...ref.Val) ref.Val {
 
 			var x ConvFuncs
-			list, err := sliceToNative[interface{}](args[0].(ref.Val))
+			list, err := sliceToNative[interface{}](args[0])
 			if err != nil {
 				return types.WrapErr(err)
 			}
@@ -144,7 +144,7 @@ var convToInt64sGen = cel.Function("conv.ToInt64s",
 		cel.FunctionBinding(func(args ...ref.Val) ref.Val {
 
 			var x ConvFuncs
-			list, err := sliceToNative[interface{}](args[0].(ref.Val))
+			list, err := sliceToNative[interface{}](args[0])
 			if err != nil {
 				return types.WrapErr(err)
 			}
@@ -165,7 +165,7 @@ var convToIntsGen = cel.Function("conv.ToInts",
 		cel.FunctionBinding(func(args ...ref.Val) ref.Val {
 
 			var x ConvFuncs
-			list, err := sliceToNative[interface{}](args[0].(ref.Val))
+			list, err := sliceToNative[interface{}](args[0])
 			if err != nil {
 				return types.WrapErr(err)
 			}
@@ -203,7 +203,7 @@ var convToFloat64sGen = cel.Function("conv.ToFloat64s",
 		cel.FunctionBinding(func(args ...ref.Val) ref.Val {
 
 			var x ConvFuncs
-			list, err := sliceToNative[interface{}](args[0].(ref.Val))
+			list, err := sliceToNative[interface{}](args[0])
 			if err != nil {
 				return types.WrapErr(err)
 			}
@@ -241,7 +241,7 @@ var convToStringsGen = cel.Function("conv.ToStrings",
 		cel.FunctionBinding(func(args ...ref.Val) ref.Val {
 
 			var x ConvFuncs
-			list, err := sliceToNative[interface{}](args[0].(ref.Val))
+			list, err := sliceToNative[interface{}](args[0])
 			if err != nil {
 				return types.WrapErr(err)
 			}

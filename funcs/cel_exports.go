@@ -23,7 +23,7 @@ var CelEnvOption = []cel.EnvOption{
 	collKeyValToMapGen,
 	collMapToKeyValGen,
 	collJmesPathGen,
-	collJsonPathGen,
+	collJSONPathGen,
 	collXPathGen,
 	celLabelsMatch,
 	celCoalesce,

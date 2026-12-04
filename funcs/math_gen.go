@@ -51,7 +51,7 @@ var mathcontainsFloatGen = cel.Function("math.containsFloat",
 		cel.FunctionBinding(func(args ...ref.Val) ref.Val {
 
 			var x MathFuncs
-			list, err := sliceToNative[interface{}](args[0].(ref.Val))
+			list, err := sliceToNative[interface{}](args[0])
 			if err != nil {
 				return types.WrapErr(err)
 			}
@@ -106,7 +106,7 @@ var mathAddGen = cel.Function("math.Add",
 		cel.FunctionBinding(func(args ...ref.Val) ref.Val {
 
 			var x MathFuncs
-			list, err := sliceToNative[interface{}](args[0].(ref.Val))
+			list, err := sliceToNative[interface{}](args[0])
 			if err != nil {
 				return types.WrapErr(err)
 			}
@@ -127,7 +127,7 @@ var mathMulGen = cel.Function("math.Mul",
 		cel.FunctionBinding(func(args ...ref.Val) ref.Val {
 
 			var x MathFuncs
-			list, err := sliceToNative[interface{}](args[0].(ref.Val))
+			list, err := sliceToNative[interface{}](args[0])
 			if err != nil {
 				return types.WrapErr(err)
 			}
@@ -219,7 +219,7 @@ var mathSeqGen = cel.Function("math.Seq",
 		cel.FunctionBinding(func(args ...ref.Val) ref.Val {
 
 			var x MathFuncs
-			list, err := sliceToNative[interface{}](args[0].(ref.Val))
+			list, err := sliceToNative[interface{}](args[0])
 			if err != nil {
 				return types.WrapErr(err)
 			}
