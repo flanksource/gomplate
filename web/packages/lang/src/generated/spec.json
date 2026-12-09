@@ -5136,6 +5136,20 @@
         ]
       },
       {
+        "name": "xpathUpdate",
+        "overloads": [
+          {
+            "id": "xpathUpdate_string_string_string",
+            "args": [
+              "string",
+              "string",
+              "string"
+            ],
+            "result": "string"
+          }
+        ]
+      },
+      {
         "name": "yaml.encode",
         "namespace": "yaml",
         "overloads": [
@@ -6503,6 +6517,10 @@
       {
         "name": "xpath",
         "signature": "(xpathStr string, xmlStr string) ([]string, error)"
+      },
+      {
+        "name": "xpathUpdate",
+        "signature": "(expression string, document string, value string) (string, error)"
       },
       {
         "name": "yaml",

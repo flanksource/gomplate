@@ -7,6 +7,7 @@ require (
 	github.com/Masterminds/goutils v1.1.1
 	github.com/Masterminds/semver/v3 v3.5.0
 	github.com/antchfx/xmlquery v1.5.2
+	github.com/antchfx/xpath v1.3.9
 	github.com/antlr4-go/antlr/v4 v4.13.1
 	github.com/flanksource/commons v1.64.2
 	github.com/flanksource/is-healthy v1.0.93
@@ -44,7 +45,6 @@ require (
 
 require (
 	cel.dev/expr v0.25.1 // indirect
-	github.com/antchfx/xpath v1.3.9 // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/bsm/gomega v1.27.10 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
