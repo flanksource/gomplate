@@ -60,6 +60,7 @@ func CreateCollFuncs(ctx context.Context) map[string]interface{} {
 	f["jsonpath"] = coll.JSONPath
 	f["jmespath"] = coll.JMESPath
 	f["xpath"] = coll.XPath
+	f["xpathUpdate"] = coll.XPathUpdate
 	return f
 }
 

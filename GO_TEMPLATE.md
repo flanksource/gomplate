@@ -378,6 +378,14 @@ Evaluates an XPath expression against an XML string and returns the inner text o
 {{ xpath "//item" "<list><item>a</item><item>b</item></list>" }}   // [a b]
 ```
 
+### xpathUpdate
+
+Replaces the value of every matching element, attribute, or text node with escaped literal text and returns the XML. Updating an element replaces its children. The function returns an error when the input or selection is invalid or no nodes match.
+
+```
+{{ xpathUpdate "//id" "<order><id>old</id></order>" "new" }}   // <order><id>new</id></order>
+```
+
 ---
 
 ## Convert

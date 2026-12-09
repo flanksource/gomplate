@@ -215,7 +215,8 @@
         "url",
         "urldecode",
         "urlencode",
-        "xpath"
+        "xpath",
+        "xpathUpdate"
       ],
       "keywords": [
         "as",
@@ -772,6 +773,7 @@
         "urlencode",
         "values",
         "xpath",
+        "xpathUpdate",
         "yaml",
         "yamlArray"
       ],
@@ -1117,6 +1119,7 @@
         "urlencode",
         "values",
         "xpath",
+        "xpathUpdate",
         "yaml",
         "yamlArray"
       ],
@@ -1641,6 +1644,7 @@
         "urlencode",
         "values",
         "xpath",
+        "xpathUpdate",
         "yaml",
         "yamlArray"
       ],
@@ -1962,6 +1966,7 @@
         "urlencode",
         "values",
         "xpath",
+        "xpathUpdate",
         "yaml",
         "yamlArray"
       ],

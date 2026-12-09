@@ -25,6 +25,7 @@ var CelEnvOption = []cel.EnvOption{
 	collJmesPathGen,
 	collJSONPathGen,
 	collXPathGen,
+	celXPathUpdate,
 	celLabelsMatch,
 	celCoalesce,
 	celFirst,

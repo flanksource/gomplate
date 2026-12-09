@@ -1279,6 +1279,15 @@ xpath("//b", "<a><b>1</b><b>2</b></a>")           // ["1", "2"]
 xpath("//b", "<a><b>1</b><b>2</b></a>").first()   // "1"
 ```
 
+### xpathUpdate
+
+Replaces the value of each element, attribute, or text node selected by an XPath expression and returns the XML. The replacement is escaped as literal text. Updating an element replaces its children. Invalid XML, invalid XPath, an empty selection, or an unsupported node type returns an error.
+
+```
+xpathUpdate("//id", "<order><id>old</id></order>", "new")   // "<order><id>new</id></order>"
+xpathUpdate("//item/@id", '<item id="old"/>', "new")        // '<item id="new"/>'
+```
+
 ### json.encode
 
 Encodes a CEL value as a compact JSON string.
