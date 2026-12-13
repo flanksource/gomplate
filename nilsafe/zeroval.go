@@ -51,9 +51,11 @@ func (c *zeroValueCall) Eval(ctx interpreter.Activation) ref.Val {
 }
 
 func (c *zeroValueCall) Exec(frame *interpreter.ExecutionFrame) ref.Val {
-	args := c.Args()
-	vals := make([]ref.Val, len(args))
-	for i, arg := range args {
+	if v, ok := argumentValue(frame, c.ID()); ok {
+		return v
+	}
+	vals := make([]ref.Val, len(c.args))
+	for i, arg := range c.args {
 		vals[i] = arg.Exec(frame)
 	}
 	return c.ExecValues(frame, vals)
@@ -91,8 +93,10 @@ func (c *zeroValueEq) Eval(ctx interpreter.Activation) ref.Val {
 }
 
 func (c *zeroValueEq) Exec(frame *interpreter.ExecutionFrame) ref.Val {
-	args := c.Args()
-	lhs, rhs := args[0].Exec(frame), args[1].Exec(frame)
+	if v, ok := argumentValue(frame, c.ID()); ok {
+		return v
+	}
+	lhs, rhs := c.args[0].Exec(frame), c.args[1].Exec(frame)
 
 	lNull := lhs == types.NullValue
 	rNull := rhs == types.NullValue
@@ -118,8 +122,10 @@ func (c *zeroValueNe) Eval(ctx interpreter.Activation) ref.Val {
 }
 
 func (c *zeroValueNe) Exec(frame *interpreter.ExecutionFrame) ref.Val {
-	args := c.Args()
-	lhs, rhs := args[0].Exec(frame), args[1].Exec(frame)
+	if v, ok := argumentValue(frame, c.ID()); ok {
+		return v
+	}
+	lhs, rhs := c.args[0].Exec(frame), c.args[1].Exec(frame)
 
 	lNull := lhs == types.NullValue
 	rNull := rhs == types.NullValue
