@@ -127,6 +127,14 @@ func (c *comparisonCall) Exec(frame *interpreter.ExecutionFrame) ref.Val {
 	return result
 }
 
+// CallValues runs the comparison on operands its caller already evaluated (see nilsafe.ValuesCall).
+func (c *comparisonCall) CallValues(operands []ref.Val) ref.Val {
+	if types.IsError(operands[0]) {
+		return operands[0]
+	}
+	return c.compare(operands[0], operands[1])
+}
+
 func (c *comparisonCall) track(frame *interpreter.ExecutionFrame, left, right, result ref.Val) {
 	if tracker := frame.CostTracker(); tracker != nil {
 		tracker.EvalBinary(frame, c.ID(), c, left, right, result)

@@ -13,7 +13,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -25,6 +27,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	gomplate "github.com/flanksource/gomplate/v4"
+	"github.com/flanksource/gomplate/v4/celscript"
 	"github.com/flanksource/gomplate/v4/coll"
 	"github.com/flanksource/gomplate/v4/genmonarch"
 )
@@ -363,7 +366,15 @@ func evaluateCEL(source string, environment map[string]any, base gomplate.Templa
 	if err != nil {
 		return nil, &EvalError{Message: err.Error()}
 	}
-	if _, issues := env.Compile(source); issues != nil && issues.Err() != nil {
+	script, err := celscript.Transpile(source, slices.Collect(maps.Keys(environment)))
+	if err != nil {
+		return nil, scriptError(err)
+	}
+	if script.Lowered {
+		if _, _, err := script.Compile(env); err != nil {
+			return nil, scriptError(err)
+		}
+	} else if _, issues := env.Compile(source); issues != nil && issues.Err() != nil {
 		return nil, celIssueError(issues)
 	}
 
@@ -372,6 +383,15 @@ func evaluateCEL(source string, environment map[string]any, base gomplate.Templa
 		return nil, &EvalError{Message: err.Error()}
 	}
 	return out, nil
+}
+
+// scriptError points the editor at the first CEL Script error.
+func scriptError(err error) *EvalError {
+	var scriptErr *celscript.Error
+	if !errors.As(err, &scriptErr) {
+		return &EvalError{Message: err.Error()}
+	}
+	return &EvalError{Message: scriptErr.Message, Line: scriptErr.Line, Column: scriptErr.Column}
 }
 
 // celIssueError takes the first issue's position, which is where the editor

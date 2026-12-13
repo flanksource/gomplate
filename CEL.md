@@ -106,6 +106,21 @@ type({"key": "value"}) // "map"
 
 ---
 
+## Statements, variables and loops (CEL Script)
+
+Any expression can also be a script with `let` variables, reassignment, `if`/`else`, `for` loops, `break`, `continue` and `return`. Leaf expressions are plain CEL, and a plain expression runs unchanged. See [CEL Script](docs/content/cel-script.md) for the full reference.
+
+```
+let total = 0
+for item in items {
+  if !item.enabled { continue }
+  total += item.count
+}
+return total
+```
+
+---
+
 ## Handling null types and missing keys
 
 When dealing with CEL objects, a key might not exist or a middle key in a chain might be missing.

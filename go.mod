@@ -9,6 +9,7 @@ require (
 	github.com/antchfx/xmlquery v1.5.2
 	github.com/antchfx/xpath v1.3.9
 	github.com/antlr4-go/antlr/v4 v4.13.1
+	github.com/benbjohnson/immutable v0.4.3
 	github.com/flanksource/commons v1.64.2
 	github.com/flanksource/is-healthy v1.0.93
 	github.com/flanksource/kubectl-neat v1.0.5
