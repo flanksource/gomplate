@@ -22,16 +22,25 @@ func WithZeroValues() Option { return func(c *config) { c.zeroValues = true } }
 // Missing variables, null field access, missing map keys, and out-of-bounds
 // list indices return null instead of errors. Real errors like division by zero,
 // type conversion failures, and regex errors are preserved.
+//
+// Add it last: a wrapped call runs on the arguments the wrapper already evaluated, through the
+// bindings of the environment the library is added to. Functions declared in an environment
+// extended from it later still work, by evaluating their arguments a second time.
 func Library(opts ...Option) cel.EnvOption {
 	cfg := &config{}
 	for _, o := range opts {
 		o(cfg)
 	}
-	return cel.Lib(&library{cfg: cfg})
+	return func(env *cel.Env) (*cel.Env, error) {
+		return cel.Lib(&library{cfg: cfg, env: env})(env)
+	}
 }
 
 type library struct {
 	cfg *config
+	// env is the environment the library was added to; its functions are read when a program
+	// is planned, after every option of that environment has been applied.
+	env *cel.Env
 }
 
 func (*library) LibraryName() string             { return "cel.lib.ext.nilsafe" }
@@ -54,19 +63,24 @@ func (l *library) makeDecorator() interpreter.InterpretableDecoratorV2 {
 			if fn == "coalesce" || fn == "first" || fn == "last" {
 				return i, nil
 			}
+			impl, err := overloadFor(l.env.Functions(), call)
+			if err != nil {
+				return nil, err
+			}
+			bound := boundCall{InterpretableCall: call, impl: impl}
 			if l.cfg.zeroValues {
 				if fn == operators.Equals {
-					return &zeroValueEq{InterpretableCall: call}, nil
+					return &zeroValueEq{bound}, nil
 				}
 				if fn == operators.NotEquals {
-					return &zeroValueNe{InterpretableCall: call}, nil
+					return &zeroValueNe{bound}, nil
 				}
-				return &zeroValueCall{InterpretableCall: call}, nil
+				return &zeroValueCall{bound}, nil
 			}
 			if fn == operators.Equals || fn == operators.NotEquals {
 				return i, nil
 			}
-			return &nilSafeCall{InterpretableCall: call}, nil
+			return &nilSafeCall{bound}, nil
 		}
 		return i, nil
 	}
@@ -102,29 +116,19 @@ func isResolutionError(val ref.Val) bool {
 		strings.Contains(msg, "index out of bounds")
 }
 
-type nilSafeCall struct {
-	interpreter.InterpretableCall
-}
+type nilSafeCall struct{ boundCall }
 
 func (c *nilSafeCall) Eval(ctx interpreter.Activation) ref.Val {
-	return c.eval(
-		func(arg interpreter.InterpretableV2) ref.Val { return arg.Eval(ctx) },
-		func() ref.Val { return c.InterpretableCall.Eval(ctx) },
-	)
+	return interpreter.EvalActivation(ctx, c.Exec)
 }
 
 func (c *nilSafeCall) Exec(frame *interpreter.ExecutionFrame) ref.Val {
-	return c.eval(
-		func(arg interpreter.InterpretableV2) ref.Val { return arg.Exec(frame) },
-		func() ref.Val { return c.InterpretableCall.Exec(frame) },
-	)
-}
-
-func (c *nilSafeCall) eval(evalArg func(interpreter.InterpretableV2) ref.Val, evalCall func() ref.Val) ref.Val {
-	for _, arg := range c.Args() {
-		if evalArg(arg) == types.NullValue {
+	args := c.Args()
+	vals := make([]ref.Val, len(args))
+	for i, arg := range args {
+		if vals[i] = arg.Exec(frame); vals[i] == types.NullValue {
 			return types.NullValue
 		}
 	}
-	return evalCall()
+	return c.callValues(frame, vals)
 }
