@@ -42,36 +42,24 @@ func inferTypeFromPeers(vals []ref.Val, nullIdx int) ref.Type {
 	return types.NullType
 }
 
-type zeroValueCall struct {
-	interpreter.InterpretableCall
-}
+type zeroValueCall struct{ boundCall }
 
 func (c *zeroValueCall) Eval(ctx interpreter.Activation) ref.Val {
-	return c.eval(
-		func(arg interpreter.InterpretableV2) ref.Val { return arg.Eval(ctx) },
-		func() ref.Val { return c.InterpretableCall.Eval(ctx) },
-	)
+	return interpreter.EvalActivation(ctx, c.Exec)
 }
 
 func (c *zeroValueCall) Exec(frame *interpreter.ExecutionFrame) ref.Val {
-	return c.eval(
-		func(arg interpreter.InterpretableV2) ref.Val { return arg.Exec(frame) },
-		func() ref.Val { return c.InterpretableCall.Exec(frame) },
-	)
-}
-
-func (c *zeroValueCall) eval(evalArg func(interpreter.InterpretableV2) ref.Val, evalCall func() ref.Val) ref.Val {
 	args := c.Args()
 	vals := make([]ref.Val, len(args))
 	hasNull := false
 	for i, arg := range args {
-		vals[i] = evalArg(arg)
+		vals[i] = arg.Exec(frame)
 		if vals[i] == types.NullValue {
 			hasNull = true
 		}
 	}
 	if !hasNull {
-		return evalCall()
+		return c.callValues(frame, vals)
 	}
 
 	fn := c.Function()
@@ -94,32 +82,20 @@ func (c *zeroValueCall) eval(evalArg func(interpreter.InterpretableV2) ref.Val, 
 	return dispatchOp(fn, vals)
 }
 
-type zeroValueEq struct {
-	interpreter.InterpretableCall
-}
+type zeroValueEq struct{ boundCall }
 
 func (c *zeroValueEq) Eval(ctx interpreter.Activation) ref.Val {
-	return c.eval(
-		func(arg interpreter.InterpretableV2) ref.Val { return arg.Eval(ctx) },
-		func() ref.Val { return c.InterpretableCall.Eval(ctx) },
-	)
+	return interpreter.EvalActivation(ctx, c.Exec)
 }
 
 func (c *zeroValueEq) Exec(frame *interpreter.ExecutionFrame) ref.Val {
-	return c.eval(
-		func(arg interpreter.InterpretableV2) ref.Val { return arg.Exec(frame) },
-		func() ref.Val { return c.InterpretableCall.Exec(frame) },
-	)
-}
-
-func (c *zeroValueEq) eval(evalArg func(interpreter.InterpretableV2) ref.Val, evalCall func() ref.Val) ref.Val {
 	args := c.Args()
-	lhs, rhs := evalArg(args[0]), evalArg(args[1])
+	lhs, rhs := args[0].Exec(frame), args[1].Exec(frame)
 
 	lNull := lhs == types.NullValue
 	rNull := rhs == types.NullValue
 	if !lNull && !rNull {
-		return evalCall()
+		return c.callValues(frame, []ref.Val{lhs, rhs})
 	}
 	if lNull && rNull {
 		return types.True
@@ -133,32 +109,20 @@ func (c *zeroValueEq) eval(evalArg func(interpreter.InterpretableV2) ref.Val, ev
 	return lhs.Equal(rhs)
 }
 
-type zeroValueNe struct {
-	interpreter.InterpretableCall
-}
+type zeroValueNe struct{ boundCall }
 
 func (c *zeroValueNe) Eval(ctx interpreter.Activation) ref.Val {
-	return c.eval(
-		func(arg interpreter.InterpretableV2) ref.Val { return arg.Eval(ctx) },
-		func() ref.Val { return c.InterpretableCall.Eval(ctx) },
-	)
+	return interpreter.EvalActivation(ctx, c.Exec)
 }
 
 func (c *zeroValueNe) Exec(frame *interpreter.ExecutionFrame) ref.Val {
-	return c.eval(
-		func(arg interpreter.InterpretableV2) ref.Val { return arg.Exec(frame) },
-		func() ref.Val { return c.InterpretableCall.Exec(frame) },
-	)
-}
-
-func (c *zeroValueNe) eval(evalArg func(interpreter.InterpretableV2) ref.Val, evalCall func() ref.Val) ref.Val {
 	args := c.Args()
-	lhs, rhs := evalArg(args[0]), evalArg(args[1])
+	lhs, rhs := args[0].Exec(frame), args[1].Exec(frame)
 
 	lNull := lhs == types.NullValue
 	rNull := rhs == types.NullValue
 	if !lNull && !rNull {
-		return evalCall()
+		return c.callValues(frame, []ref.Val{lhs, rhs})
 	}
 	if lNull && rNull {
 		return types.False
