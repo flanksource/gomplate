@@ -3,7 +3,6 @@ package nilsafe
 import (
 	"slices"
 	"strings"
-	"sync"
 
 	"cel.dev/cel-go/cel"
 	"cel.dev/cel-go/common/operators"
@@ -24,27 +23,16 @@ func WithZeroValues() Option { return func(c *config) { c.zeroValues = true } }
 // Missing variables, null field access, missing map keys, and out-of-bounds
 // list indices return null instead of errors. Real errors like division by zero,
 // type conversion failures, and regex errors are preserved.
-//
-// Add it last: a wrapped call runs on the arguments the wrapper already evaluated, through the
-// bindings of the environment the library is added to. Functions declared in an environment
-// extended from it later still work, by evaluating their arguments a second time.
 func Library(opts ...Option) cel.EnvOption {
 	cfg := &config{}
 	for _, o := range opts {
 		o(cfg)
 	}
-	return func(env *cel.Env) (*cel.Env, error) {
-		return cel.Lib(&library{cfg: cfg, env: env})(env)
-	}
+	return cel.Lib(&library{cfg: cfg})
 }
 
 type library struct {
 	cfg *config
-	// env is the environment the library was added to; its functions are read when a program
-	// is planned, after every option of that environment has been applied.
-	env *cel.Env
-	// bindings caches each declaration's bindings; see bindingsOf.
-	bindings sync.Map
 }
 
 func (*library) LibraryName() string             { return "cel.lib.ext.nilsafe" }
@@ -65,13 +53,9 @@ func (l *library) makeDecorator() interpreter.InterpretableDecoratorV2 {
 		if call, ok := i.(interpreter.InterpretableCall); ok {
 			fn := call.Function()
 			if fn == "coalesce" || fn == "first" || fn == "last" {
-				return i, nil
+				return &argumentCall{call}, nil
 			}
-			impl, err := l.overloadFor(call)
-			if err != nil {
-				return nil, err
-			}
-			bound := boundCall{InterpretableCall: call, impl: impl}
+			bound := boundCall{InterpretableCall: call, args: call.Args()}
 			if l.cfg.zeroValues {
 				if fn == operators.Equals {
 					return &zeroValueEq{bound}, nil
@@ -82,11 +66,17 @@ func (l *library) makeDecorator() interpreter.InterpretableDecoratorV2 {
 				return &zeroValueCall{bound}, nil
 			}
 			if fn == operators.Equals || fn == operators.NotEquals {
-				return i, nil
+				return &argumentCall{call}, nil
 			}
 			return &nilSafeCall{bound}, nil
 		}
-		return i, nil
+		if _, ok := i.(interpreter.InterpretableConst); ok {
+			return i, nil
+		}
+		if ctor, ok := i.(interpreter.InterpretableConstructor); ok {
+			return &argumentConstructor{ctor}, nil
+		}
+		return &argument{i}, nil
 	}
 }
 
@@ -99,6 +89,9 @@ func (a *nilSafeAttr) Eval(ctx interpreter.Activation) ref.Val {
 }
 
 func (a *nilSafeAttr) Exec(frame *interpreter.ExecutionFrame) ref.Val {
+	if v, ok := argumentValue(frame, a.ID()); ok {
+		return v
+	}
 	return nilSafeResolution(a.InterpretableAttribute.Exec(frame))
 }
 
@@ -127,9 +120,11 @@ func (c *nilSafeCall) Eval(ctx interpreter.Activation) ref.Val {
 }
 
 func (c *nilSafeCall) Exec(frame *interpreter.ExecutionFrame) ref.Val {
-	args := c.Args()
-	vals := make([]ref.Val, len(args))
-	for i, arg := range args {
+	if v, ok := argumentValue(frame, c.ID()); ok {
+		return v
+	}
+	vals := make([]ref.Val, len(c.args))
+	for i, arg := range c.args {
 		if vals[i] = arg.Exec(frame); vals[i] == types.NullValue {
 			return types.NullValue
 		}

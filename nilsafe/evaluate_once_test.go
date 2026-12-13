@@ -23,6 +23,9 @@ func TestArgumentsEvaluatedOnce(t *testing.T) {
 		{name: "comparison and equality", expr: "(tick() + 1 > 1) == (tick() < 10)", want: types.True},
 		{name: "member call on a call", expr: "string(tick()).size() + 1", want: types.Int(2)},
 		{name: "varargs", expr: "triple(tick(), tick(), tick())", want: types.Int(3)},
+		{name: "list constructor", expr: "size([tick()])", want: types.Int(1)},
+		{name: "logical expression", expr: "!(tick() == 1 && true)", want: types.False},
+		{name: "equality argument", expr: "!(tick() == 1)", want: types.False},
 	}
 	for _, zeroValues := range []bool{true, false} {
 		for _, tt := range tests {
