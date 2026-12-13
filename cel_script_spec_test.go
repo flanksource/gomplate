@@ -67,6 +67,16 @@ return {"restarts": restarts, "failed": failed, "byTeam": byTeam}`
 		Expect(out).To(Equal(int64(3)))
 	})
 
+	It("reserves statement bindings for scripts with the same input declarations", func() {
+		plain, _, err := checkCELExpression(env, Template{}, currentNativeTypes(), "threshold")
+		Expect(err).NotTo(HaveOccurred())
+		Expect(plain.HasLibrary("gomplate.celscript")).To(BeFalse())
+
+		out, err := RunExpression(env, Template{Expression: "return threshold + 1"})
+		Expect(err).NotTo(HaveOccurred())
+		Expect(out).To(Equal(int64(2)))
+	})
+
 	It("reads missing fields nil-safely unless Strict", func() {
 		script := "let x = pods[0].missing.field\nreturn x"
 		out, err := RunExpression(env, Template{Expression: script})
