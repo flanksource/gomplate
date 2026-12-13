@@ -10,6 +10,7 @@ import (
 	"cel.dev/cel-go/common/types/ref"
 	"cel.dev/cel-go/common/types/traits"
 	"cel.dev/cel-go/interpreter"
+	"github.com/flanksource/gomplate/v4/nilsafe"
 )
 
 // A lowered script is a tree of marker calls, __cs_script__(__cs_block__([...])). The decorator
@@ -134,9 +135,13 @@ func (n *setNode) exec(f *interpreter.ExecutionFrame, s *state) ctrl {
 				s.slots[n.slot] = own(current).(*plist).Add(rhs)
 				return ctrlNext
 			}
+			return n.store(s, n.addValues(f, current, rhs))
 		}
 	}
-	v := n.value.Exec(f)
+	return n.store(s, n.value.Exec(f))
+}
+
+func (n *setNode) store(s *state, v ref.Val) ctrl {
 	if fail(v, s) {
 		return ctrlReturn
 	}
@@ -144,14 +149,27 @@ func (n *setNode) exec(f *interpreter.ExecutionFrame, s *state) ctrl {
 	return ctrlNext
 }
 
+// addValues is `current + rhs` on operands that are already evaluated, through the nil-safe
+// wrapper when there is one, so that rhs is not evaluated a second time.
+func (n *setNode) addValues(f *interpreter.ExecutionFrame, current traits.Lister, rhs ref.Val) ref.Val {
+	if call, ok := n.value.(nilsafe.ValuesExec); ok {
+		return call.ExecValues(f, []ref.Val{current, rhs})
+	}
+	return current.Add(rhs)
+}
+
 func (n *setNode) link(slots map[string]int) { n.slot = slotOf(slots, n.name) }
 
-// pathSetNode writes a value nested in a map or list variable.
+// pathSetNode writes a value nested in a map or list variable. For a compound assignment
+// (update), the value reads the entry's current value as the variable __cs_cur__, so the path is
+// evaluated once.
 type pathSetNode struct {
-	name  string
-	slot  int
-	path  interpreter.InterpretableV2
-	value interpreter.InterpretableV2
+	name    string
+	slot    int
+	path    interpreter.InterpretableV2
+	value   interpreter.InterpretableV2
+	update  bool
+	curSlot int
 }
 
 func (n *pathSetNode) exec(f *interpreter.ExecutionFrame, s *state) ctrl {
@@ -159,14 +177,24 @@ func (n *pathSetNode) exec(f *interpreter.ExecutionFrame, s *state) ctrl {
 	if fail(path, s) {
 		return ctrlReturn
 	}
-	v := n.value.Exec(f)
-	if fail(v, s) {
-		return ctrlReturn
-	}
 	keys := path.(traits.Lister)
 	steps := make([]ref.Val, 0, int(keys.Size().(types.Int)))
 	for it := keys.Iterator(); it.HasNext() == types.True; {
 		steps = append(steps, it.Next())
+	}
+	if n.update {
+		cur := getPath(s.slots[n.slot], steps)
+		if fail(cur, s) {
+			return ctrlReturn
+		}
+		s.slots[n.curSlot] = cur
+	}
+	v := n.value.Exec(f)
+	if n.update {
+		s.slots[n.curSlot] = nil
+	}
+	if fail(v, s) {
+		return ctrlReturn
 	}
 	updated := setPath(s.slots[n.slot], steps, v)
 	if fail(updated, s) {
@@ -176,7 +204,12 @@ func (n *pathSetNode) exec(f *interpreter.ExecutionFrame, s *state) ctrl {
 	return ctrlNext
 }
 
-func (n *pathSetNode) link(slots map[string]int) { n.slot = slotOf(slots, n.name) }
+func (n *pathSetNode) link(slots map[string]int) {
+	n.slot = slotOf(slots, n.name)
+	if n.update {
+		n.curSlot = slotOf(slots, currentVar)
+	}
+}
 
 type ifNode struct {
 	cond      interpreter.InterpretableV2
@@ -204,6 +237,7 @@ func (n *ifNode) link(slots map[string]int) {
 
 // forNode visits list elements (or index and element) and sorted map keys (or key and value).
 type forNode struct {
+	id                 int64
 	key, value         string
 	keySlot, valueSlot int
 	rng                interpreter.InterpretableV2
@@ -219,6 +253,9 @@ func (n *forNode) exec(f *interpreter.ExecutionFrame, s *state) ctrl {
 		if f.CheckInterrupt() {
 			s.ret = types.NewErr("operation interrupted")
 			return ctrlReturn, false
+		}
+		if t := f.CostTracker(); t != nil {
+			t.Qualify(n.id)
 		}
 		if n.value == "" {
 			s.slots[n.keySlot] = k
@@ -314,12 +351,12 @@ func decorate(i interpreter.InterpretableV2) (interpreter.InterpretableV2, error
 			return nil, err
 		}
 		return asStmt(i, &setNode{name: name, value: args[1], append: appendOperand(name, args[1])}), nil
-	case setPathFunc:
+	case setPathFunc, updatePathFunc:
 		name, err := constString(args[0])
 		if err != nil {
 			return nil, err
 		}
-		return asStmt(i, &pathSetNode{name: name, path: args[1], value: args[2]}), nil
+		return asStmt(i, &pathSetNode{name: name, path: args[1], value: args[2], update: call.Function() == updatePathFunc}), nil
 	case ifFunc:
 		then, err := stmtArg(args[1])
 		if err != nil {
@@ -343,7 +380,7 @@ func decorate(i interpreter.InterpretableV2) (interpreter.InterpretableV2, error
 		if err != nil {
 			return nil, err
 		}
-		return asStmt(i, &forNode{key: key, value: value, rng: args[2], body: body}), nil
+		return asStmt(i, &forNode{id: i.ID(), key: key, value: value, rng: args[2], body: body}), nil
 	case breakFunc:
 		return asStmt(i, &jumpNode{c: ctrlBreak}), nil
 	case continueFunc:

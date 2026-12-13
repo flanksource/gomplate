@@ -21,7 +21,7 @@ var _ = Describe("Transpile lowering", func() {
 		Entry("index assignment", "let m = {}; m['k'] = 1; m", nil,
 			`__cs_script__(__cs_block__([__cs_set__("m", ({})), __cs_setpath__("m", [('k')], (1)), __cs_return__((m))]))`, true),
 		Entry("nested compound path assignment", "let m = {}; m.a[k] += 1; m", []string{"k"},
-			`__cs_script__(__cs_block__([__cs_set__("m", ({})), __cs_setpath__("m", ["a", (k)], m["a"][(k)] + (1)), __cs_return__((m))]))`, true),
+			`__cs_script__(__cs_block__([__cs_set__("m", ({})), __cs_updatepath__("m", ["a", (k)], __cs_cur__ + (1)), __cs_return__((m))]))`, true),
 		Entry("if without else", "let x = 0; if c { x = 1 }; x", []string{"c"},
 			`__cs_script__(__cs_block__([__cs_set__("x", (0)), __cs_if__((c), __cs_block__([__cs_set__("x", (1))]), __cs_block__([])), __cs_return__((x))]))`, true),
 		Entry("early return", "if c { return 1 }; return 2", []string{"c"},

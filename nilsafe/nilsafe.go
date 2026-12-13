@@ -1,7 +1,9 @@
 package nilsafe
 
 import (
+	"slices"
 	"strings"
+	"sync"
 
 	"cel.dev/cel-go/cel"
 	"cel.dev/cel-go/common/operators"
@@ -41,6 +43,8 @@ type library struct {
 	// env is the environment the library was added to; its functions are read when a program
 	// is planned, after every option of that environment has been applied.
 	env *cel.Env
+	// bindings caches each declaration's bindings; see bindingsOf.
+	bindings sync.Map
 }
 
 func (*library) LibraryName() string             { return "cel.lib.ext.nilsafe" }
@@ -63,7 +67,7 @@ func (l *library) makeDecorator() interpreter.InterpretableDecoratorV2 {
 			if fn == "coalesce" || fn == "first" || fn == "last" {
 				return i, nil
 			}
-			impl, err := overloadFor(l.env.Functions(), call)
+			impl, err := l.overloadFor(call)
 			if err != nil {
 				return nil, err
 			}
@@ -129,6 +133,19 @@ func (c *nilSafeCall) Exec(frame *interpreter.ExecutionFrame) ref.Val {
 		if vals[i] = arg.Exec(frame); vals[i] == types.NullValue {
 			return types.NullValue
 		}
+	}
+	return c.callValues(frame, vals)
+}
+
+// ValuesExec is implemented by call wrappers that can run on operands their caller has already
+// evaluated, applying the same nil handling as Exec without evaluating the operands again.
+type ValuesExec interface {
+	ExecValues(frame *interpreter.ExecutionFrame, vals []ref.Val) ref.Val
+}
+
+func (c *nilSafeCall) ExecValues(frame *interpreter.ExecutionFrame, vals []ref.Val) ref.Val {
+	if slices.Contains[[]ref.Val, ref.Val](vals, types.NullValue) {
+		return types.NullValue
 	}
 	return c.callValues(frame, vals)
 }

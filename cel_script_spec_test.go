@@ -42,6 +42,17 @@ return {"restarts": restarts, "failed": failed, "byTeam": byTeam}`
 		}))
 	})
 
+	It("reads a missing root inside a script as null in a non-strict template", func() {
+		out, err := RunExpression(env, Template{Expression: "let x = missing.field; x"})
+		Expect(err).NotTo(HaveOccurred())
+		Expect(out).To(BeNil())
+	})
+
+	It("reports a missing root inside a script in a strict template", func() {
+		_, err := RunExpression(env, Template{Expression: "let x = missing.field; x", Strict: true})
+		Expect(err).To(MatchError(ContainSubstring("undeclared reference to 'missing'")))
+	})
+
 	It("runs a $cel: string as a script", func() {
 		tpl, ok := ExpressionTemplate("$cel: let n = 0; for p in pods { if p.restarts > threshold { n += 1 } }; n")
 		Expect(ok).To(BeTrue())

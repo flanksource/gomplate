@@ -19,6 +19,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf16"
 	"unicode/utf8"
 
 	"cel.dev/cel-go/cel"
@@ -368,14 +369,14 @@ func evaluateCEL(source string, environment map[string]any, base gomplate.Templa
 	}
 	script, err := celscript.Transpile(source, slices.Collect(maps.Keys(environment)))
 	if err != nil {
-		return nil, scriptError(err)
+		return nil, scriptError(source, err)
 	}
 	if script.Lowered {
 		if _, _, err := script.Compile(env); err != nil {
-			return nil, scriptError(err)
+			return nil, scriptError(source, err)
 		}
 	} else if _, issues := env.Compile(source); issues != nil && issues.Err() != nil {
-		return nil, celIssueError(issues)
+		return nil, celIssueError(source, issues)
 	}
 
 	out, err := gomplate.RunExpression(environment, tpl)
@@ -386,25 +387,40 @@ func evaluateCEL(source string, environment map[string]any, base gomplate.Templa
 }
 
 // scriptError points the editor at the first CEL Script error.
-func scriptError(err error) *EvalError {
+func scriptError(source string, err error) *EvalError {
 	var scriptErr *celscript.Error
 	if !errors.As(err, &scriptErr) {
 		return &EvalError{Message: err.Error()}
 	}
-	return &EvalError{Message: scriptErr.Message, Line: scriptErr.Line, Column: scriptErr.Column}
+	return &EvalError{
+		Message: scriptErr.Message,
+		Line:    scriptErr.Line,
+		Column:  editorColumn(source, scriptErr.Line, scriptErr.Column),
+	}
 }
 
 // celIssueError takes the first issue's position, which is where the editor
 // should point.
-func celIssueError(issues *cel.Issues) *EvalError {
+func celIssueError(source string, issues *cel.Issues) *EvalError {
 	out := &EvalError{Message: issues.Err().Error()}
 	if errs := issues.Errors(); len(errs) > 0 {
 		out.Message = errs[0].Message
 		out.Line = errs[0].Location.Line()
-		// CEL columns are 0-based; Monaco's are 1-based.
-		out.Column = errs[0].Location.Column() + 1
+		// CEL columns are 0-based runes.
+		out.Column = editorColumn(source, out.Line, errs[0].Location.Column()+1)
 	}
 	return out
+}
+
+// editorColumn converts a 1-based rune column on a 1-based line of source to Monaco's 1-based
+// column, which counts UTF-16 code units: a character outside the BMP is two of them.
+func editorColumn(source string, line, runeColumn int) int {
+	lines := strings.Split(source, "\n")
+	if line < 1 || line > len(lines) {
+		return runeColumn
+	}
+	runes := []rune(lines[line-1])
+	return len(utf16.Encode(runes[:min(max(runeColumn-1, 0), len(runes))])) + 1 + max(runeColumn-1-len(runes), 0)
 }
 
 // parseInput reads the environment. JSON is valid YAML, so one parser serves

@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -36,6 +37,19 @@ func TestRunScript(t *testing.T) {
 	stdout.Reset()
 	assert.Equal(t, 0, run([]string{"-f", path, "-explain", "-e", "let t = counts; t"}, &stdout, &stderr), stderr.String())
 	assert.Equal(t, "__cs_script__(__cs_block__([__cs_set__(\"t\", (counts)), __cs_return__((t))]))\n", stdout.String())
+}
+
+type failingWriter struct{}
+
+func (failingWriter) Write([]byte) (int, error) { return 0, errors.New("closed pipe") }
+
+func TestExplainReportsWriteFailure(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "env.yaml")
+	require.NoError(t, os.WriteFile(path, []byte("a: 1\n"), 0o644))
+
+	var stderr bytes.Buffer
+	assert.Equal(t, 1, run([]string{"-f", path, "-explain", "-e", "let t = 1; t"}, failingWriter{}, &stderr))
+	assert.Contains(t, stderr.String(), "closed pipe")
 }
 
 func TestRun(t *testing.T) {

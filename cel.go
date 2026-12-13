@@ -3,7 +3,9 @@ package gomplate
 import (
 	gocontext "context"
 	"fmt"
+	"maps"
 	"regexp"
+	"slices"
 	"sort"
 	"sync"
 	"sync/atomic"
@@ -156,11 +158,19 @@ func CompileEnvOptions(environment map[string]any, template Template) []cel.EnvO
 	if err != nil {
 		return append(opts, nilSafety(false)...) // the caller's cel.NewEnv over the same options reports this error
 	}
-	parsed, issues := env.Parse(template.Expression)
+	script, err := celscript.Transpile(template.Expression, slices.Collect(maps.Keys(environment)))
+	if err != nil {
+		return append(opts, nilSafety(false)...)
+	}
+	expression, locals := template.Expression, []string(nil)
+	if script.Lowered {
+		expression, locals = script.CEL, script.Vars()
+	}
+	parsed, issues := env.Parse(expression)
 	if issues != nil && issues.Err() != nil {
 		return append(opts, nilSafety(false)...)
 	}
-	opts = append(opts, dynVariables(undeclaredRoots(env, parsed))...)
+	opts = append(opts, dynVariables(undeclaredRoots(env, parsed, locals))...)
 	return append(opts, nilSafety(false)...)
 }
 

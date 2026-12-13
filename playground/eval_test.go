@@ -181,6 +181,15 @@ count: 3
 		Expect(resp.Result).To(Equal("true"))
 	})
 
+	ginkgo.It("reports a script error column in UTF-16 units, as the editor counts them", func() {
+		// The redeclared `let` is the 14th rune but follows an emoji that takes two UTF-16 units.
+		resp, err := run(Request{Language: LanguageCEL, Source: `let s = "😀"; let s = 2; s`})
+		Expect(err).ToNot(HaveOccurred())
+		Expect(resp.Error).ToNot(BeNil())
+		Expect(resp.Error.Message).To(ContainSubstring("already declared"))
+		Expect([]int{resp.Error.Line, resp.Error.Column}).To(Equal([]int{1, 15}))
+	})
+
 	ginkgo.It("surfaces malformed input as an error instead of an empty environment", func() {
 		resp, err := run(Request{Language: LanguageCEL, Source: "a", Input: "{not: [valid"})
 		Expect(err).ToNot(HaveOccurred())

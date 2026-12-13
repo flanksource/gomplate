@@ -1,7 +1,7 @@
 package nilsafe
 
 import (
-	"sync"
+	"slices"
 
 	"cel.dev/cel-go/common/decls"
 	"cel.dev/cel-go/common/functions"
@@ -45,7 +45,7 @@ func (c *boundCall) callValues(frame *interpreter.ExecutionFrame, vals []ref.Val
 			return out
 		}
 	}
-	return c.InterpretableCall.Exec(frame)
+	return c.Exec(frame)
 }
 
 // equalValues is CEL's == (or != when negate) on evaluated operands.
@@ -77,15 +77,21 @@ func applyOverload(id int64, function, overload string, impl *functions.Overload
 	}
 	strict := !impl.NonStrict
 	if strict {
-		var unknown *types.Unknown
-		for _, v := range vals {
-			if types.IsError(v) {
+		if len(vals) == 2 && impl.Binary != nil {
+			if v := binaryPrecedence(vals[0], vals[1]); v != nil {
 				return v, true
 			}
-			unknown, _ = types.MaybeMergeUnknowns(v, unknown)
-		}
-		if unknown != nil {
-			return unknown, true
+		} else {
+			var unknown *types.Unknown
+			for _, v := range vals {
+				if types.IsError(v) {
+					return v, true
+				}
+				unknown, _ = types.MaybeMergeUnknowns(v, unknown)
+			}
+			if unknown != nil {
+				return unknown, true
+			}
 		}
 	}
 	var call func() ref.Val
@@ -115,6 +121,26 @@ func applyOverload(id int64, function, overload string, impl *functions.Overload
 	}
 }
 
+// binaryPrecedence is cel-go's evalBinary ordering for a strict two-operand call: a left error
+// wins, then a left unknown (merged with a right unknown), then a right error or unknown. It
+// returns nil when both operands are plain values.
+func binaryPrecedence(lhs, rhs ref.Val) ref.Val {
+	if types.IsError(lhs) {
+		return lhs
+	}
+	if types.IsUnknown(lhs) {
+		if types.IsUnknown(rhs) {
+			merged, _ := types.MaybeMergeUnknowns(lhs, rhs.(*types.Unknown))
+			return merged
+		}
+		return lhs
+	}
+	if types.IsUnknownOrError(rhs) {
+		return rhs
+	}
+	return nil
+}
+
 func label(id int64, v ref.Val) ref.Val {
 	if err, ok := v.(*types.Err); ok && err.NodeID() == 0 {
 		return types.LabelErrNode(id, err)
@@ -123,12 +149,16 @@ func label(id int64, v ref.Val) ref.Val {
 }
 
 // overloadFor finds the binding the planner chose for call: by overload id, else by function name.
-func overloadFor(fns map[string]*decls.FunctionDecl, call interpreter.InterpretableCall) (*functions.Overload, error) {
-	decl := fns[call.Function()]
+//
+// The by-name binding is only a stand-in for a call the planner left without an overload id. A
+// call with an id that the captured declaration lacks belongs to an overload added to a child
+// environment, which the planned call dispatches itself, so it has no binding here.
+func (l *library) overloadFor(call interpreter.InterpretableCall) (*functions.Overload, error) {
+	decl := l.env.Functions()[call.Function()]
 	if decl == nil {
 		return nil, nil
 	}
-	bindings, err := bindingsOf(decl)
+	bindings, err := l.bindingsOf(decl)
 	if err != nil {
 		return nil, err
 	}
@@ -141,21 +171,22 @@ func overloadFor(fns map[string]*decls.FunctionDecl, call interpreter.Interpreta
 			byName = b
 		}
 	}
+	if id := call.OverloadID(); id != "" && !slices.ContainsFunc(decl.OverloadDecls(), func(o *decls.OverloadDecl) bool { return o.ID() == id }) {
+		return nil, nil
+	}
 	return byName, nil
 }
 
-// bindingsByDecl caches each declaration's bindings: declarations are immutable and shared by
-// every environment extended from the one that declared them.
-var bindingsByDecl sync.Map
-
-func bindingsOf(decl *decls.FunctionDecl) ([]*functions.Overload, error) {
-	if cached, ok := bindingsByDecl.Load(decl); ok {
+// bindingsOf caches each declaration's bindings on the library, so they live only as long as the
+// environments that share it.
+func (l *library) bindingsOf(decl *decls.FunctionDecl) ([]*functions.Overload, error) {
+	if cached, ok := l.bindings.Load(decl); ok {
 		return cached.([]*functions.Overload), nil
 	}
 	bindings, err := decl.Bindings()
 	if err != nil {
 		return nil, err
 	}
-	bindingsByDecl.Store(decl, bindings)
+	l.bindings.Store(decl, bindings)
 	return bindings, nil
 }

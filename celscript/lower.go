@@ -17,8 +17,12 @@ var celReserved = map[string]bool{
 	"void": true, "while": true, "type": true,
 }
 
-// span maps a leaf copied into the generated CEL back to the script.
-type span struct{ gen, src, length int }
+// span maps a leaf copied into the generated CEL back to the script. scope holds the script
+// variables the leaf may read; it is nil for generated text such as an operator.
+type span struct {
+	gen, src, length int
+	scope            map[string]bool
+}
 
 // lowerer writes a script as a tree of statement markers around its leaf expressions, which are
 // copied verbatim, and checks the scoping and control-flow rules on the way.
@@ -29,6 +33,8 @@ type lowerer struct {
 	spans []span
 	// vars are every variable the script declares, which the checker must know.
 	vars map[string]bool
+	// err is the first error found in a leaf, which write-only methods cannot return.
+	err error
 }
 
 type lowerCtx struct {
@@ -56,11 +62,46 @@ func (l *lowerer) write(parts ...string) {
 	}
 }
 
-// leaf writes a script expression in parentheses and records where it came from.
-func (l *lowerer) leaf(e Expr) {
+// leaf writes a script expression in parentheses and records where it came from, and the
+// variables that are in scope for it.
+func (l *lowerer) leaf(c lowerCtx, e Expr) {
+	if at := reservedIdent(e); at >= 0 && l.err == nil {
+		l.err = l.errorf(at, "names starting with %s are reserved", reservedPrefix)
+	}
 	l.write("(")
-	l.spans = append(l.spans, span{gen: l.n, src: e.Offset, length: utf8.RuneCountInString(e.Src)})
+	l.spans = append(l.spans, span{gen: l.n, src: e.Offset, length: utf8.RuneCountInString(e.Src), scope: c.vars})
 	l.write(e.Src, ")")
+}
+
+// operator writes a compound assignment's operator, which the script wrote at src.
+func (l *lowerer) operator(op string, src int) {
+	l.spans = append(l.spans, span{gen: l.n, src: src, length: utf8.RuneCountInString(op)})
+	l.write(op)
+}
+
+// reservedIdent returns the script offset of the first identifier in e that uses the reserved
+// prefix outside a string or a backtick selector, or -1.
+func reservedIdent(e Expr) int {
+	p := &parser{src: []rune(e.Src)}
+	for i := 0; i < len(p.src); {
+		switch c := p.src[i]; {
+		case isQuote(c):
+			end, err := p.skipString(i)
+			if err != nil {
+				return -1
+			}
+			i = end
+		case isIdentRune(c) && !isIdentRune(p.at(i-1)):
+			name := p.peekIdent(i)
+			if strings.HasPrefix(name, reservedPrefix) {
+				return e.Offset + i
+			}
+			i += max(len([]rune(name)), 1)
+		default:
+			i++
+		}
+	}
+	return -1
 }
 
 func (l *lowerer) name(name string) { l.write(fmt.Sprintf("%q", name)) }
@@ -96,7 +137,7 @@ func (l *lowerer) stmt(c lowerCtx, stmt Stmt, tail bool) (lowerCtx, error) {
 		l.write(setFunc, "(")
 		l.name(s.Name)
 		l.write(", ")
-		l.leaf(s.Value)
+		l.leaf(c, s.Value)
 		l.write(")")
 		return c.declare(s.Name), nil
 	case *Assign:
@@ -107,18 +148,20 @@ func (l *lowerer) stmt(c lowerCtx, stmt Stmt, tail bool) (lowerCtx, error) {
 		l.name(s.Name)
 		l.write(", ")
 		if s.Op != "" {
-			l.write(s.Name, " ", s.Op, " ")
+			l.write(s.Name, " ")
+			l.operator(s.Op, s.OpAt)
+			l.write(" ")
 		}
-		l.leaf(s.Value)
+		l.leaf(c, s.Value)
 		l.write(")")
 	case *PathAssign:
 		if err := l.checkAssignable(c, s.Name, s.At); err != nil {
 			return c, err
 		}
-		l.pathAssign(s)
+		l.pathAssign(c, s)
 	case *If:
 		l.write(ifFunc, "(")
-		l.leaf(s.Cond)
+		l.leaf(c, s.Cond)
 		l.write(", ")
 		if err := l.block(c, s.Then, tail); err != nil {
 			return c, err
@@ -141,14 +184,14 @@ func (l *lowerer) stmt(c lowerCtx, stmt Stmt, tail bool) (lowerCtx, error) {
 		}
 	case *Return:
 		l.write(returnFunc, "(")
-		l.leaf(s.Value)
+		l.leaf(c, s.Value)
 		l.write(")")
 	case *ExprStmt:
 		if !tail {
 			return c, l.errorf(s.At, "the value of this expression is unused: assign it, or return it")
 		}
 		l.write(returnFunc, "(")
-		l.leaf(s.Value)
+		l.leaf(c, s.Value)
 		l.write(")")
 	default:
 		return c, l.errorf(stmt.offset(), "unsupported statement %T", stmt)
@@ -156,34 +199,35 @@ func (l *lowerer) stmt(c lowerCtx, stmt Stmt, tail bool) (lowerCtx, error) {
 	return c, nil
 }
 
-func (l *lowerer) pathAssign(s *PathAssign) {
-	l.write(setPathFunc, "(")
+func (l *lowerer) pathAssign(c lowerCtx, s *PathAssign) {
+	fn := setPathFunc
+	if s.Op != "" {
+		fn = updatePathFunc
+		l.vars[currentVar] = true
+	}
+	l.write(fn, "(")
 	l.name(s.Name)
 	l.write(", [")
 	for i, step := range s.Path {
 		if i > 0 {
 			l.write(", ")
 		}
-		l.pathKey(step)
+		l.pathKey(c, step)
 	}
 	l.write("], ")
 	if s.Op != "" {
-		l.write(s.Name)
-		for _, step := range s.Path {
-			l.write("[")
-			l.pathKey(step)
-			l.write("]")
-		}
-		l.write(" ", s.Op, " ")
+		l.write(currentVar, " ")
+		l.operator(s.Op, s.OpAt)
+		l.write(" ")
 	}
-	l.leaf(s.Value)
+	l.leaf(c, s.Value)
 	l.write(")")
 }
 
 // pathKey writes one step of an assignment path as a map key or list index.
-func (l *lowerer) pathKey(step PathStep) {
+func (l *lowerer) pathKey(c lowerCtx, step PathStep) {
 	if step.Key != nil {
-		l.leaf(*step.Key)
+		l.leaf(c, *step.Key)
 		return
 	}
 	l.name(step.Field)
@@ -208,7 +252,7 @@ func (l *lowerer) forLoop(c lowerCtx, s *For) error {
 	l.write(", ")
 	l.name(s.Value)
 	l.write(", ")
-	l.leaf(s.Range)
+	l.leaf(c, s.Range)
 	l.write(", ")
 	body := c.declare(names...)
 	body.inLoop = true

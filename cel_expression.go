@@ -113,7 +113,7 @@ func compileCELProgram(data map[string]any, template Template, nativeTypes *nati
 	var env *cel.Env
 	var ast *cel.Ast
 	if script.Lowered {
-		if env, err = extendedCelEnv(data, template, nativeTypes, nil); err != nil {
+		if env, err = scriptCelEnv(data, template, nativeTypes, script); err != nil {
 			return nil, nil, err
 		}
 		if env, ast, err = script.Compile(env); err != nil {
@@ -161,7 +161,7 @@ func checkCELExpression(data map[string]any, template Template, nativeTypes *nat
 		return nil, nil, oops.With("template", template.Expression).Errorf("issues: %s", issues.String())
 	}
 	if !template.Strict {
-		if undeclared := undeclaredRoots(env, parsed); len(undeclared) > 0 {
+		if undeclared := undeclaredRoots(env, parsed, nil); len(undeclared) > 0 {
 			if env, err = extendedCelEnv(data, template, nativeTypes, undeclared); err != nil {
 				return nil, nil, err
 			}
@@ -172,6 +172,25 @@ func checkCELExpression(data map[string]any, template Template, nativeTypes *nat
 		return nil, nil, oops.With("template", template.Expression).Errorf("issues: %s", issues.String())
 	}
 	return env, checked, nil
+}
+
+// scriptCelEnv is the environment a lowered script is compiled in. A non-strict template also
+// declares the roots its leaf expressions read that neither the environment nor the script
+// declares, so they read as null as in a single expression. A script that does not parse gets
+// none: script.Compile reports the error at its script position.
+func scriptCelEnv(data map[string]any, template Template, nativeTypes *nativeTypeSnapshot, script *celscript.Program) (*cel.Env, error) {
+	env, err := extendedCelEnv(data, template, nativeTypes, nil)
+	if err != nil || template.Strict {
+		return env, err
+	}
+	parsed, issues := env.Parse(script.CEL)
+	if issues != nil && issues.Err() != nil {
+		return env, nil
+	}
+	if undeclared := undeclaredRoots(env, parsed, script.Vars()); len(undeclared) > 0 {
+		return extendedCelEnv(data, template, nativeTypes, undeclared)
+	}
+	return env, nil
 }
 
 var (

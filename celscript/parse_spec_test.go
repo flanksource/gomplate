@@ -69,6 +69,9 @@ var _ = Describe("Parse", func() {
 		Entry("if / else if / else", "if a { 1 } else if b { 2 } else { 3 }", []string{"if a"}),
 		Entry("header map literal in parentheses", `if x == ({}) { 1 } else { 2 }`, []string{"if x == ({})"}),
 		Entry("for with two variables", "for k, v in m { break }", []string{"for k,v in m"}),
+		Entry("backtick selector holding a separator", "let x = a.`b;c`\nx", []string{"let x=a.`b;c`", "x"}),
+		Entry("trailing in continues the expression", "let x = k in\n  xs\nx", []string{"let x=k in\n  xs", "x"}),
+		Entry("comment inside brackets", "let x = [1, // one; }\n  2]\nx", []string{"let x=[1,          \n  2]", "x"}),
 		Entry("comparison is not assignment", "a == b", []string{"a == b"}),
 		Entry("index comparison is not assignment", "a[0] <= b", []string{"a[0] <= b"}),
 	)

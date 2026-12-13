@@ -118,10 +118,10 @@ func ExtractCEL(extra ...cel.EnvOption) (CELSpec, error) {
 
 // isAuthorable reports whether a declared name is one a person can actually
 // type. The checker also declares operators (`_+_`, `_?._`, `_[?_]`), internal
-// helpers (`__not_strictly_false__`) and macro-expansion targets (`cel.@fold*`)
+// helpers (`__not_strictly_false__`, CEL Script's `__cs_*` statement markers) and macro-expansion targets (`cel.@fold*`)
 // as functions; none of them belong in a tokenizer or a completion list.
 func isAuthorable(name string) bool {
-	if name == operators.OldIn || name == operators.OldNotStrictlyFalse {
+	if name == operators.OldIn || name == operators.OldNotStrictlyFalse || strings.HasPrefix(name, "__cs_") {
 		return false
 	}
 	for _, segment := range strings.Split(name, ".") {

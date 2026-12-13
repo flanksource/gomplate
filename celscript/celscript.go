@@ -61,7 +61,7 @@ type Program struct {
 // Transpile parses a CEL Script and lowers it to one CEL expression. inputs are the names of the
 // environment's variables, which a script reads but cannot assign or redeclare.
 func Transpile(src string, inputs []string) (*Program, error) {
-	stmts, err := Parse(src)
+	stmts, separated, err := parse(src)
 	if err != nil {
 		return nil, err
 	}
@@ -69,7 +69,7 @@ func Transpile(src string, inputs []string) (*Program, error) {
 	if len(stmts) == 0 {
 		return nil, newError(runes, 0, "empty script")
 	}
-	if _, ok := stmts[0].(*ExprStmt); ok && len(stmts) == 1 {
+	if _, ok := stmts[0].(*ExprStmt); ok && len(stmts) == 1 && !separated {
 		return &Program{CEL: src, src: runes}, nil
 	}
 	l := &lowerer{src: runes, vars: map[string]bool{}}
@@ -82,6 +82,9 @@ func Transpile(src string, inputs []string) (*Program, error) {
 		return nil, err
 	}
 	l.write(")")
+	if l.err != nil {
+		return nil, l.err
+	}
 	if !returns(stmts) {
 		return nil, l.errorf(len(runes), "missing return: the script must end with an expression or a return on every path")
 	}
@@ -99,11 +102,46 @@ func (p *Program) Compile(env *cel.Env) (*cel.Env, *cel.Ast, error) {
 	if err != nil || !p.Lowered {
 		return dynEnv, ast, err
 	}
+	if err := p.checkScope(dynEnv, ast); err != nil {
+		return nil, nil, err
+	}
 	inferred := inferTypes(ast)
 	if len(inferred) == 0 {
 		return dynEnv, ast, nil
 	}
 	return p.check(env, inferred)
+}
+
+// Vars are the names of the script's own variables, which Compile declares to the checker.
+func (p *Program) Vars() []string { return p.vars }
+
+// checkScope reports a leaf that reads a script variable declared in a block it is not inside:
+// every variable is declared to the checker, so it would otherwise read as null.
+func (p *Program) checkScope(env *cel.Env, checked *cel.Ast) error {
+	declared := map[string]bool{}
+	for _, name := range p.vars {
+		declared[name] = true
+	}
+	tree := checked.NativeRep()
+	gen := []rune(p.CEL)
+	var errs []error
+	FreeRoots(env, tree.Expr(), func(id int64, names []string) {
+		name := names[0]
+		if !declared[name] {
+			return
+		}
+		loc := tree.SourceInfo().GetStartLocation(id)
+		offset := runeOffset(gen, loc.Line(), loc.Column())
+		for _, s := range p.spans {
+			if s.scope != nil && offset >= s.gen && offset < s.gen+s.length {
+				if !s.scope[name] {
+					errs = append(errs, newError(p.src, s.src+offset-s.gen, "%s is not in scope here", name))
+				}
+				return
+			}
+		}
+	})
+	return errors.Join(errs...)
 }
 
 func (p *Program) check(env *cel.Env, inferred map[string]*types.Type) (*cel.Env, *cel.Ast, error) {

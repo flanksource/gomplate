@@ -12,15 +12,18 @@ import (
 
 // The statement markers of lowered CEL. The __cs prefix is reserved in scripts.
 const (
-	scriptFunc   = "__cs_script__"
-	blockFunc    = "__cs_block__"
-	setFunc      = "__cs_set__"
-	setPathFunc  = "__cs_setpath__"
-	ifFunc       = "__cs_if__"
-	forFunc      = "__cs_for__"
-	breakFunc    = "__cs_break__"
-	continueFunc = "__cs_continue__"
-	returnFunc   = "__cs_return__"
+	scriptFunc  = "__cs_script__"
+	blockFunc   = "__cs_block__"
+	setFunc     = "__cs_set__"
+	setPathFunc = "__cs_setpath__"
+	// updatePathFunc is a compound path assignment, whose value reads the entry as currentVar.
+	updatePathFunc = "__cs_updatepath__"
+	currentVar     = "__cs_cur__"
+	ifFunc         = "__cs_if__"
+	forFunc        = "__cs_for__"
+	breakFunc      = "__cs_break__"
+	continueFunc   = "__cs_continue__"
+	returnFunc     = "__cs_return__"
 )
 
 // Library declares the statement markers that lowered scripts are made of, and installs the
@@ -43,6 +46,7 @@ func (library) CompileOptions() []cel.EnvOption {
 		marker(blockFunc, list),
 		marker(setFunc, str, dyn),
 		marker(setPathFunc, str, list, dyn),
+		marker(updatePathFunc, str, list, dyn),
 		marker(ifFunc, dyn, dyn, dyn),
 		marker(forFunc, str, str, dyn, dyn),
 		marker(breakFunc),
