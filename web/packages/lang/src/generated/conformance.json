@@ -3768,6 +3768,18 @@
   },
   {
     "language": "cel",
+    "source": "for item in items {",
+    "boundaries": [
+      0,
+      4,
+      9,
+      12,
+      18
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
     "source": "func (p redacting) Field(receiver reflect.Value, name string) (reflect.Value, bool, error) {",
     "boundaries": [
       0,
@@ -3846,6 +3858,21 @@
       10,
       11,
       15
+    ],
+    "origin": "CEL.md"
+  },
+  {
+    "language": "cel",
+    "source": "if !item.enabled { continue }",
+    "boundaries": [
+      0,
+      3,
+      4,
+      8,
+      9,
+      17,
+      19,
+      28
     ],
     "origin": "CEL.md"
   },
@@ -6256,6 +6283,15 @@
       38
     ],
     "origin": "GO_TEMPLATE.md"
+  },
+  {
+    "language": "cel",
+    "source": "return total",
+    "boundaries": [
+      0,
+      7
+    ],
+    "origin": "CEL.md"
   },
   {
     "language": "cel",

@@ -44,6 +44,10 @@ func staticCelEnvOptions() []cel.EnvOption {
 // CoreCelEnvOptions returns gomplate's own CEL options without any registered
 // extension, so tooling can tell what an opt-in group adds on top of the core.
 func CoreCelEnvOptions() []cel.EnvOption {
+	return append(expressionCelOptions(), celscript.Library())
+}
+
+func expressionCelOptions() []cel.EnvOption {
 	var opts []cel.EnvOption //nolint:prealloc
 	opts = append(opts, funcs.CelEnvOption...)
 	opts = append(opts, Lists(), URLs(), Regex())
@@ -67,7 +71,6 @@ func CoreCelEnvOptions() []cel.EnvOption {
 	opts = append(opts, decimalSumOption())
 	opts = append(opts, statisticsCelOptions()...)
 	opts = append(opts, celvalues.Library())
-	opts = append(opts, celscript.Library())
 	opts = append(opts, cel.RegexProgramSizeLimit(celRegexProgramSizeLimit))
 	return opts
 }
@@ -96,16 +99,13 @@ func init() { resetCelBaseEnvs() }
 // it again from the currently registered extensions.
 func resetCelBaseEnvs() {
 	build := sync.OnceValues(func() (*cel.Env, error) {
-		opts := staticCelEnvOptions()
+		opts := append(expressionCelOptions(), extensionCelOptions()...)
 		opts = append(opts, cel.EagerlyValidateDeclarations(true))
 		return cel.NewEnv(opts...)
 	})
 	celBaseEnv.Store(&build)
 }
 
-// nilSafety returns the options that make a non-strict template nil-safe. They go last: the
-// nil-safe call wrappers run a call on the arguments they already evaluated, through the
-// bindings of the environment the library is added to, so every function must be declared by then.
 func nilSafety(strict bool) []cel.EnvOption {
 	if strict {
 		return nil
@@ -154,7 +154,7 @@ func CompileEnvOptions(environment map[string]any, template Template) []cel.EnvO
 	if template.Strict || template.Expression == "" {
 		return append(opts, nilSafety(template.Strict)...)
 	}
-	env, err := extendedCelEnv(environment, template, nativeTypes, nil)
+	env, err := extendedCelEnv(environment, template, nativeTypes, celDeclarations{})
 	if err != nil {
 		return append(opts, nilSafety(false)...) // the caller's cel.NewEnv over the same options reports this error
 	}

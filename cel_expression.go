@@ -152,7 +152,7 @@ func compileCELProgram(data map[string]any, template Template, nativeTypes *nati
 // parse, so they read as null instead of failing as undeclared references. Strict templates
 // keep the checker's undeclared reference error.
 func checkCELExpression(data map[string]any, template Template, nativeTypes *nativeTypeSnapshot, expression string) (*cel.Env, *cel.Ast, error) {
-	env, err := extendedCelEnv(data, template, nativeTypes, nil)
+	env, err := extendedCelEnv(data, template, nativeTypes, celDeclarations{})
 	if err != nil {
 		return nil, nil, err
 	}
@@ -162,7 +162,7 @@ func checkCELExpression(data map[string]any, template Template, nativeTypes *nat
 	}
 	if !template.Strict {
 		if undeclared := undeclaredRoots(env, parsed, nil); len(undeclared) > 0 {
-			if env, err = extendedCelEnv(data, template, nativeTypes, undeclared); err != nil {
+			if env, err = extendedCelEnv(data, template, nativeTypes, celDeclarations{undeclared: undeclared}); err != nil {
 				return nil, nil, err
 			}
 		}
@@ -179,7 +179,7 @@ func checkCELExpression(data map[string]any, template Template, nativeTypes *nat
 // declares, so they read as null as in a single expression. A script that does not parse gets
 // none: script.Compile reports the error at its script position.
 func scriptCelEnv(data map[string]any, template Template, nativeTypes *nativeTypeSnapshot, script *celscript.Program) (*cel.Env, error) {
-	env, err := extendedCelEnv(data, template, nativeTypes, nil)
+	env, err := extendedCelEnv(data, template, nativeTypes, celDeclarations{script: true})
 	if err != nil || template.Strict {
 		return env, err
 	}
@@ -188,7 +188,7 @@ func scriptCelEnv(data map[string]any, template Template, nativeTypes *nativeTyp
 		return env, nil
 	}
 	if undeclared := undeclaredRoots(env, parsed, script.Vars()); len(undeclared) > 0 {
-		return extendedCelEnv(data, template, nativeTypes, undeclared)
+		return extendedCelEnv(data, template, nativeTypes, celDeclarations{script: true, undeclared: undeclared})
 	}
 	return env, nil
 }
@@ -199,24 +199,37 @@ var (
 	extendedCelEnvBuilds atomic.Int64
 )
 
+type celDeclarations struct {
+	script     bool
+	undeclared []string
+}
+
 // extendedCelEnv layers the per-call declarations over the base environment, plus a dyn
 // variable for each undeclared root. Declarations alone decide the result, so it is cached by
 // them; CelEnvs are opaque and never cached.
-func extendedCelEnv(data map[string]any, template Template, nativeTypes *nativeTypeSnapshot, undeclared []string) (*cel.Env, error) {
+func extendedCelEnv(data map[string]any, template Template, nativeTypes *nativeTypeSnapshot, decls celDeclarations) (*cel.Env, error) {
 	functions := template.celFunctions()
 	base, err := baseCelEnv()
 	if err != nil {
 		return nil, err
 	}
-	options := append(celEnvOptions(data, template, nativeTypes, functions), dynVariables(undeclared)...)
+	options := append(celEnvOptions(data, template, nativeTypes, functions), dynVariables(decls.undeclared)...)
+	// CEL rebuilds every function binding when a caller adds a function. Keep
+	// statement markers out of that dispatcher for plain expressions.
+	if decls.script {
+		options = append(options, celscript.Library())
+	}
 	options = append(options, nilSafety(template.Strict)...)
 	if len(template.CelEnvs) > 0 {
 		return base.Extend(options...)
 	}
 
 	key := celEnvCacheKey(data, template.Strict, nativeTypes.generation, functions)
-	if len(undeclared) > 0 {
-		key += "\x00undeclared:" + strings.Join(undeclared, ",")
+	if decls.script {
+		key += "\x00script"
+	}
+	if len(decls.undeclared) > 0 {
+		key += "\x00undeclared:" + strings.Join(decls.undeclared, ",")
 	}
 	if cached, found := extendedCelEnvCache.Get(key); found {
 		return cached.(*cel.Env), nil
