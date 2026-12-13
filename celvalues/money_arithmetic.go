@@ -79,6 +79,21 @@ func (c *arithmeticCall) Exec(frame *interpreter.ExecutionFrame) ref.Val {
 	return result
 }
 
+// CallValues runs the operator on operands its caller already evaluated (see nilsafe.ValuesCall).
+func (c *arithmeticCall) CallValues(operands []ref.Val) ref.Val {
+	var unknown *types.Unknown
+	for _, operand := range operands {
+		if types.IsError(operand) {
+			return operand
+		}
+		unknown, _ = types.MaybeMergeUnknowns(operand, unknown)
+	}
+	if unknown != nil {
+		return unknown
+	}
+	return c.apply(operands)
+}
+
 func (c *arithmeticCall) apply(operands []ref.Val) ref.Val {
 	if !hasMoney(operands) {
 		return c.nativeArithmetic(operands)

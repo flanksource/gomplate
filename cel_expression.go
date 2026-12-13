@@ -13,6 +13,7 @@ import (
 	"cel.dev/cel-go/common/types"
 	commonsContext "github.com/flanksource/commons/context"
 	"github.com/flanksource/commons/properties"
+	"github.com/flanksource/gomplate/v4/celscript"
 	"github.com/flanksource/gomplate/v4/celvalues"
 	"github.com/patrickmn/go-cache"
 	"github.com/samber/oops"
@@ -105,13 +106,27 @@ func celInput(environment map[string]any, nativeTypes *nativeTypeSnapshot) map[s
 }
 
 func compileCELProgram(data map[string]any, template Template, nativeTypes *nativeTypeSnapshot, trackState bool) (cel.Program, *cel.Ast, error) {
-	expression := strings.ReplaceAll(template.Expression, "\n", " ")
-	if trackState {
-		expression = template.Expression
-	}
-	env, ast, err := checkCELExpression(data, template, nativeTypes, expression)
+	script, err := celscript.Transpile(template.Expression, slices.Collect(maps.Keys(data)))
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, oops.With("template", template.Expression).Wrap(err)
+	}
+	var env *cel.Env
+	var ast *cel.Ast
+	if script.Lowered {
+		if env, err = extendedCelEnv(data, template, nativeTypes, nil); err != nil {
+			return nil, nil, err
+		}
+		if env, ast, err = script.Compile(env); err != nil {
+			return nil, nil, oops.With("template", template.Expression).Wrap(err)
+		}
+	} else {
+		expression := strings.ReplaceAll(template.Expression, "\n", " ")
+		if trackState {
+			expression = template.Expression
+		}
+		if env, ast, err = checkCELExpression(data, template, nativeTypes, expression); err != nil {
+			return nil, nil, err
+		}
 	}
 
 	// OptOptimize folds constants and precompiles regexes while the program is
@@ -171,13 +186,11 @@ var (
 func extendedCelEnv(data map[string]any, template Template, nativeTypes *nativeTypeSnapshot, undeclared []string) (*cel.Env, error) {
 	functions := template.celFunctions()
 	base, err := baseCelEnv()
-	if template.Strict {
-		base, err = strictBaseCelEnv()
-	}
 	if err != nil {
 		return nil, err
 	}
 	options := append(celEnvOptions(data, template, nativeTypes, functions), dynVariables(undeclared)...)
+	options = append(options, nilSafety(template.Strict)...)
 	if len(template.CelEnvs) > 0 {
 		return base.Extend(options...)
 	}

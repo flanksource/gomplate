@@ -5,9 +5,12 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"maps"
 	"os"
+	"slices"
 
 	"github.com/flanksource/gomplate/v4"
+	"github.com/flanksource/gomplate/v4/celscript"
 	"github.com/flanksource/gomplate/v4/js"
 	"github.com/flanksource/gomplate/v4/kubernetes"
 	"github.com/flanksource/gomplate/v4/version"
@@ -74,6 +77,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	fs.StringVar(&file, "file", "", "Path to env yaml/json file")
 	fs.StringVar(&expr, "e", "", "CEL expression to evaluate")
 	fs.StringVar(&expr, "expr", "", "CEL expression to evaluate")
+	explain := fs.Bool("explain", false, "Print the CEL a CEL Script lowers to instead of evaluating it")
 
 	if err := fs.Parse(args); err != nil {
 		return 2
@@ -90,6 +94,16 @@ func run(args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "error: %v\n", err)
 		return 1
+	}
+
+	if *explain {
+		script, err := celscript.Transpile(expr, slices.Collect(maps.Keys(env)))
+		if err != nil {
+			_, _ = fmt.Fprintf(stderr, "error: %v\n", err)
+			return 1
+		}
+		_, _ = fmt.Fprintln(stdout, script.CEL)
+		return 0
 	}
 
 	out, err := gomplate.RunExpression(env, gomplate.Template{Expression: expr})

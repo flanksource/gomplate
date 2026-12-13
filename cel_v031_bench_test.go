@@ -99,7 +99,7 @@ func compileBenchmarkCELProgram(data map[string]any, expression string, optimize
 	if err != nil {
 		return nil, err
 	}
-	env, err := base.Extend(celEnvOptions(data, Template{}, currentNativeTypes(), Template{}.celFunctions())...)
+	env, err := base.Extend(append(celEnvOptions(data, Template{}, currentNativeTypes(), Template{}.celFunctions()), nilSafety(false)...)...)
 	if err != nil {
 		return nil, err
 	}

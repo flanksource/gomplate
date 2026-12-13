@@ -15,6 +15,7 @@ import (
 	"github.com/flanksource/commons/logger"
 
 	"github.com/flanksource/gomplate/v4/celext"
+	"github.com/flanksource/gomplate/v4/celscript"
 	"github.com/flanksource/gomplate/v4/celvalues"
 	"github.com/flanksource/gomplate/v4/conv"
 	"github.com/flanksource/gomplate/v4/funcs"
@@ -64,6 +65,7 @@ func CoreCelEnvOptions() []cel.EnvOption {
 	opts = append(opts, decimalSumOption())
 	opts = append(opts, statisticsCelOptions()...)
 	opts = append(opts, celvalues.Library())
+	opts = append(opts, celscript.Library())
 	opts = append(opts, cel.RegexProgramSizeLimit(celRegexProgramSizeLimit))
 	return opts
 }
@@ -80,35 +82,33 @@ func CoreCelEnvOptions() []cel.EnvOption {
 //
 // Env.Extend uses copy-on-write and never mutates the receiver, so the cached
 // base env is safe to share across goroutines.
-func baseCelEnv() (*cel.Env, error) { return celBaseEnvs.Load().nilSafe() }
+//
+// The base env is strict. Nil-safety is layered last, per call (see nilSafety).
+func baseCelEnv() (*cel.Env, error) { return (*celBaseEnv.Load())() }
 
-func strictBaseCelEnv() (*cel.Env, error) { return celBaseEnvs.Load().strict() }
-
-type celBaseEnvSet struct {
-	strict, nilSafe func() (*cel.Env, error)
-}
-
-var celBaseEnvs atomic.Pointer[celBaseEnvSet]
+var celBaseEnv atomic.Pointer[func() (*cel.Env, error)]
 
 func init() { resetCelBaseEnvs() }
 
-// resetCelBaseEnvs drops the built base environments, so the next expression builds
-// them again from the currently registered extensions.
+// resetCelBaseEnvs drops the built base environment, so the next expression builds
+// it again from the currently registered extensions.
 func resetCelBaseEnvs() {
-	set := &celBaseEnvSet{}
-	set.strict = sync.OnceValues(func() (*cel.Env, error) {
+	build := sync.OnceValues(func() (*cel.Env, error) {
 		opts := staticCelEnvOptions()
 		opts = append(opts, cel.EagerlyValidateDeclarations(true))
 		return cel.NewEnv(opts...)
 	})
-	set.nilSafe = sync.OnceValues(func() (*cel.Env, error) {
-		base, err := set.strict()
-		if err != nil {
-			return nil, err
-		}
-		return base.Extend(nilsafe.Library(nilsafe.WithZeroValues()))
-	})
-	celBaseEnvs.Store(set)
+	celBaseEnv.Store(&build)
+}
+
+// nilSafety returns the options that make a non-strict template nil-safe. They go last: the
+// nil-safe call wrappers run a call on the arguments they already evaluated, through the
+// bindings of the environment the library is added to, so every function must be declared by then.
+func nilSafety(strict bool) []cel.EnvOption {
+	if strict {
+		return nil
+	}
+	return []cel.EnvOption{nilsafe.Library(nilsafe.WithZeroValues())}
 }
 
 // GetCelEnv returns the full set of CEL env options: the static options, any
@@ -120,7 +120,6 @@ func resetCelBaseEnvs() {
 // option set via staticCelEnvOptions.
 func GetCelEnv(environment map[string]any) []cel.EnvOption {
 	opts := staticCelEnvOptions()
-	opts = append(opts, nilsafe.Library(nilsafe.WithZeroValues()))
 	if nativeTypes := currentNativeTypes(); nativeTypes.envOption != nil {
 		opts = append(opts, nativeTypes.envOption)
 	}
@@ -130,7 +129,7 @@ func GetCelEnv(environment map[string]any) []cel.EnvOption {
 		opts = append(opts, cel.Variable(k, cel.DynType))
 	}
 
-	return opts
+	return append(opts, nilSafety(false)...)
 }
 
 // CompileEnvOptions returns the options RunExpressionContext will compile the
@@ -149,22 +148,20 @@ func GetCelEnv(environment map[string]any) []cel.EnvOption {
 func CompileEnvOptions(environment map[string]any, template Template) []cel.EnvOption {
 	nativeTypes := currentNativeTypes()
 	opts := staticCelEnvOptions()
-	if !template.Strict {
-		opts = append(opts, nilsafe.Library(nilsafe.WithZeroValues()))
-	}
 	opts = append(opts, celEnvOptions(environment, template, nativeTypes, template.celFunctions())...)
 	if template.Strict || template.Expression == "" {
-		return opts
+		return append(opts, nilSafety(template.Strict)...)
 	}
 	env, err := extendedCelEnv(environment, template, nativeTypes, nil)
 	if err != nil {
-		return opts // the caller's cel.NewEnv over the same options reports this error
+		return append(opts, nilSafety(false)...) // the caller's cel.NewEnv over the same options reports this error
 	}
 	parsed, issues := env.Parse(template.Expression)
 	if issues != nil && issues.Err() != nil {
-		return opts
+		return append(opts, nilSafety(false)...)
 	}
-	return append(opts, dynVariables(undeclaredRoots(env, parsed))...)
+	opts = append(opts, dynVariables(undeclaredRoots(env, parsed))...)
+	return append(opts, nilSafety(false)...)
 }
 
 // The following identifiers are reserved to allow easier embedding of CEL into a host language.
