@@ -79,13 +79,29 @@ func (p *plist) Get(index ref.Val) ref.Val {
 	return p.l.Get(i)
 }
 
+// listIndex reads a CEL index into a list of the given size. Like cel-go, an unsigned or double
+// index is accepted when it converts to an int64 without loss.
 func listIndex(index ref.Val, size int) (int, ref.Val) {
-	i, ok := index.(types.Int)
-	if !ok {
+	var i int64
+	switch v := index.(type) {
+	case types.Int:
+		i = int64(v)
+	case types.Uint:
+		if uint64(v) > math.MaxInt64 {
+			return 0, types.NewErr("index '%d' out of range in list size '%d'", uint64(v), size)
+		}
+		i = int64(v)
+	case types.Double:
+		f := float64(v)
+		if f != math.Trunc(f) || f < -(1<<63) || f >= 1<<63 {
+			return 0, types.NewErr("unsupported index value %v in list", f)
+		}
+		i = int64(f)
+	default:
 		return 0, types.MaybeNoSuchOverloadErr(index)
 	}
-	if i < 0 || int(i) >= size {
-		return 0, types.NewErr("index out of range: %d", i)
+	if i < 0 || i >= int64(size) {
+		return 0, types.NewErr("index '%d' out of range in list size '%d'", i, size)
 	}
 	return int(i), nil
 }
@@ -147,9 +163,13 @@ func (keyHasher) Hash(key ref.Val) uint32 {
 	case types.Uint:
 		_, _ = fmt.Fprintf(h, "n%d", uint64(k))
 	case types.Double:
-		if f := float64(k); f == math.Trunc(f) && math.Abs(f) < 1<<63 {
+		f := float64(k)
+		switch {
+		case f == math.Trunc(f) && f >= -(1<<63) && f < 1<<63:
 			_, _ = fmt.Fprintf(h, "n%d", int64(f))
-		} else {
+		case f == math.Trunc(f) && f >= 0 && f < 1<<64:
+			_, _ = fmt.Fprintf(h, "n%d", uint64(f))
+		default:
 			_, _ = fmt.Fprintf(h, "f%v", f)
 		}
 	default:
@@ -182,6 +202,33 @@ func own(v ref.Val) ref.Val {
 	default:
 		return v
 	}
+}
+
+// getPath returns the value at path, reading a missing key, an index out of range or a null on
+// the way as null, as nil-safe evaluation reads `target[key]`.
+func getPath(target ref.Val, path []ref.Val) ref.Val {
+	for _, key := range path {
+		if types.IsUnknownOrError(target) || target == types.NullValue {
+			return target
+		}
+		switch t := target.(type) {
+		case traits.Mapper:
+			found, ok := t.Find(key)
+			if !ok {
+				return types.NullValue
+			}
+			target = found
+		case traits.Lister:
+			i, err := listIndex(key, int(t.Size().(types.Int)))
+			if err != nil {
+				return types.NullValue
+			}
+			target = t.Get(types.Int(i))
+		default:
+			return types.NewErr("cannot index a %s, only a map or list", target.Type().TypeName())
+		}
+	}
+	return target
 }
 
 // setPath returns target with the value at path replaced. A missing map entry on the way is

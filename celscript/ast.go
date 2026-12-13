@@ -21,6 +21,7 @@ type (
 	Assign struct {
 		Name  string
 		Op    string
+		OpAt  int
 		Value Expr
 		At    int
 	}
@@ -30,6 +31,7 @@ type (
 		Name  string
 		Path  []PathStep
 		Op    string
+		OpAt  int
 		Value Expr
 		At    int
 	}

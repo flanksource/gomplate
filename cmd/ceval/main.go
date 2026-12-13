@@ -102,7 +102,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 			_, _ = fmt.Fprintf(stderr, "error: %v\n", err)
 			return 1
 		}
-		_, _ = fmt.Fprintln(stdout, script.CEL)
+		if _, err := fmt.Fprintln(stdout, script.CEL); err != nil {
+			_, _ = fmt.Fprintf(stderr, "error: %v\n", err)
+			return 1
+		}
 		return 0
 	}
 

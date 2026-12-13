@@ -24,12 +24,22 @@ var statementKeywords = map[string]bool{"let": true, "if": true, "for": true, "r
 type parser struct {
 	src []rune
 	pos int
+	// separated is set when a `;` statement separator was read.
+	separated bool
 }
 
 // Parse parses a CEL Script into its statements.
 func Parse(src string) ([]Stmt, error) {
+	stmts, _, err := parse(src)
+	return stmts, err
+}
+
+// parse is Parse that also reports whether the script used a `;` separator, which a script of a
+// single expression cannot pass through to CEL as it is.
+func parse(src string) ([]Stmt, bool, error) {
 	p := &parser{src: []rune(src)}
-	return p.parseBlock(false)
+	stmts, err := p.parseBlock(false)
+	return stmts, p.separated, err
 }
 
 func (p *parser) errorf(at int, format string, args ...any) error {
@@ -117,9 +127,9 @@ func (p *parser) parseStmt() (Stmt, error) {
 			return nil, err
 		}
 		if len(a.path) > 0 {
-			return &PathAssign{Name: a.name, Path: a.path, Op: a.op, Value: value, At: start}, nil
+			return &PathAssign{Name: a.name, Path: a.path, Op: a.op, OpAt: a.opAt, Value: value, At: start}, nil
 		}
-		return &Assign{Name: a.name, Op: a.op, Value: value, At: start}, nil
+		return &Assign{Name: a.name, Op: a.op, OpAt: a.opAt, Value: value, At: start}, nil
 	}
 	value, err := p.readExpr(modeGreedy)
 	return &ExprStmt{Value: value, At: start}, err
@@ -210,6 +220,7 @@ type assignment struct {
 	name     string
 	path     []PathStep
 	op       string
+	opAt     int
 	rhsStart int
 }
 
@@ -248,7 +259,7 @@ func (p *parser) detectAssign(start int) (assignment, bool, error) {
 	case c == '=' && p.at(q+1) != '=':
 		a.rhsStart = q + 1
 	case strings.ContainsRune("+-*/%", c) && c != 0 && p.at(q+1) == '=':
-		a.op, a.rhsStart = string(c), q+2
+		a.op, a.opAt, a.rhsStart = string(c), q, q+2
 	default:
 		return assignment{}, false, nil
 	}
@@ -259,17 +270,17 @@ func (p *parser) detectAssign(start int) (assignment, bool, error) {
 func (p *parser) readExpr(mode exprMode) (Expr, error) {
 	p.skipSpaceAndComments()
 	start, depth := p.pos, 0
-	var lastSig rune
+	lastSig := -1
 loop:
 	for !p.eof() {
 		c := p.src[p.pos]
 		switch {
-		case c == '"' || c == '\'':
+		case isQuote(c):
 			end, err := p.skipString(p.pos)
 			if err != nil {
 				return Expr{}, err
 			}
-			p.pos, lastSig = end, c
+			p.pos, lastSig = end, end-1
 			continue
 		case p.atComment(p.pos):
 			p.skipComment()
@@ -292,7 +303,7 @@ loop:
 			break loop
 		}
 		if !unicode.IsSpace(c) {
-			lastSig = c
+			lastSig = p.pos
 		}
 		p.pos++
 	}
@@ -312,7 +323,7 @@ func (p *parser) leaf(start, end int) Expr {
 	out := make([]rune, 0, end-start)
 	for i := start; i < end; {
 		c := p.src[i]
-		if c == '"' || c == '\'' {
+		if isQuote(c) {
 			stop, err := p.skipString(i)
 			if err != nil {
 				stop = end
@@ -341,13 +352,21 @@ func (p *parser) leaf(start, end int) Expr {
 	return Expr{Src: strings.TrimRightFunc(string(out), unicode.IsSpace), Offset: start}
 }
 
-func (p *parser) endsAtNewline(mode exprMode, lastSig rune) bool {
+// endsAtNewline decides whether the newline at p.pos ends the expression; lastSig is the position
+// of the last significant rune before it, or -1.
+func (p *parser) endsAtNewline(mode exprMode, lastSig int) bool {
 	next := p.nextLineStart(p.pos + 1)
 	if mode == modeGreedy {
 		return next >= len(p.src) || p.at(next) == '}' || p.startsStatement(next)
 	}
-	if lastSig != 0 && strings.ContainsRune("+-*/%&|<>=!?:,.", lastSig) {
-		return false
+	if lastSig >= 0 {
+		last := p.src[lastSig]
+		if strings.ContainsRune("+-*/%&|<>=!?:,.", last) {
+			return false
+		}
+		if last == 'n' && p.at(lastSig-1) == 'i' && !isIdentRune(p.at(lastSig-2)) {
+			return false
+		}
 	}
 	if next >= len(p.src) {
 		return true
@@ -386,10 +405,10 @@ func (p *parser) nextLineStart(i int) int {
 func (p *parser) skipString(i int) (int, error) {
 	quote, start := p.src[i], i
 	j := i
-	for j > 0 && i-j < 2 && strings.ContainsRune("rRbB", p.src[j-1]) {
+	for quote != '`' && j > 0 && i-j < 2 && strings.ContainsRune("rRbB", p.src[j-1]) {
 		j--
 	}
-	raw := j < i && !isIdentRune(p.at(j-1)) && strings.ContainsAny(string(p.src[j:i]), "rR")
+	raw := quote == '`' || j < i && !isIdentRune(p.at(j-1)) && strings.ContainsAny(string(p.src[j:i]), "rR")
 	triple := p.at(i+1) == quote && p.at(i+2) == quote
 	if triple {
 		i += 3
@@ -417,13 +436,20 @@ func (p *parser) skipBracket(i int) (int, error) {
 	open, depth := i, 0
 	for i < len(p.src) {
 		switch p.src[i] {
-		case '"', '\'':
+		case '"', '\'', '`':
 			end, err := p.skipString(i)
 			if err != nil {
 				return 0, err
 			}
 			i = end
 			continue
+		case '/':
+			if p.atComment(i) {
+				for i < len(p.src) && p.src[i] != '\n' {
+					i++
+				}
+				continue
+			}
 		case '(', '[', '{':
 			depth++
 		case ')', ']', '}':
@@ -474,6 +500,7 @@ func (p *parser) skipSeparators() {
 			return
 		}
 		p.pos++
+		p.separated = true
 	}
 }
 
@@ -487,6 +514,10 @@ func (p *parser) peekIdent(i int) string {
 	}
 	return string(p.src[i:j])
 }
+
+// isQuote reports whether c opens a string or a backtick-escaped field selector, which both end
+// only at their own closing quote.
+func isQuote(c rune) bool { return c == '"' || c == '\'' || c == '`' }
 
 func isIdentRune(c rune) bool {
 	return c == '_' || c < unicode.MaxASCII && (unicode.IsLetter(c) || unicode.IsDigit(c))

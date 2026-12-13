@@ -31,7 +31,7 @@ func inferTypes(checked *cel.Ast) map[string]*types.Type {
 		switch call.FunctionName() {
 		case setFunc:
 			assign(literalName(args[0]), tree.GetType(args[1].ID()))
-		case setPathFunc:
+		case setPathFunc, updatePathFunc:
 			untyped[literalName(args[0])] = true
 		case forFunc:
 			key, value := literalName(args[0]), literalName(args[1])

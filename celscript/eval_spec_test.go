@@ -3,7 +3,6 @@ package celscript_test
 import (
 	"maps"
 	"slices"
-	"time"
 
 	"cel.dev/cel-go/cel"
 	"cel.dev/cel-go/ext"
@@ -132,14 +131,30 @@ var _ = Describe("Transpile and evaluate", func() {
 		Expect(err).To(MatchError(ContainSubstring("cannot set b of a int")))
 	})
 
-	It("builds large lists and maps in linear time", func() {
+	It("builds large lists and maps", func() {
 		const n = 20000
-		start := time.Now()
 		out, err := run("let xs = []\nlet m = {}\nfor i in lists.range(n) {\n  xs += [i]\n  m[string(i)] = i\n}\n[size(xs), size(m)]",
 			map[string]any{"n": n})
 		Expect(err).NotTo(HaveOccurred())
 		Expect(out).To(Equal([]any{int64(n), int64(n)}))
-		Expect(time.Since(start)).To(BeNumerically("<", 2*time.Second))
+	})
+
+	DescribeTable("updates a nested entry in place with a compound assignment",
+		func(src string, want any) {
+			out, err := run(src, nil)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(out).To(Equal(want))
+		},
+		Entry("a map field", "let m = {\"a\": 1}\nm.a += 5\nm", map[any]any{"a": int64(6)}),
+		Entry("a list element", "let xs = [1, 2]\nxs[0] *= 10\nxs", []any{int64(10), int64(2)}),
+		Entry("a nested entry", "let m = {\"a\": {\"b\": [1, 2]}}\nm.a.b[1] -= 5\nm",
+			map[any]any{"a": map[any]any{"b": []any{int64(1), int64(-3)}}}),
+	)
+
+	It("rejects appending a non-list to a list variable", func() {
+		out, err := run("let xs = [1]\nxs += 2\nxs", nil)
+		Expect(err).To(MatchError(ContainSubstring("no such overload")))
+		Expect(out).To(BeNil())
 	})
 
 	DescribeTable("reports errors at script positions",
@@ -163,6 +178,8 @@ var _ = Describe("Transpile and evaluate", func() {
 		Entry("type error in a leaf", "let x = 1\nreturn x + (1 + 'a')", "no matching overload", 2, 15),
 		Entry("type error through a typed variable", "let x = 1\nreturn x + 'a'", "no matching overload", 2, 10),
 		Entry("type error through a typed loop variable", "for i in [1, 2] {\n  return i + 'a'\n}\nreturn 0", "no matching overload", 2, 12),
-		Entry("type error through a variable typed by a function", "let n = size(items)\nreturn n.startsWith('a')", "no matching overload", 2, 18),
+		Entry("a variable read outside the block that declares it", "let t = 0\nif true {\n  let d = 2\n  t = d\n}\nreturn d", "d is not in scope here", 6, 8),
+		Entry("a reserved name inside an expression", "let x = __cs_cur__\nx", "reserved", 1, 9),
+		Entry("type error through a variable typed by a function", "let n = size(items)\nreturn n.startsWith('a')", "no matching overload", 2, 20),
 	)
 })

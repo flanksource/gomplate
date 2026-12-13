@@ -1,6 +1,8 @@
 package nilsafe
 
 import (
+	"slices"
+
 	"cel.dev/cel-go/common/operators"
 	"cel.dev/cel-go/common/types"
 	"cel.dev/cel-go/common/types/ref"
@@ -51,14 +53,14 @@ func (c *zeroValueCall) Eval(ctx interpreter.Activation) ref.Val {
 func (c *zeroValueCall) Exec(frame *interpreter.ExecutionFrame) ref.Val {
 	args := c.Args()
 	vals := make([]ref.Val, len(args))
-	hasNull := false
 	for i, arg := range args {
 		vals[i] = arg.Exec(frame)
-		if vals[i] == types.NullValue {
-			hasNull = true
-		}
 	}
-	if !hasNull {
+	return c.ExecValues(frame, vals)
+}
+
+func (c *zeroValueCall) ExecValues(frame *interpreter.ExecutionFrame, vals []ref.Val) ref.Val {
+	if !slices.Contains[[]ref.Val, ref.Val](vals, types.NullValue) {
 		return c.callValues(frame, vals)
 	}
 
