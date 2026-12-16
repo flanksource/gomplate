@@ -16,7 +16,7 @@ export interface EvalResponse {
 
 export interface Evaluator {
   backend: EvalBackend;
-  setBackend: (backend: EvalBackend) => void;
+  setBackend?: (backend: EvalBackend) => void;
   response: EvalResponse | null;
   pending: boolean;
   /** The source or input has changed since the shown result was produced. */

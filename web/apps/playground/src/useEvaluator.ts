@@ -4,6 +4,7 @@ import { evaluate, type EvalRequest } from "./api";
 import { evaluateWasm } from "./wasm";
 
 const AUTO_RUN_STORAGE_KEY = "gomplate-playground:auto-run";
+const pages = import.meta.env.MODE === "pages";
 
 /** How long typing settles before an automatic run fires. */
 const DEBOUNCE_MS = 250;
@@ -21,7 +22,7 @@ type Payload = Pick<EvalRequest, "language" | "source" | "input"> & { backend: E
  */
 export function useEvaluator(request: Omit<Payload, "backend">): Evaluator {
   const [backend, setBackendState] = useState<EvalBackend>(() =>
-    new URLSearchParams(window.location.search).get("eval") === "wasm" ? "wasm" : "server",
+    pages || new URLSearchParams(window.location.search).get("eval") === "wasm" ? "wasm" : "server",
   );
   const payload = { ...request, backend };
   const [response, setResponse] = useState<EvalResponse | null>(null);
@@ -102,7 +103,7 @@ export function useEvaluator(request: Omit<Payload, "backend">): Evaluator {
 
   return {
     backend,
-    setBackend,
+    setBackend: pages ? undefined : setBackend,
     response,
     pending,
     stale: isStale(evaluated, payload),

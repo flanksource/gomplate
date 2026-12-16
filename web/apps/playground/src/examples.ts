@@ -1,8 +1,19 @@
+import pods from "../../../../examples/celscript/pods.yaml?raw";
+import restarts from "../../../../examples/celscript/restarts.cel?raw";
+import failure from "../../../../examples/celscript/failure.cel?raw";
+import teams from "../../../../examples/celscript/teams.cel?raw";
+
 export interface Example {
   name: string;
   source: string;
   input: string;
 }
+
+export const scripts = [
+  { name: "Count restarts", source: restarts, input: pods, detail: "Skip failed pods and total the restarts of running pods." },
+  { name: "Find a failure", source: failure, input: pods, detail: "Return the first failed pod, or all clear if none failed." },
+  { name: "Group by team", source: teams, input: pods, detail: "Build a map of pod counts and read the total for the core team." },
+];
 
 const POD_INPUT = `pod:
   metadata:
@@ -28,6 +39,7 @@ env: production
  * highlighter has to get right as well as something the evaluator does.
  */
 export const EXAMPLES: Record<string, Example[]> = {
+  "cel-script": scripts,
   cel: [
     {
       name: "Field access and optionals",

@@ -52,6 +52,16 @@ export const LANGUAGES: PlaygroundLanguage[] = [
     editorRows: EXPRESSION_ROWS,
   },
   {
+    id: "cel-script",
+    label: "CEL Script",
+    icon: UiCode2,
+    section: "Expressions",
+    editorLanguage: "cel",
+    evalLanguage: "cel",
+    description: "Variables, loops and branching with CEL expressions",
+    editorRows: 10,
+  },
+  {
     id: "jsonpath",
     label: "JSONPath",
     icon: UiBraces,
