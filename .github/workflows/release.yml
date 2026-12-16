@@ -67,6 +67,16 @@ jobs:
       - name: Build embedded playground
         if: steps.version.outputs.changed == 'true'
         run: make web-build
+      - name: Build the browser-only site separately from the embedded editor
+        if: steps.version.outputs.changed == 'true'
+        run: pnpm -C web --filter gomplate-playground build:pages --outDir "$GITHUB_WORKSPACE/.tmp/pages"
+      - name: Save the site for publication after the release
+        if: steps.version.outputs.changed == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: gomplate-site
+          path: .tmp/pages/
+          if-no-files-found: error
       # Only the release tag carries this commit; main keeps generated assets ignored.
       # This also makes go install at the release tag work without Node or pnpm.
       - name: Include dist in the release tag
@@ -138,6 +148,54 @@ jobs:
           files: |
             .tmp/release/ceval_*.tar.gz
             .tmp/release/checksums.txt
+
+  publish-pages:
+    needs: [tag, release-binaries]
+    if: needs.tag.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      # A branch push with GITHUB_TOKEN does not trigger a Pages build.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: gh-pages
+          token: ${{ secrets.FLANKBOT }}
+          path: site
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: gomplate-site
+          path: build
+      - name: Publish the verified site
+        env:
+          RELEASE_TAG: ${{ needs.tag.outputs.tag }}
+        run: |
+          test -s build/index.html
+          test -s build/wasm/eval.wasm.gz
+          test -s build/wasm/wasm_exec.js
+          rsync -a --delete build/assets/ site/assets/
+          rsync -a --delete build/wasm/ site/wasm/
+          cp build/index.html site/index.html
+          touch site/.nojekyll
+          git -C site config user.name 'github-actions[bot]'
+          git -C site config user.email 'github-actions[bot]@users.noreply.github.com'
+          git -C site add -- .nojekyll index.html assets wasm
+          if git -C site diff --cached --quiet; then
+            echo "Site already matches $RELEASE_TAG"
+            exit 0
+          fi
+          git -C site commit -m "chore(pages): publish Gomplate $RELEASE_TAG"
+          git -C site push origin HEAD:gh-pages
+      - name: Verify the published homepage
+        run: |
+          for attempt in {1..30}; do
+            if curl -fsS --max-time 15 "https://flanksource.github.io/gomplate/?release=$GITHUB_SHA&check=$attempt" -o published.html; then
+              if cmp -s build/index.html published.html; then
+                exit 0
+              fi
+            fi
+            sleep 10
+          done
+          echo "::error::GitHub Pages did not serve the release homepage"
+          exit 1
 
   bump-clients:
     runs-on: ubuntu-latest

@@ -15,17 +15,23 @@ export function RunControls({ evaluator }: RunControlsProps) {
 
   return (
     <div className="flex max-w-full flex-wrap items-center gap-3">
-      <label className="flex items-center gap-2 text-xs text-muted-foreground">
-        Evaluate in
-        <select
-          value={evaluator.backend}
-          onChange={(event) => evaluator.setBackend(event.target.value as EvalBackend)}
-          className="rounded border border-border bg-background px-2 py-1 text-foreground"
-        >
-          <option value="server">Server</option>
-          <option value="wasm">Browser (WASM)</option>
-        </select>
-      </label>
+      {evaluator.setBackend ? (
+        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+          Evaluate in
+          <select
+            value={evaluator.backend}
+            onChange={(event) => evaluator.setBackend?.(event.target.value as EvalBackend)}
+            className="rounded border border-border bg-background px-2 py-1 text-foreground"
+          >
+            <option value="server">Server</option>
+            <option value="wasm">Browser (WASM)</option>
+          </select>
+        </label>
+      ) : (
+        <span className="text-xs text-muted-foreground">
+          {evaluator.backend === "wasm" ? "Browser (WASM)" : "Server"}
+        </span>
+      )}
       <Switch
         checked={evaluator.autoRun}
         onChange={evaluator.setAutoRun}

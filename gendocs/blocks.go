@@ -94,6 +94,9 @@ var relativeLink = regexp.MustCompile(`\]\(([^)#][^)]*)\)`)
 func rewriteLinks(body string) string {
 	return relativeLink.ReplaceAllStringFunc(body, func(m string) string {
 		target := relativeLink.FindStringSubmatch(m)[1]
+		if target == "docs/content/cel-script.md" {
+			return "](#cel-script)"
+		}
 		if strings.Contains(target, "://") || strings.HasPrefix(target, "mailto:") || strings.HasPrefix(target, "/") {
 			return m
 		}

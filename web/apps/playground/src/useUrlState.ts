@@ -14,23 +14,27 @@ export interface PlaygroundState {
  * `&`, and a hash full of escapes is unreadable and easy to truncate by hand.
  */
 export function useUrlState(initial: PlaygroundState) {
-  const [state, setState] = useState<PlaygroundState>(() => decode(window.location.hash) ?? initial);
+  const [first] = useState(initial);
+  const [state, setState] = useState<PlaygroundState>(() => decode(window.location.hash) ?? first);
 
   useEffect(() => {
     const onHashChange = () => {
       const decoded = decode(window.location.hash);
-      if (decoded) setState(decoded);
+      setState(decoded ?? first);
     };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
-  }, []);
+  }, [first]);
 
   const update = useCallback((patch: Partial<PlaygroundState>) => {
     setState((previous) => {
       const next = { ...previous, ...patch };
       // replaceState, not a hash assignment: editing must not push a history
       // entry per keystroke.
-      window.history.replaceState(null, "", `#${encode(next)}`);
+      const url = new URL(window.location.href);
+      url.searchParams.delete("reference");
+      url.hash = encode(next);
+      window.history.replaceState(null, "", url);
       return next;
     });
   }, []);
@@ -55,7 +59,7 @@ function encode(state: PlaygroundState): string {
   return btoa(unescape(encodeURIComponent(json)));
 }
 
-function decode(hash: string): PlaygroundState | null {
+export function decode(hash: string): PlaygroundState | null {
   const raw = hash.replace(/^#/, "");
   if (!raw) return null;
   try {

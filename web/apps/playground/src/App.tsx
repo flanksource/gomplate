@@ -3,14 +3,20 @@ import {
   AppShell,
   Combobox,
   DensityProvider,
+  setFallbackIconProvider,
   Tabs,
   ThemeProvider,
 } from "@flanksource/clicky-ui";
+import { clickyIconProvider } from "@flanksource/clicky-ui/icons";
+import "@flanksource/clicky-ui/styles.css";
+import "@flanksource/gomplate/playground.css";
+import "./styles.css";
 import type { AppShellNavSection } from "@flanksource/clicky-ui";
 import { RouterProvider } from "@flanksource/clicky-ui/rpc";
 import { MonacoEditor, MonacoProvider } from "@flanksource/clicky-ui/monaco";
 import type { Monaco } from "@flanksource/clicky-ui/monaco";
-import { mergeSpec, registerGomplateLanguages, spec } from "@flanksource/gomplate";
+import { mergeSpec, registerGomplateLanguages } from "@flanksource/gomplate";
+import reference from "virtual:gomplate-reference";
 import type { GomplateSpec, RegisteredLanguages } from "@flanksource/gomplate";
 import {
   EditorPane,
@@ -26,6 +32,7 @@ import {
 import * as monacoEditor from "monaco-editor";
 
 import { fetchSpec } from "./api";
+import { DocsPanel } from "./DocsPanel";
 import { defaultExample, examplesFor } from "./examples";
 import { functionCatalogue, functionCatalogueFlavour } from "./functionCatalogue";
 import { LANGUAGES, SECTIONS, languageById } from "./languages";
@@ -35,8 +42,14 @@ import { useEvaluator } from "./useEvaluator";
 import { useParsedInput } from "./useParsedInput";
 import { useHashRouter } from "./hashRouter";
 import { useEditorTheme } from "./useEditorTheme";
-import { stateHref, useUrlState } from "./useUrlState";
+import { decode, stateHref, useUrlState } from "./useUrlState";
 
+setFallbackIconProvider(clickyIconProvider());
+const { spec } = reference;
+// Monaco parses relative links as file URIs before calling its link opener.
+for (const entry of [...spec.cel.functions, ...spec.cel.macros, ...spec.gotemplate.functions]) {
+  if (entry.docsUrl) entry.docsUrl = new URL(entry.docsUrl, window.location.href).href;
+}
 const SOURCE_MODEL_PATH = "inmemory://playground/source";
 const INPUT_MODEL_PATH = "inmemory://playground/input.yaml";
 /** Owner of the markers this app sets, so clearing them leaves other providers' alone. */
@@ -59,15 +72,42 @@ export function App() {
 }
 
 function Playground() {
-  const initial = defaultExample("cel");
+  const page = new URLSearchParams(location.search).get("reference");
+  const [initialLanguage] = useState(() =>
+    page === "gotemplate" ? "gomplate" : location.hash === "#cel-script" ? "cel-script" : "cel",
+  );
+  const initial = defaultExample(initialLanguage);
   const [state, setState] = useUrlState({
-    language: "cel",
+    language: initialLanguage,
     source: initial.source,
     input: initial.input,
   });
 
   const language = useMemo(() => languageById(state.language), [state.language]);
-  const [outputTab, setOutputTab] = useState("result");
+  const [outputTab, setOutputTab] = useState(() => page && !decode(location.hash) ? "docs" : "result");
+  const [section, setSection] = useState(() => outputTab === "docs" ? location.hash.slice(1) : "");
+
+  const openReference = useCallback((href: string) => {
+    const url = new URL(href, window.location.href);
+    if (url.origin !== window.location.origin || url.pathname !== window.location.pathname ||
+        url.searchParams.get("reference") !== language.evalLanguage) return false;
+    setSection(url.hash.slice(1));
+    setOutputTab("docs");
+    return true;
+  }, [language.evalLanguage]);
+
+  useEffect(() => {
+    const opener = monacoEditor.editor.registerLinkOpener({
+      open: (uri) => openReference(uri.toString(true)),
+    });
+    return () => opener.dispose();
+  }, [openReference]);
+
+  useEffect(() => {
+    const clearSection = () => setSection("");
+    window.addEventListener("hashchange", clearSection);
+    return () => window.removeEventListener("hashchange", clearSection);
+  }, []);
 
   const evaluator = useEvaluator({
     language: language.evalLanguage,
@@ -85,12 +125,12 @@ function Playground() {
   // wider than the one this package ships. Everything that reads a catalogue
   // reads this one, so the Functions tab counts what completion offers.
   const [served, setServed] = useState<GomplateSpec>();
-  const servedRef = useRef<GomplateSpec>(undefined);
-  servedRef.current = served;
   const activeSpec = useMemo(
     () => evaluator.backend === "wasm" ? spec : mergeSpec(spec, served),
     [served, evaluator.backend],
   );
+  const specRef = useRef(activeSpec);
+  specRef.current = activeSpec;
 
   const catalogue = functionCatalogue(language.evalLanguage, activeSpec);
   const catalogueFlavour = functionCatalogueFlavour(language.evalLanguage);
@@ -104,7 +144,7 @@ function Playground() {
   const registerLanguages = useCallback((monaco: Monaco) => {
     languages.current = registerGomplateLanguages(monaco, {
       environment: () => environmentRef.current,
-      spec: servedRef.current,
+      spec: specRef.current,
     });
   }, []);
 
@@ -262,18 +302,28 @@ function Playground() {
           <Tabs
             tabs={[
               { id: "result", label: "Result" },
+              { id: "docs", label: "Docs" },
               { id: "graph", label: "Object graph" },
               { id: "tokens", label: "Tokens" },
               ...(catalogueFlavour
-                ? [{ id: "spec", label: "Functions", count: catalogue.length }]
+                ? [{ id: "spec", label: "Functions", count: catalogue.length + (catalogueFlavour === "cel" ? activeSpec.cel.macros.length : 0) }]
                 : []),
             ]}
             value={outputTab}
-            onChange={setOutputTab}
+            onChange={(tab) => {
+              setSection("");
+              setOutputTab(tab);
+            }}
           />
         </div>
 
         <div className="min-h-0 flex-1">
+          {outputTab === "docs" ? (
+            <DocsPanel key={language.id} language={language} section={section} onExample={(example) => {
+              setState({ source: example.source, input: example.input });
+              setOutputTab("result");
+            }} />
+          ) : null}
           {outputTab === "result" ? (
             <ResultPanel
               response={evaluator.response}
@@ -293,7 +343,7 @@ function Playground() {
             <TokensPanel monaco={monacoEditor} source={state.source} languageId={language.editorLanguage} />
           ) : null}
           {outputTab === "spec" && catalogueFlavour ? (
-            <SpecPanel flavour={catalogueFlavour} spec={activeSpec} />
+            <SpecPanel flavour={catalogueFlavour} spec={activeSpec} onReference={openReference} />
           ) : null}
         </div>
       </div>
@@ -302,12 +352,13 @@ function Playground() {
 }
 
 function Brand() {
-  return (
+  const brand = (
     <div className="flex flex-col leading-tight">
       <span className="text-sm font-semibold">gomplate</span>
       <span className="text-[10px] uppercase tracking-wide opacity-60">playground</span>
     </div>
   );
+  return import.meta.env.MODE === "pages" ? <a href={import.meta.env.BASE_URL} aria-label="Gomplate home">{brand}</a> : brand;
 }
 
 /**
@@ -318,6 +369,7 @@ function CatalogueSummary() {
   return (
     <div className="px-1 text-[11px] leading-relaxed opacity-70">
       <div>{spec.cel.functions.length} CEL functions</div>
+      <div>{spec.cel.macros.length} CEL macros</div>
       <div>{spec.gotemplate.functions.length} template functions</div>
     </div>
   );

@@ -2,7 +2,7 @@
 
 CEL expressions use the [Common Expression Language (CEL)](https://cel.dev/).
 
-> **Tip:** The [CEL playground](https://playcel.undistro.io/) lets you test CEL expressions.
+Use the [Gomplate playground](https://flanksource.github.io/gomplate/?playground) to test expressions with YAML or JSON input.
 
 ## Types
 
@@ -1446,6 +1446,18 @@ k8s.isHealthy(pod)        // true
 k8s.isHealthy(service)    // false
 k8s.isHealthy(deployment) // true
 ```
+
+### k8s.is_healthy
+
+Checks whether a resource is healthy. This is an alias for `k8s.isHealthy(pod)`.
+
+### k8s.isReady
+
+Reports the readiness flag from the Kubernetes health assessment. For example, `k8s.isReady(pod)` returns a boolean.
+
+### k8s.neat
+
+Removes generated fields and defaults from a serialized Kubernetes manifest. Use `k8s.neat(manifest)` to retain the format or `k8s.neat(manifest, "yaml")` to select the output format.
 
 ### k8s.labels
 
