@@ -41,7 +41,24 @@ Open `http://127.0.0.1:8321`. The binary embeds the production `dist`, including
 
 The **Evaluate in** selector chooses **Server** or **Browser (WASM)**. The selection is preserved in the URL as `?eval=wasm`, so shared links retain it. WASM runs CEL, Go templates (including the embedded YAML/JSON/text modes), JSONPath and JavaScript through the same Go evaluator in a Web Worker. Source and input stay in the browser during WASM evaluation. WASM uses Gomplate's built-in functions; host extensions and host resources require Server mode. Browser network and filesystem restrictions still apply to functions that use those resources.
 
-WASM loads lazily on the first browser evaluation. Its compressed module is decompressed using the browser's `DecompressionStream` API before streaming compilation. An evaluation, including initialization, has a ten-second ceiling; cancellation or timeout terminates the worker and the next run creates a new one. This releases runaway browser work as well as returning an error.
+WASM loads lazily on the first browser evaluation. The browser decodes HTTP compression automatically and the worker uses `DecompressionStream` for raw gzip archives. Local evaluation has a ten-second limit including initialization. The [GitHub Pages playground](https://flanksource.github.io/gomplate/) allows up to 60 seconds for the download and initialization, then ten seconds to evaluate each expression. Cancellation or timeout terminates the worker and the next run creates a new one.
+
+The **Docs** tab includes examples and the generated CEL and Go template references. Select a name in **Functions** or follow **Reference** in Monaco to jump to its documentation without changing the expression or input. Vite runs `go run ./cmd/genreference` from the repository root to build the inline reference and editor catalogue.
+
+### GitHub Pages
+
+The [home page](https://flanksource.github.io/gomplate/) runs the [CEL Script examples](../examples/celscript/) in WASM. **Edit** opens the selected script and YAML in the [playground](https://flanksource.github.io/gomplate/?playground). Existing shared links open the editor directly. The [CEL Script guide](https://flanksource.github.io/gomplate/?reference=cel#cel-script) explains the examples and control flow.
+
+[Docs](https://flanksource.github.io/gomplate/?docs), [Concepts](https://flanksource.github.io/gomplate/?concepts) and the [reference](https://flanksource.github.io/gomplate/?reference=cel) use the playground’s Monarch highlighting without opening the editor. Press **⌘K** on macOS or **Ctrl+K** on Windows and Linux to search by topic or function. Use the arrow keys and Enter to open a result, or Escape to close search. **Copy for AI** copies a prompt with the source URL and original Markdown. **Open playground** launches the editor for the selected language.
+
+Build both targets from the repository root. Keep the browser-only build separate so the embedded editor retains server evaluation.
+
+```sh
+make web-build
+pnpm -C web --filter gomplate-playground build:pages --outDir "$PWD/.tmp/pages"
+```
+
+The v4 workflow saves the site before tagging. Once the binary release succeeds, it uses the repository's `FLANKBOT` secret to update the existing `gh-pages` branch and checks that the public homepage matches the build. The token needs write access to repository contents. Configure Pages to serve the root of `gh-pages`.
 
 For development, `make playground` builds WASM and starts Vite with the Go API. `make wasm` refreshes the module and its matching `wasm_exec.js` after changing Go code. `make wasm-smoke` runs all four evaluators in the compiled WASM module under Node; `make web-build` runs that check before building the production UI. `make build-binary` compiles a binary from an already-built UI. Source checkouts must build the UI before compiling packages that embed it; `make build`, `make test` and `make lint` do that automatically.
 
