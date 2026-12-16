@@ -3,6 +3,22 @@
 @source "../src/**/*.{ts,tsx}";
 @source "../node_modules/@flanksource/clicky-ui/dist/**/*.js";
 
+.playground-docs [id] { scroll-margin-top: 3.5rem; }
+.playground-reference { overflow-wrap: anywhere; }
+.playground-reference :is(h1,h2,h3,h4) { margin: 1.5rem 0 .5rem; font-weight: 600; }
+.playground-reference h1 { font-size: 1.35rem; }
+.playground-reference h2 { font-size: 1.15rem; }
+.playground-reference h3 { font-family: var(--font-mono); color: var(--primary); }
+.playground-reference :is(p,ul,ol,pre,table,hr) { margin-block: .8rem; }
+.playground-reference :is(ul,ol) { padding-left: 1.4rem; list-style: revert; }
+.playground-reference a { color: var(--primary); text-decoration: underline; }
+.playground-reference code { font-size: .8rem; }
+.playground-reference pre { overflow-x: auto; background: var(--muted); padding: .8rem; border-radius: .4rem; }
+.playground-reference table { display: block; overflow-x: auto; font-size: .8rem; }
+.playground-reference :is(th,td) { padding: .5rem; text-align: left; vertical-align: top; border: 1px solid var(--border); }
+.playground-reference td { min-width: 7rem; }
+.playground-reference td:nth-child(3) { min-width: 14rem; }
+
 /* AppShell is full-height chrome: it sizes its rail, body split and scroll
    regions from its container, so the container has to be the viewport. */
 html,

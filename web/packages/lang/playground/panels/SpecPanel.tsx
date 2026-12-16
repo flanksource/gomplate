@@ -1,13 +1,14 @@
 import { useMemo } from "react";
 import { Badge, DataTable } from "@flanksource/clicky-ui";
 import type { DataTableColumn } from "@flanksource/clicky-ui";
-import type { GomplateSpec, SpecFunction } from "../../src/types.js";
+import type { GomplateSpec, SpecFunction, SpecMacro } from "../../src/types.js";
 
 export interface SpecPanelProps {
   /** Which catalogue to browse. */
   flavour: "cel" | "gotemplate";
   /** The catalogue itself — the server's when it has one, gomplate's otherwise. */
   spec: GomplateSpec;
+  onReference?: (url: string) => boolean;
 }
 
 interface FunctionRow extends Record<string, unknown> {
@@ -16,66 +17,54 @@ interface FunctionRow extends Record<string, unknown> {
   signature: string;
   kind: string;
   doc: string;
+  docsUrl: string | undefined;
 }
 
-/**
- * Browses the generated function catalogue.
- *
- * This is the first accurate reference that exists for this fork: CEL.md
- * documents functions that live in `duty` and omits whole namespaces, while
- * docs-src carries the upstream list. What is shown here is read out of the
- * live registries, so it is what the evaluator will actually accept.
- */
-export function SpecPanel({ flavour, spec }: SpecPanelProps) {
+/** Browses the evaluator's functions and CEL macros. */
+export function SpecPanel({ flavour, spec, onReference }: SpecPanelProps) {
   const rows = useMemo(() => {
-    const functions = flavour === "cel" ? spec.cel.functions : spec.gotemplate.functions;
-    return functions.map(toRow);
+    const entries = spec[flavour].functions.map(toRow);
+    if (flavour === "cel") entries.push(...spec.cel.macros.map(macroRow));
+    return entries;
   }, [flavour, spec]);
 
   const columns: DataTableColumn<FunctionRow>[] = [
     {
       key: "name",
-      label: "Name",
+      label: "Function or macro",
       sortable: true,
       grow: true,
-      cellClassName: "font-mono",
+      hideable: false,
+      render: (_, { name, docsUrl, kind, signature, doc }) => (
+        <div className="space-y-1 whitespace-normal break-words py-1">
+          <div className="flex items-center gap-2 font-mono">
+            {docsUrl ? (
+              <a
+                className="text-primary underline"
+                href={docsUrl}
+                onClick={(event) => {
+                  if (onReference?.(docsUrl)) event.preventDefault();
+                }}
+              >{name}</a>
+            ) : name}
+            <Badge variant="outline">{kind === "member" ? "member only" : kind}</Badge>
+          </div>
+          <div className="whitespace-pre-wrap font-mono text-xs text-muted-foreground">{signature}</div>
+          <div className="text-xs">{doc}</div>
+        </div>
+      ),
     },
-    {
-      key: "namespace",
-      label: "Namespace",
-      sortable: true,
-      filterable: true,
-      shrink: true,
-      render: (value) =>
-        value ? String(value) : <span className="text-muted-foreground">—</span>,
-    },
-    {
-      key: "kind",
-      label: "Call",
-      filterable: true,
-      shrink: true,
-      // `x.sum()` is legal where a bare `sum(x)` is not, and nothing else in
-      // the catalogue records that -- so it is worth a column of its own.
-      render: (value) =>
-        value === "member" ? (
-          <Badge variant="outline">member only</Badge>
-        ) : (
-          <span className="text-muted-foreground">global</span>
-        ),
-    },
-    {
-      key: "signature",
-      label: "Signature",
-      grow: true,
-      cellClassName: "font-mono text-muted-foreground",
-    },
-    { key: "doc", label: "Description", grow: true },
+    { key: "namespace", label: "Namespace", sortable: true, filterable: true, shrink: true },
+    { key: "kind", label: "Call", filterable: true, shrink: true },
+    { key: "signature", label: "Signatures" },
+    { key: "doc", label: "Description" },
   ];
 
   return (
     <DataTable
       data={rows}
       columns={columns}
+      defaultHiddenColumns={["namespace", "kind", "signature", "doc"]}
       autoFilter
       showGlobalFilter
       globalFilterPlaceholder="Filter functions…"
@@ -93,17 +82,27 @@ function toRow(fn: SpecFunction): FunctionRow {
     signature: signatureOf(fn),
     kind: fn.memberOnly ? "member" : "global",
     doc: fn.doc ?? "",
+    docsUrl: fn.docsUrl,
   };
 }
 
 function signatureOf(fn: SpecFunction): string {
-  if (fn.signature) return fn.signature;
+  if (fn.signature) return fn.name + fn.signature;
 
-  const [overload] = fn.overloads ?? [];
-  if (!overload) return "";
+  return (fn.overloads ?? []).map(({ member, args, result }) => {
+    const receiver = member ? `${args[0]}.` : "";
+    return `${receiver}${fn.name}(${args.slice(member ? 1 : 0).join(", ")}) -> ${result}`;
+  }).join("\n");
+}
 
-  // A member overload carries its receiver as the first argument; an author
-  // writes it before the dot, not inside the parentheses.
-  const args = overload.member ? overload.args.slice(1) : overload.args;
-  return `(${args.join(", ")}) -> ${overload.result}`;
+function macroRow(macro: SpecMacro): FunctionRow {
+  const call = macro.receiverStyle ? `value.${macro.name}` : macro.name;
+  return {
+    name: macro.name,
+    namespace: "",
+    kind: "macro",
+    signature: `${call}(…) · ${macro.argCount ? `${macro.argCount} arguments` : "variadic"}`,
+    doc: macro.doc ?? "",
+    docsUrl: macro.docsUrl,
+  };
 }

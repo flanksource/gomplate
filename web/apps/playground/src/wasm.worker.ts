@@ -18,7 +18,11 @@ async function initialize() {
   const response = await fetch(new URL("eval.wasm.gz", base));
   if (!response.ok) throw new Error(`WASM download failed: ${response.status}`);
   if (!response.body) throw new Error("WASM download returned an empty body");
-  const module = new Response(response.body.pipeThrough(new DecompressionStream("gzip")), {
+  // Fetch decodes HTTP content encodings. A gzip file served as an archive still needs unpacking.
+  const body = response.headers.get("Content-Type")?.startsWith("application/wasm")
+    ? response.body
+    : response.body.pipeThrough(new DecompressionStream("gzip"));
+  const module = new Response(body, {
     headers: { "Content-Type": "application/wasm" },
   });
   const { instance } = await WebAssembly.instantiateStreaming(module, go.importObject);
@@ -33,6 +37,7 @@ let ready: Promise<void> | undefined;
 self.onmessage = async (event: MessageEvent<EvalRequest>) => {
   try {
     await (ready ??= initialize());
+    if (import.meta.env.MODE === "pages") postMessage("evaluating");
     postMessage(JSON.parse(runtime.gomplateEvaluate(JSON.stringify(event.data))));
   } catch (cause) {
     postMessage({ fatal: `WASM evaluation failed: ${String(cause)}` });

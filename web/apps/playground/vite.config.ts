@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -58,7 +59,26 @@ export function createPlaygroundConfig({
   const useClickySource = command === "serve" && clickySourceAvailable && mode !== "test";
 
   return {
-    plugins: [react(), tailwindcss(), evalServer({ repoRoot, host: EVAL_HOST, port: evalPort })],
+    plugins: [
+      react(),
+      tailwindcss(),
+      evalServer({ repoRoot, host: EVAL_HOST, port: evalPort }),
+      {
+        name: "gomplate-reference",
+        resolveId(id) {
+          if (id === "virtual:gomplate-reference") return "\0" + id;
+        },
+        load(id) {
+          if (id !== "\0virtual:gomplate-reference") return;
+          const bundle = execFileSync("go", ["run", "./cmd/genreference"], {
+            cwd: repoRoot,
+            encoding: "utf8",
+            maxBuffer: 8 * 1024 * 1024,
+          });
+          return `export default ${bundle}`;
+        },
+      },
+    ],
     resolve: {
       dedupe: ["react", "react-dom"],
       alias: command === "serve" && useClickySource ? clickyAliases : [],
