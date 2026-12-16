@@ -1,0 +1,13 @@
+pods:
+  - name: api
+    team: core
+    phase: Running
+    restarts: 2
+  - name: worker
+    team: jobs
+    phase: Failed
+    restarts: 6
+  - name: web
+    team: core
+    phase: Running
+    restarts: 3

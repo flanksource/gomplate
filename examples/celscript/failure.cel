@@ -1,0 +1,6 @@
+for pod in pods {
+  if pod.phase == "Failed" {
+    return pod.name
+  }
+}
+return "all clear"

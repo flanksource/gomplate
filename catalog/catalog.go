@@ -127,6 +127,11 @@ func Build(h Host) (*Catalog, error) {
 		return nil, fmt.Errorf("catalog: Go template: %w", err)
 	}
 	describeFromPage(celSpec.Functions, c.CELPage.Docs)
+	for i, macro := range celSpec.Macros {
+		if macro.Doc == "" {
+			celSpec.Macros[i].Doc = c.CELPage.Docs[macro.Name]
+		}
+	}
 	describeFromPage(goSpec.Functions, c.GoTemplatePage.Docs)
 	c.Spec = genmonarch.Spec{CEL: celSpec, GoTemplate: goSpec, Complete: true}
 	return c, nil

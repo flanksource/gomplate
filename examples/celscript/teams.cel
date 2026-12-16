@@ -1,0 +1,6 @@
+let counts = {}
+for pod in pods {
+  let key = pod.team
+  counts[key] = counts[?key].orValue(0) + 1
+}
+return counts.core

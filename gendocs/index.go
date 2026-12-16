@@ -160,10 +160,12 @@ func (idx index) render(host, body string, dropped []string) (string, map[string
 				args = "any"
 			}
 			section := prose.section(entry{name: m.Name})
+			description := firstNonEmpty(strings.TrimSpace(m.Doc), section.summary)
 			if _, seen := anchors[m.Name]; !seen {
 				anchors[m.Name] = firstNonEmpty(section.anchor, table)
+				docs[m.Name] = description
 			}
-			fmt.Fprintf(&b, "| `%s` | %s | %s | %s | %s |\n", m.Name, args, call, cell(firstNonEmpty(strings.TrimSpace(m.Doc), section.summary)), docsLink(section.anchor))
+			fmt.Fprintf(&b, "| `%s` | %s | %s | %s | %s |\n", m.Name, args, call, cell(description), docsLink(section.anchor))
 		}
 		b.WriteString("\n")
 	}
