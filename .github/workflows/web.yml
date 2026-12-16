@@ -55,3 +55,5 @@ jobs:
           go-version-file: go.mod
       - name: Build
         run: make web-build
+      - name: Build GitHub Pages site
+        run: pnpm -C web --filter gomplate-playground build:pages --outDir "$GITHUB_WORKSPACE/.tmp/pages"
