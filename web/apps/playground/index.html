@@ -3,9 +3,23 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Run CEL, CEL Script, Go templates, JSONPath and JavaScript against YAML or JSON in your browser, on the command line or in Go." />
     <title>gomplate — Language Playground</title>
-    <script src="https://code.iconify.design/iconify-icon/2.1.0/iconify-icon.min.js"></script>
+    <script async src="https://code.iconify.design/iconify-icon/2.1.0/iconify-icon.min.js"></script>
+    <style>
+      #site-start { position: fixed; inset: 0; background: #0b1023; color: white; font: 700 24px/72px system-ui, sans-serif; }
+      #site-start div { width: min(1160px, 91%); margin: auto; letter-spacing: -.05em; }
+      #site-start b { padding: 6px; border-radius: 10px; background: #7249ec; font: 18px monospace; }
+      #site-start progress { display: block; width: 100%; height: 3px; accent-color: #a78bfa; }
+      #site-error { position: fixed; z-index: 9999; bottom: 20px; left: 50%; transform: translateX(-50%); background: #151b33; color: white; padding: 14px; border: 1px solid #a78bfa; border-radius: 8px; font: 15px system-ui; }
+      #site-error button { color: #c4b5fd; text-decoration: underline; cursor: pointer; border: none; background: none; font: inherit; }
+    </style>
     <script>
+      window.addEventListener("error", function (event) {
+        if (event.target instanceof HTMLScriptElement && event.target.type === "module") {
+          document.getElementById("site-error").hidden = false;
+        }
+      }, true);
       // Resolve the theme before first paint, or the page flashes light before
       // React mounts. Same storage keys clicky-ui's ThemeProvider uses.
       (function () {
@@ -25,7 +39,10 @@
     </script>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <div id="site-start"><div><b>{}</b> gomplate</div><progress aria-label="Opening page"></progress></div>
+    </div>
+    <div id="site-error" role="alert" hidden>Couldn’t open this page. <button onclick="location.reload()">Retry</button></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
