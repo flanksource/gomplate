@@ -1,0 +1,8 @@
+let total = 0
+for pod in pods {
+  if pod.phase != "Running" {
+    continue
+  }
+  total += pod.restarts
+}
+return total

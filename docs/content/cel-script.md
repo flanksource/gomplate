@@ -4,7 +4,29 @@ weight: 15
 menu: main
 ---
 
-Every CEL expression in gomplate (`expr:`, `$cel:` strings, `ceval`) can also be a **CEL Script**: statements with variables you can reassign, `if`/`else` and `for` loops, whose leaf expressions are ordinary CEL. A plain expression is a one-statement script and runs exactly as before.
+Use **CEL Script** when you need to keep a running total, stop at the first match or update a nested value. It works anywhere Gomplate evaluates CEL, including `expr:`, `$cel:` strings and `ceval`. Each condition and assignment uses ordinary CEL expressions.
+
+### Try the examples
+
+Select **CEL Script** in the [playground](https://flanksource.github.io/gomplate/?playground). Each example uses the same three pods. The API and web pods are running with two and three restarts. The worker failed after six restarts.
+
+| Example | What to look for | Result |
+|---|---|---|
+| Count restarts | `continue` skips the failed worker before the addition. | `5` |
+| Find a failure | `return` exits the loop as soon as a pod fails. Change the worker's phase to Running to get `all clear`. | `worker` |
+| Group by team | `counts[?key].orValue(0)` starts a new team at zero. The API and web pods both belong to core. | `2` |
+
+Run the same scripts from a checkout with [ceval](https://github.com/flanksource/gomplate/releases/latest) on your path.
+
+```sh
+ceval -f examples/celscript/pods.yaml -e "$(cat examples/celscript/restarts.cel)"
+ceval -f examples/celscript/pods.yaml -e "$(cat examples/celscript/failure.cel)"
+ceval -f examples/celscript/pods.yaml -e "$(cat examples/celscript/teams.cel)"
+```
+
+### Combine the results
+
+This script counts restarts across all pods, collects failed names and groups the running pods by team. With the sample input it returns eleven restarts, one failed worker and two running pods on the core team.
 
 ```cel
 let restarts = 0
@@ -16,13 +38,13 @@ for pod in pods {
     failed = failed + [pod.name]
     continue
   }
-  let team = pod.labels[?"team"].orValue("none")
+  let team = pod.?team.orValue("none")
   byTeam[team] = byTeam[?team].orValue(0) + 1
 }
 return {"restarts": restarts, "failed": failed, "byTeam": byTeam}
 ```
 
-## Statements
+### Script statements
 
 | Statement | Meaning |
 |---|---|
@@ -40,7 +62,7 @@ Statements end at a newline or `;`. A `let` or assignment continues onto the nex
 
 Every path through the script must end in `return` or a final expression. There is no `while`: loops always run over a collection, for example `for i in lists.range(10) { … }`.
 
-## How it runs
+### How it runs
 
 A script is lowered to one CEL expression made of statement markers around its leaf expressions, for example `__cs_set__("t", t + (x))`. When the program is built, a cel-go decorator replaces each marker with a native statement: variables live in a slot array, loops are Go loops, and `break`, `continue` and `return` are Go control flow. Only the leaf expressions are evaluated by cel-go, so nil-safe reads, the program cache and every CEL function work as in a plain expression. Lists and maps a script builds are persistent structures, so appending to a list or setting a key in a loop costs O(log n) instead of a copy.
 

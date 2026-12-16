@@ -68,12 +68,12 @@ type Page struct {
 	Docs map[string]string
 }
 
-// CEL renders the CEL reference: CEL.md and the CEL collections page, then the
+// CEL renders the CEL reference: CEL.md and the CEL guides, then the
 // index of every function and macro in spec.
 func CEL(spec genmonarch.CELSpec, opts Options) (Page, error) {
 	return render(opts, source{
 		file:          "CEL.md",
-		appendices:    []string{"docs/content/cel-collections.md"},
+		appendices:    []string{"docs/content/cel-collections.md", "docs/content/cel-script.md"},
 		fenceLanguage: "cel",
 	}, celIndex(spec))
 }

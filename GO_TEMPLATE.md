@@ -1929,6 +1929,32 @@ Returns a deterministic UUID derived from the SHA-256 hash of its arguments, con
 
 ---
 
+## Kubernetes
+
+### k8s.GetHealth
+
+Returns the health assessment of a resource. Read its message with `{{ (k8s.GetHealth .pod).Message }}`. The global alias is `getHealth`.
+
+### k8s.GetHealthMap
+
+Returns health details as a string map. For example, `{{ (k8s.GetHealthMap .pod).status }}` reads the status.
+
+### k8s.GetStatus
+
+Returns the resource status and message as a single string. Use `{{ k8s.GetStatus .pod }}` or `{{ getStatus .pod }}`.
+
+### k8s.IsHealthy
+
+Reports whether the resource is healthy. Use `{{ k8s.IsHealthy .pod }}` or `{{ isHealthy .pod }}`.
+
+### k8s.IsReady
+
+Reports the readiness flag from the resource health assessment. Use `{{ k8s.IsReady .pod }}` or `{{ isReady .pod }}`.
+
+### k8s.Neat
+
+Removes generated fields and defaults from a YAML or JSON manifest string, preserving its format. Use `{{ k8s.Neat .manifest }}` or `{{ neat .manifest }}`.
+
 ## URL encoding
 
 ### urlencode
