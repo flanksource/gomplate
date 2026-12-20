@@ -16,13 +16,15 @@ function stubMonaco() {
     tokenizers: [] as string[],
     providers: 0,
     disposed: 0,
+    disposedKinds: [] as string[],
   };
 
-  const disposable = () => {
+  const disposable = (kind: string) => () => {
     state.providers += 1;
     return {
       dispose() {
         state.disposed += 1;
+        state.disposedKinds.push(kind);
       },
     };
   };
@@ -36,8 +38,8 @@ function stubMonaco() {
         state.tokenizers.push(id);
         return { dispose() {} };
       },
-      registerCompletionItemProvider: disposable,
-      registerHoverProvider: disposable,
+      registerCompletionItemProvider: disposable("completion"),
+      registerHoverProvider: disposable("hover"),
       CompletionItemKind: new Proxy({}, { get: () => 0 }),
     },
     editor: { defineTheme: () => {} },
@@ -81,6 +83,25 @@ describe("registering more than once", () => {
     expect(state).toMatchObject({ tokenizers: ["cel", "cel", "cel"], providers: 2, disposed: 0 });
     editor.dispose();
     expect(state.disposed).toBe(2);
+  });
+
+  it.each([
+    { completions: true, hovers: false, replaced: "completion", retained: "hover" },
+    { completions: false, hovers: true, replaced: "hover", retained: "completion" },
+  ])("replaces only $replaced and disposes providers by handle", ({ completions, hovers, replaced, retained }) => {
+    const { monaco, state } = stubMonaco();
+    const editor = registerGomplateLanguages(monaco, { languages: ["cel"] });
+    const partial = registerGomplateLanguages(monaco, { languages: ["cel"], completions, hovers });
+
+    partial.setSpec(undefined);
+    expect(state.disposedKinds).toEqual([replaced, replaced]);
+
+    editor.dispose();
+    editor.dispose();
+    expect(state.disposedKinds).toEqual([replaced, replaced, retained]);
+
+    partial.dispose();
+    expect(state.disposedKinds).toEqual([replaced, replaced, retained, replaced]);
   });
 
   it("lets a later handle update the catalogue the earlier one registered", () => {
