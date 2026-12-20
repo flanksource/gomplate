@@ -79,14 +79,16 @@ export interface RegisteredLanguages {
  * Safe to call more than once: a language already registered is left alone, so
  * a component tree with several editors does not need to coordinate. The
  * returned handle removes only the providers this call added.
- * Setting both `completions` and `hovers` to false leaves existing providers alone.
+ * The latest registration or spec update for each enabled provider kind wins.
  */
 export function registerGomplateLanguages(
   monaco: Monaco,
   options: RegisterOptions = {},
 ): RegisteredLanguages {
   const { languages = LANGUAGE_IDS, completions = true, hovers = true, themes = true } = options;
-  const managesProviders = completions || hovers;
+  const owner = Symbol();
+  const byLanguage = providersByLanguage.get(monaco) ?? new Map<LanguageId, Providers>();
+  providersByLanguage.set(monaco, byLanguage);
 
   if (themes) defineThemes(monaco);
 
@@ -123,20 +125,23 @@ export function registerGomplateLanguages(
         attributes ? { ...definition.monarch, ...attributes } : definition.monarch,
       );
 
-      if (!managesProviders) continue;
+      if (!completions && !hovers) continue;
 
       const flavour = pathFlavour(id);
-      const installed: { dispose(): void }[] = [];
+      const providers = byLanguage.get(id) ?? {};
+      byLanguage.set(id, providers);
       if (completions) {
-        installed.push(
-          registerCompletion(monaco, id, { spec: merged, environment: options.environment }),
-        );
+        replaceProvider(providers, "completion", {
+          owner,
+          disposable: registerCompletion(monaco, id, { spec: merged, environment: options.environment }),
+        });
       }
-      if (hovers && flavour === "cel") installed.push(registerCelHover(monaco, id, merged));
+      if (hovers && flavour === "cel") {
+        replaceProvider(providers, "hover", { owner, disposable: registerCelHover(monaco, id, merged) });
+      }
       if (hovers && flavour === "gotemplate") {
-        installed.push(registerGoTemplateHover(monaco, id, merged));
+        replaceProvider(providers, "hover", { owner, disposable: registerGoTemplateHover(monaco, id, merged) });
       }
-      replaceProviders(monaco, id, installed);
     }
   };
 
@@ -147,8 +152,17 @@ export function registerGomplateLanguages(
       applySpec(mergeSpec(spec, next));
     },
     dispose() {
-      if (!managesProviders) return;
-      for (const id of selected) replaceProviders(monaco, id, []);
+      for (const id of selected) {
+        const providers = byLanguage.get(id);
+        if (!providers) continue;
+        for (const kind of ["completion", "hover"] as const) {
+          const provider = providers[kind];
+          if (provider?.owner !== owner) continue;
+          provider.disposable.dispose();
+          delete providers[kind];
+        }
+        if (!providers.completion && !providers.hover) byLanguage.delete(id);
+      }
     },
   };
 }
@@ -161,15 +175,12 @@ export function registerGomplateLanguages(
  * registration wins instead, and a component tree with several editors does not
  * have to coordinate.
  */
-const providersByLanguage = new WeakMap<Monaco, Map<string, { dispose(): void }[]>>();
+type Provider = { owner: symbol; disposable: { dispose(): void } };
+type Providers = { completion?: Provider; hover?: Provider };
 
-function replaceProviders(monaco: Monaco, id: string, installed: { dispose(): void }[]) {
-  let byLanguage = providersByLanguage.get(monaco);
-  if (!byLanguage) {
-    byLanguage = new Map();
-    providersByLanguage.set(monaco, byLanguage);
-  }
-  for (const disposable of byLanguage.get(id) ?? []) disposable.dispose();
-  if (installed.length === 0) byLanguage.delete(id);
-  else byLanguage.set(id, installed);
+const providersByLanguage = new WeakMap<Monaco, Map<LanguageId, Providers>>();
+
+function replaceProvider(providers: Providers, kind: keyof Providers, provider: Provider) {
+  providers[kind]?.disposable.dispose();
+  providers[kind] = provider;
 }
