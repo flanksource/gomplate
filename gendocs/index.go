@@ -237,33 +237,43 @@ type headingAnchor struct {
 
 type anchorSet []headingAnchor
 
-// anchorsOf reserves all heading slugs in document order and indexes the
-// top-level H3 function sections under their H2 groups.
-func anchorsOf(body string, s slugger) anchorSet {
-	source := []byte(body)
-	doc := goldmark.DefaultParser().Parse(text.NewReader(source))
-	var out anchorSet
-	group := ""
+// reserveHeadingSlugs gives every heading its slug in document order, nested
+// headings included, so a slug means the same section to every renderer.
+func reserveHeadingSlugs(doc ast.Node, source []byte, s slugger) map[*ast.Heading]string {
+	ids := map[*ast.Heading]string{}
 	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		h, ok := n.(*ast.Heading)
 		if !entering || !ok {
 			return ast.WalkContinue, nil
 		}
-		title := renderedHeadingText(h, source)
-		anchor := s.slug(title)
-		if h.Parent() != doc {
-			return ast.WalkSkipChildren, nil
+		ids[h] = s.slug(renderedHeadingText(h, source))
+		return ast.WalkSkipChildren, nil
+	})
+	return ids
+}
+
+// anchorsOf indexes the top-level H3 function sections under their H2 groups.
+func anchorsOf(body string, s slugger) anchorSet {
+	source := []byte(body)
+	doc := goldmark.DefaultParser().Parse(text.NewReader(source))
+	ids := reserveHeadingSlugs(doc, source, s)
+	var out anchorSet
+	group := ""
+	for n := doc.FirstChild(); n != nil; n = n.NextSibling() {
+		h, ok := n.(*ast.Heading)
+		if !ok {
+			continue
 		}
+		title := renderedHeadingText(h, source)
 		switch h.Level {
 		case 2:
 			group = strings.ToLower(title)
 		case 3:
 			if name, ok := headingFunction(title); ok {
-				out = append(out, headingAnchor{group: group, function: strings.ToLower(name), anchor: anchor, summary: sectionSummary(h, source)})
+				out = append(out, headingAnchor{group: group, function: strings.ToLower(name), anchor: ids[h], summary: sectionSummary(h, source)})
 			}
 		}
-		return ast.WalkSkipChildren, nil
-	})
+	}
 	return out
 }
 

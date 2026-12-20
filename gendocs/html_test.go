@@ -20,6 +20,14 @@ var _ = Describe("Reference HTML", func() {
 		}))
 	})
 
+	It("reserves nested heading slugs so section IDs match the catalogue anchors", func() {
+		page := Page{Markdown: "> ### acme_greet\n\n### acme_greet\n\nHi\n"}
+		sections, err := page.Sections()
+		Expect(err).NotTo(HaveOccurred())
+		Expect(sections).To(HaveLen(2))
+		Expect(sections[1].ID).To(Equal("acme_greet-1"))
+	})
+
 	It("preserves unique section links, overloads and escaped examples", func() {
 		page := Page{Markdown: "## strings\n\n### .Name\n\n### Name\n\n| Signatures |\n|---|\n| a<br>b |\n\n```cel\nx < y\n```\n"}
 		sections, err := page.Sections()

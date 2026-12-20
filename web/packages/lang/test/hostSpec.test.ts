@@ -93,6 +93,32 @@ describe("merging a host's catalogue", () => {
     expect(fn?.doc).toBe("host override");
   });
 
+  it("keeps the bundled reference link for an entry the host serves without one", () => {
+    const bundled: GomplateSpec = {
+      ...spec,
+      cel: { ...spec.cel, functions: [{ name: "k8s.cpuAsMillicores", namespace: "k8s", doc: "bundled", docsUrl: "/docs/cel/#k8s" }] },
+    };
+    const served: GomplateSpec = {
+      ...spec,
+      cel: { ...spec.cel, functions: [{ name: "k8s.cpuAsMillicores", namespace: "k8s", doc: "host override" }] },
+    };
+    const fn = mergeSpec(bundled, served).cel.functions.find((f) => f.name === "k8s.cpuAsMillicores");
+    expect([fn?.doc, fn?.docsUrl]).toEqual(["host override", "/docs/cel/#k8s"]);
+  });
+
+  it("keeps the bundled reference link on a complete catalogue", () => {
+    const bundled: GomplateSpec = {
+      ...spec,
+      cel: { ...spec.cel, functions: [{ name: "k8s.cpuAsMillicores", namespace: "k8s", doc: "bundled", docsUrl: "/docs/cel/#k8s" }] },
+    };
+    const complete: GomplateSpec = {
+      ...spec,
+      complete: true,
+      cel: { ...spec.cel, functions: [{ name: "k8s.cpuAsMillicores", namespace: "k8s", doc: "host override" }] },
+    };
+    expect(mergeSpec(bundled, complete).cel.functions.map((f) => f.docsUrl)).toEqual(["/docs/cel/#k8s"]);
+  });
+
   it("keeps macro overloads that share a name", () => {
     // `map` is registered at both 2 and 3 arguments; keying by name alone
     // silently drops one and the hover stops listing it.
