@@ -79,12 +79,14 @@ export interface RegisteredLanguages {
  * Safe to call more than once: a language already registered is left alone, so
  * a component tree with several editors does not need to coordinate. The
  * returned handle removes only the providers this call added.
+ * Setting both `completions` and `hovers` to false leaves existing providers alone.
  */
 export function registerGomplateLanguages(
   monaco: Monaco,
   options: RegisterOptions = {},
 ): RegisteredLanguages {
   const { languages = LANGUAGE_IDS, completions = true, hovers = true, themes = true } = options;
+  const managesProviders = completions || hovers;
 
   if (themes) defineThemes(monaco);
 
@@ -121,6 +123,8 @@ export function registerGomplateLanguages(
         attributes ? { ...definition.monarch, ...attributes } : definition.monarch,
       );
 
+      if (!managesProviders) continue;
+
       const flavour = pathFlavour(id);
       const installed: { dispose(): void }[] = [];
       if (completions) {
@@ -143,6 +147,7 @@ export function registerGomplateLanguages(
       applySpec(mergeSpec(spec, next));
     },
     dispose() {
+      if (!managesProviders) return;
       for (const id of selected) replaceProviders(monaco, id, []);
     },
   };

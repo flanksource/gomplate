@@ -66,6 +66,23 @@ describe("registering more than once", () => {
     expect(state.disposed).toBe(installed);
   });
 
+  it("keeps editor providers active through token-only registration, updates, and disposal", () => {
+    const { monaco, state } = stubMonaco();
+    const editor = registerGomplateLanguages(monaco, { languages: ["cel"] });
+    const highlighting = registerGomplateLanguages(monaco, {
+      languages: ["cel"],
+      completions: false,
+      hovers: false,
+    });
+
+    highlighting.setSpec(undefined);
+    highlighting.dispose();
+
+    expect(state).toMatchObject({ tokenizers: ["cel", "cel", "cel"], providers: 2, disposed: 0 });
+    editor.dispose();
+    expect(state.disposed).toBe(2);
+  });
+
   it("lets a later handle update the catalogue the earlier one registered", () => {
     // setSpec has to act on every language the call selected, not only those it
     // introduced, or the second editor's handle is inert.
