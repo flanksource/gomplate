@@ -11,9 +11,14 @@ const guide: Record<EvalLanguage, string> = {
   javascript: "Top-level input fields are available as variables. The last expression supplies the result. The Otto interpreter supports ES5 syntax. Use var and function expressions for local variables and callbacks.",
 };
 
+/** A new object per navigation, so selecting the section already shown still scrolls to it. */
+export interface ReferenceTarget {
+  id: string;
+}
+
 interface DocsPanelProps {
   language: PlaygroundLanguage;
-  section: string;
+  section: ReferenceTarget | null;
   onExample: (example: Example) => void;
 }
 
@@ -33,7 +38,7 @@ export function DocsPanel({ language, section, onExample }: DocsPanelProps) {
   }, []);
 
   useLayoutEffect(() => {
-    if (section) jump(section);
+    if (section?.id) jump(section.id);
   }, [section]);
 
   return (

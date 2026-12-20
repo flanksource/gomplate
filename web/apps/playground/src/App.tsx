@@ -32,7 +32,7 @@ import {
 import * as monacoEditor from "monaco-editor";
 
 import { fetchSpec } from "./api";
-import { DocsPanel } from "./DocsPanel";
+import { DocsPanel, type ReferenceTarget } from "./DocsPanel";
 import { defaultExample, examplesFor } from "./examples";
 import { functionCatalogue, functionCatalogueFlavour } from "./functionCatalogue";
 import { LANGUAGES, SECTIONS, languageById } from "./languages";
@@ -85,13 +85,15 @@ function Playground() {
 
   const language = useMemo(() => languageById(state.language), [state.language]);
   const [outputTab, setOutputTab] = useState(() => page && !decode(location.hash) ? "docs" : "result");
-  const [section, setSection] = useState(() => outputTab === "docs" ? location.hash.slice(1) : "");
+  const [section, setSection] = useState<ReferenceTarget | null>(() =>
+    outputTab === "docs" ? { id: location.hash.slice(1) } : null,
+  );
 
   const openReference = useCallback((href: string) => {
     const url = new URL(href, window.location.href);
     if (url.origin !== window.location.origin || url.pathname !== window.location.pathname ||
         url.searchParams.get("reference") !== language.evalLanguage) return false;
-    setSection(url.hash.slice(1));
+    setSection({ id: url.hash.slice(1) });
     setOutputTab("docs");
     return true;
   }, [language.evalLanguage]);
@@ -104,7 +106,7 @@ function Playground() {
   }, [openReference]);
 
   useEffect(() => {
-    const clearSection = () => setSection("");
+    const clearSection = () => setSection(null);
     window.addEventListener("hashchange", clearSection);
     return () => window.removeEventListener("hashchange", clearSection);
   }, []);
@@ -311,7 +313,7 @@ function Playground() {
             ]}
             value={outputTab}
             onChange={(tab) => {
-              setSection("");
+              setSection(null);
               setOutputTab(tab);
             }}
           />

@@ -43,13 +43,17 @@ function ScriptDemo() {
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState("");
   const href = "?playground" + stateHref({ language: "cel-script", source: script.source, input: script.input });
+  const pending = useRef<AbortController | undefined>(undefined);
+  useEffect(() => () => pending.current?.abort(), []);
   async function run() {
+    const controller = new AbortController();
+    pending.current = controller;
     setRunning(true);
     try {
-      const response = await evaluateWasm({ language: "cel", source: script.source, input: script.input });
+      const response = await evaluateWasm({ language: "cel", source: script.source, input: script.input }, controller.signal);
       setResult(response.error?.message ?? response.result);
     } catch (error) {
-      setResult(String(error));
+      if (!controller.signal.aborted) setResult(String(error));
     } finally {
       setRunning(false);
     }

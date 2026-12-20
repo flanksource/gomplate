@@ -22,7 +22,7 @@ func (p Page) Sections() ([]Section, error) {
 	md := goldmark.New(goldmark.WithExtensions(extension.Table))
 	source := []byte(p.Markdown)
 	doc := md.Parser().Parse(text.NewReader(source))
-	slugs := slugger{}
+	ids := reserveHeadingSlugs(doc, source, slugger{})
 	var breaks []*ast.RawHTML
 	err := ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		if entering {
@@ -61,7 +61,7 @@ func (p Page) Sections() ([]Section, error) {
 		if h, ok := n.(*ast.Heading); ok && h.Lines().Len() > 0 {
 			flush(bytes.LastIndexByte(source[:h.Lines().At(0).Start], '\n') + 1)
 			title := renderedHeadingText(h, source)
-			current = Section{ID: slugs.slug(title), Title: title, Level: h.Level}
+			current = Section{ID: ids[h], Title: title, Level: h.Level}
 			h.SetAttributeString("id", []byte(current.ID))
 		}
 		if err := md.Renderer().Render(&out, source, n); err != nil {
