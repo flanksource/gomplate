@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"os"
 	"time"
+	_ "time/tzdata" // Windows and scratch images have no zoneinfo
 
 	gomplate "github.com/flanksource/gomplate/v4"
 	"github.com/flanksource/gomplate/v4/js"

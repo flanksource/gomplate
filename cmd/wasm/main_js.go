@@ -4,6 +4,7 @@ package main
 
 import (
 	"syscall/js"
+	_ "time/tzdata" // the browser has no zoneinfo
 
 	gomplate "github.com/flanksource/gomplate/v4"
 	gomplatejs "github.com/flanksource/gomplate/v4/js"
