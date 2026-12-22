@@ -62,6 +62,8 @@ Statements end at a newline or `;`. A `let` or assignment continues onto the nex
 
 Every path through the script must end in `return` or a final expression. There is no `while`: loops always run over a collection, for example `for i in lists.range(10) { … }`.
 
+A program that embeds Gomplate can also supply an iterator, for example over database rows. `for` reads it one element at a time and stops reading at `break` or `return`. An iterator has no size or index. `map` and `filter` over it return an ordinary list.
+
 ### How it runs
 
 A script is lowered to one CEL expression made of statement markers around its leaf expressions, for example `__cs_set__("t", t + (x))`. When the program is built, a cel-go decorator replaces each marker with a native statement: variables live in a slot array, loops are Go loops, and `break`, `continue` and `return` are Go control flow. Only the leaf expressions are evaluated by cel-go, so nil-safe reads, the program cache and every CEL function work as in a plain expression. Lists and maps a script builds are persistent structures, so appending to a list or setting a key in a loop costs O(log n) instead of a copy.
