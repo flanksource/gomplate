@@ -68,7 +68,7 @@ func notIterable(target ref.Val) ref.Val {
 	if types.IsError(target) {
 		return target
 	}
-	return types.NewErr("cannot iterate over %s, only a list or map", target.Type().TypeName())
+	return types.NewErr("cannot iterate over %s, only a list, map or iterator", target.Type().TypeName())
 }
 
 // sortedKeys orders map keys so iteration is deterministic: comparable keys of one type by

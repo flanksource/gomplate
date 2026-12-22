@@ -236,6 +236,7 @@ func (n *ifNode) link(slots map[string]int) {
 }
 
 // forNode visits list elements (or index and element) and sorted map keys (or key and value).
+// Any other iterable, such as a host's row cursor, is pulled one element at a time.
 type forNode struct {
 	id                 int64
 	key, value         string
@@ -288,6 +289,21 @@ func (n *forNode) exec(f *interpreter.ExecutionFrame, s *state) ctrl {
 			var v ref.Val
 			if n.value != "" {
 				v = t.Get(k)
+			}
+			if c, more := visit(k, v); !more {
+				return c
+			}
+		}
+	case traits.Iterable:
+		it := t.Iterator()
+		for i := 0; it.HasNext() == types.True; i++ {
+			e := it.Next()
+			if fail(e, s) {
+				return ctrlReturn
+			}
+			k, v := e, ref.Val(nil)
+			if n.value != "" {
+				k, v = types.Int(i), e
 			}
 			if c, more := visit(k, v); !more {
 				return c
