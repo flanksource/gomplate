@@ -69,6 +69,21 @@ var _ = Describe("cast helpers", func() {
 		Entry("normalises to UTC", `timestamp("2026-03-24T23:30:00-05:00").date()`, "2026-03-25"),
 	)
 
+	// string(timestamp) keeps the zone the value was made in, so time.Now() renders
+	// in the host's zone; these render and align in UTC unless a zone is named.
+	DescribeTable("timestamps format and align in UTC",
+		func(expression string, expected string) {
+			Expect(evaluate(expression, nil)).To(Equal(expected))
+		},
+		Entry("RFC3339 in UTC by default", `timestamp("2026-12-16T10:00:42.5+02:00").format()`, "2026-12-16T08:00:42Z"),
+		Entry("a Go layout in UTC", `timestamp("2026-12-16T10:00:42+02:00").format("2006-01-02 15:04")`, "2026-12-16 08:00"),
+		Entry("a Go layout in a named zone", `timestamp("2026-12-16T08:00:42Z").format("15:04 MST", "Africa/Harare")`, "10:00 CAT"),
+		Entry("utc changes only the zone", `string(timestamp("2026-12-16T10:00:42+02:00").utc())`, "2026-12-16T08:00:42Z"),
+		Entry("truncate aligns to the duration in UTC", `timestamp("2026-12-16T10:07:42+02:00").truncate(duration("5m")).format()`, "2026-12-16T08:05:00Z"),
+		Entry("time.Now composes", `(time.Now().truncate(duration("1m")).format()).endsWith(":00Z") ? "aligned" : "not aligned"`, "aligned"),
+		Entry("string format keeps working", `"%s-%d".format(["a", 1])`, "a-1"),
+	)
+
 	DescribeTable("reports a value it cannot convert rather than returning a zero",
 		func(expression string, message string) {
 			_, err := evaluate(expression, nil)
@@ -84,6 +99,9 @@ var _ = Describe("cast helpers", func() {
 		// int64, so a byte count past 2^63 would read as a large negative number.
 		Entry("beyond int64 is refused", `"18446744073709551616".int()`, "cannot represent"),
 		Entry("a phrase is not a date", `"last tuesday".date()`, "RFC3339"),
+		Entry("an unknown zone", `timestamp("2026-12-16T08:00:00Z").format("15:04", "Mars/Olympus")`, `cannot load time zone "Mars/Olympus"`),
+		Entry("a non-positive truncation", `timestamp("2026-12-16T08:00:00Z").truncate(duration("0s"))`, "positive duration"),
+		Entry("an empty layout", `timestamp("2026-12-16T08:00:00Z").format("")`, "layout"),
 	)
 
 	// The value .int() refuses is exactly the one .float() is for.

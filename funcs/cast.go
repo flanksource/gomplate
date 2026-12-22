@@ -18,8 +18,9 @@ import (
 // refuses anything it was not told about and neither reads a value whose type is
 // only known at runtime. That is right for a language and wrong for templating
 // over scraped data, where a property arrives as whatever the scraper made of it
-// and the template's job is to say what it means. `date` has no equivalent at
-// all -- CEL can parse a timestamp but not render one.
+// and the template's job is to say what it means. `date` and the timestamp
+// members `format`, `utc` and `truncate` have no equivalent at all -- CEL can
+// parse a timestamp but not render or align one.
 //
 // Each is declared twice, globally and as a member, following celFirst in
 // coll.go: `text(x)` reads better as an argument and `x.text()` reads better in
@@ -62,6 +63,56 @@ var celDate = cel.Function("date",
 	cel.MemberOverload("dyn_date", []*cel.Type{cel.DynType}, cel.StringType,
 		cel.UnaryBinding(celDateImpl)),
 )
+
+// celTimestampFormat renders a timestamp. string(timestamp) keeps the zone the
+// value was made in -- time.Now() is in the host's zone -- so format() renders in
+// UTC unless a zone is named: RFC3339 by default, else a Go layout.
+var celTimestampFormat = cel.Function("format",
+	cel.MemberOverload("timestamp_format", []*cel.Type{cel.TimestampType}, cel.StringType,
+		cel.UnaryBinding(func(value ref.Val) ref.Val {
+			return types.String(value.Value().(time.Time).UTC().Format(time.RFC3339))
+		})),
+	cel.MemberOverload("timestamp_format_string", []*cel.Type{cel.TimestampType, cel.StringType}, cel.StringType,
+		cel.BinaryBinding(func(value, layout ref.Val) ref.Val {
+			return formatTimestamp(value.Value().(time.Time), string(layout.(types.String)), "UTC")
+		})),
+	cel.MemberOverload("timestamp_format_string_string", []*cel.Type{cel.TimestampType, cel.StringType, cel.StringType}, cel.StringType,
+		cel.FunctionBinding(func(args ...ref.Val) ref.Val {
+			return formatTimestamp(args[0].Value().(time.Time), string(args[1].(types.String)), string(args[2].(types.String)))
+		})),
+)
+
+var celTimestampUTC = cel.Function("utc",
+	cel.MemberOverload("timestamp_utc", []*cel.Type{cel.TimestampType}, cel.TimestampType,
+		cel.UnaryBinding(func(value ref.Val) ref.Val {
+			return types.Timestamp{Time: value.Value().(time.Time).UTC()}
+		})),
+)
+
+// celTimestampTruncate rounds down to a multiple of the duration since the zero
+// time, in UTC, so a window aligned to whole minutes means the same minutes to
+// every reader.
+var celTimestampTruncate = cel.Function("truncate",
+	cel.MemberOverload("timestamp_truncate_duration", []*cel.Type{cel.TimestampType, cel.DurationType}, cel.TimestampType,
+		cel.BinaryBinding(func(value, step ref.Val) ref.Val {
+			d := step.Value().(time.Duration)
+			if d <= 0 {
+				return types.NewErr("truncate() requires a positive duration, got %s", d)
+			}
+			return types.Timestamp{Time: value.Value().(time.Time).UTC().Truncate(d)}
+		})),
+)
+
+func formatTimestamp(t time.Time, layout, zone string) ref.Val {
+	if layout == "" {
+		return types.NewErr("format() requires a non-empty layout")
+	}
+	location, err := time.LoadLocation(zone)
+	if err != nil {
+		return types.NewErr("format() cannot load time zone %q: %v", zone, err)
+	}
+	return types.String(t.In(location).Format(layout))
+}
 
 func celTextImpl(value ref.Val) ref.Val {
 	if isNullVal(value) {

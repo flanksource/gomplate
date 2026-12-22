@@ -880,6 +880,34 @@ Extracts the date part from a timestamp.
 | `<date>.getMonth()` | Month (January=0) | 0–11 |
 | `<date>.getSeconds()` | Seconds | 0–59 |
 
+### .format
+
+Renders a timestamp in UTC: RFC3339 with no argument, otherwise the given Go layout, optionally in a named IANA zone. `string(timestamp)` keeps the zone the value was made in, so `string(time.Now())` renders in the host's zone; `format()` does not. An empty layout or an unknown zone is an error.
+
+```
+timestamp("2026-12-16T10:00:42+02:00").format()                         // "2026-12-16T08:00:42Z"
+timestamp("2026-12-16T10:00:42+02:00").format("2006-01-02 15:04")       // "2026-12-16 08:00"
+timestamp("2026-12-16T08:00:42Z").format("15:04 MST", "Africa/Harare")  // "10:00 CAT"
+```
+
+### .utc
+
+Returns the same instant in UTC, so `string()` renders it with a `Z` suffix.
+
+```
+string(time.Now().utc())                                   // "2026-12-21T12:04:44.123Z"
+string(timestamp("2026-12-16T10:00:42+02:00").utc())       // "2026-12-16T08:00:42Z"
+```
+
+### .truncate
+
+Rounds a timestamp down to a multiple of a positive duration, in UTC.
+
+```
+time.Now().truncate(duration("1m")).format()                                // "2026-12-21T12:04:00Z"
+timestamp("2026-12-16T10:07:42+02:00").truncate(duration("5m")).format()    // "2026-12-16T08:05:00Z"
+```
+
 ### duration
 
 Parses a string into a duration.
