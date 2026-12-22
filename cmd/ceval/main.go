@@ -8,6 +8,7 @@ import (
 	"maps"
 	"os"
 	"slices"
+	_ "time/tzdata" // Windows and scratch images have no zoneinfo
 
 	"github.com/flanksource/gomplate/v4"
 	"github.com/flanksource/gomplate/v4/celscript"

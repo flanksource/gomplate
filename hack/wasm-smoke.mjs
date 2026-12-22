@@ -14,6 +14,7 @@ const go = new globalThis.Go();
 globalThis.gomplateReady = () => {
   for (const [language, source, input, expected] of [
     ["cel", "count * 2", "count: 3", "6"],
+    ["cel", 'timestamp("2026-12-16T08:00:42Z").format("15:04 MST", "Africa/Harare")', "", "10:00 CAT"],
     ["cel", scripts[0], pods, "5"],
     ["cel", scripts[1], pods, "worker"],
     ["cel", scripts[2], pods, "2"],

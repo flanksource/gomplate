@@ -1447,6 +1447,33 @@
             ],
             "result": "string",
             "member": true
+          },
+          {
+            "id": "timestamp_format",
+            "args": [
+              "google.protobuf.Timestamp"
+            ],
+            "result": "string",
+            "member": true
+          },
+          {
+            "id": "timestamp_format_string",
+            "args": [
+              "google.protobuf.Timestamp",
+              "string"
+            ],
+            "result": "string",
+            "member": true
+          },
+          {
+            "id": "timestamp_format_string_string",
+            "args": [
+              "google.protobuf.Timestamp",
+              "string",
+              "string"
+            ],
+            "result": "string",
+            "member": true
           }
         ]
       },
@@ -4874,6 +4901,21 @@
         ]
       },
       {
+        "name": "truncate",
+        "memberOnly": true,
+        "overloads": [
+          {
+            "id": "timestamp_truncate_duration",
+            "args": [
+              "google.protobuf.Timestamp",
+              "google.protobuf.Duration"
+            ],
+            "result": "google.protobuf.Timestamp",
+            "member": true
+          }
+        ]
+      },
+      {
         "name": "type",
         "doc": "convert a value to its type identifier",
         "overloads": [
@@ -4990,6 +5032,20 @@
               "string"
             ],
             "result": "string"
+          }
+        ]
+      },
+      {
+        "name": "utc",
+        "memberOnly": true,
+        "overloads": [
+          {
+            "id": "timestamp_utc",
+            "args": [
+              "google.protobuf.Timestamp"
+            ],
+            "result": "google.protobuf.Timestamp",
+            "member": true
           }
         ]
       },

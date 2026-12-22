@@ -338,8 +338,10 @@
         "trimSpace",
         "trimSuffix",
         "trunc",
+        "truncate",
         "uniq",
         "upperAscii",
+        "utc",
         "value",
         "values",
         "wordWrap"

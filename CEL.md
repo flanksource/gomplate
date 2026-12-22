@@ -882,7 +882,7 @@ Extracts the date part from a timestamp.
 
 ### .format
 
-Renders a timestamp in UTC: RFC3339 with no argument, otherwise the given Go layout, optionally in a named IANA zone. `string(timestamp)` keeps the zone the value was made in, so `string(time.Now())` renders in the host's zone; `format()` does not. An empty layout or an unknown zone is an error.
+Renders a timestamp in UTC: RFC3339 with no argument, otherwise the given Go layout, optionally in a named IANA zone. `string(timestamp)` keeps the zone the value was made in, so `string(time.Now())` renders in the host's zone; `format()` does not. An empty layout or an unknown zone is an error. Named zones need a zoneinfo database: `ceval` and the playground embed one, while a program using gomplate as a library must import `time/tzdata` if its host may not have one.
 
 ```
 timestamp("2026-12-16T10:00:42+02:00").format()                         // "2026-12-16T08:00:42Z"
