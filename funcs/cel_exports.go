@@ -39,6 +39,9 @@ var CelEnvOption = []cel.EnvOption{
 	celInt,
 	celFloat,
 	celDate,
+	celTimestampFormat,
+	celTimestampUTC,
+	celTimestampTruncate,
 
 	// NOTE: Conv Bool, int, Float, String are not needed
 	// as cel-go has native support for it.
