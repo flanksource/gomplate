@@ -1,8 +1,10 @@
 package celscript_test
 
 import (
+	"context"
 	"reflect"
 
+	"cel.dev/cel-go/cel"
 	"cel.dev/cel-go/common/types"
 	"cel.dev/cel-go/common/types/ref"
 	"cel.dev/cel-go/common/types/traits"
@@ -13,9 +15,11 @@ import (
 var streamType = types.NewOpaqueType("test.stream").WithTraits(traits.IterableType)
 
 // stream yields 1..size and has no size or index, like a host's row cursor. The element at
-// failAt is an error.
+// failAt is an error. After the last element, HasNext returns end when it is set.
 type stream struct {
 	size, failAt, pulled int
+	end                  ref.Val
+	onPull               func(n int)
 }
 
 func (s *stream) ConvertToNative(reflect.Type) (any, error) { return s, nil }
@@ -27,9 +31,18 @@ func (s *stream) Iterator() traits.Iterator                 { return &streamIter
 
 type streamIterator struct{ *stream }
 
-func (i *streamIterator) HasNext() ref.Val { return types.Bool(i.pulled < i.size) }
+func (i *streamIterator) HasNext() ref.Val {
+	if i.pulled == i.size && i.end != nil {
+		return i.end
+	}
+	return types.Bool(i.pulled < i.size)
+}
+
 func (i *streamIterator) Next() ref.Val {
 	i.pulled++
+	if i.onPull != nil {
+		i.onPull(i.pulled)
+	}
 	if i.pulled == i.failAt {
 		return types.NewErr("page 2 failed")
 	}
@@ -66,5 +79,39 @@ var _ = Describe("Iterating a value that is only iterable", func() {
 		_, err := run("let n = 0\nfor r in rows { n += 1 }\nn", map[string]any{"rows": rows})
 		Expect(err).To(MatchError(ContainSubstring("page 2 failed")))
 		Expect(rows.pulled).To(Equal(2))
+	})
+
+	It("ends the script with an error from HasNext instead of a partial result", func() {
+		rows := &stream{size: 2, end: types.NewErr("connection lost")}
+		_, err := run("let n = 0\nfor r in rows { n += 1 }\nn", map[string]any{"rows": rows})
+		Expect(err).To(MatchError(ContainSubstring("connection lost")))
+	})
+
+	It("stops pulling once the evaluation is cancelled", func() {
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		rows := &stream{size: 10, onPull: func(n int) {
+			if n == 2 {
+				cancel()
+			}
+		}}
+		input := map[string]any{"rows": rows}
+		program, err := compile("let n = 0\nfor r in rows { n += 1 }\nn", input, cel.InterruptCheckFrequency(1))
+		Expect(err).NotTo(HaveOccurred())
+		_, _, err = program.ContextEval(ctx, input)
+		Expect(err).To(MatchError(ContainSubstring("operation interrupted")))
+		Expect(rows.pulled).To(Equal(2))
+	})
+
+	It("does not touch the iterator when the evaluation is already cancelled", func() {
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+		rows := &stream{size: 10}
+		input := map[string]any{"rows": rows}
+		program, err := compile("for r in rows { return r }\nreturn 0", input, cel.InterruptCheckFrequency(1))
+		Expect(err).NotTo(HaveOccurred())
+		_, _, err = program.ContextEval(ctx, input)
+		Expect(err).To(MatchError(ContainSubstring("operation interrupted")))
+		Expect(rows.pulled).To(BeZero())
 	})
 })

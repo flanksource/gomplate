@@ -250,11 +250,14 @@ func (n *forNode) exec(f *interpreter.ExecutionFrame, s *state) ctrl {
 	if fail(r, s) {
 		return ctrlReturn
 	}
-	visit := func(k, v ref.Val) (ctrl, bool) {
+	interrupted := func() bool {
 		if f.CheckInterrupt() {
 			s.ret = types.NewErr("operation interrupted")
-			return ctrlReturn, false
+			return true
 		}
+		return false
+	}
+	visit := func(k, v ref.Val) (ctrl, bool) {
 		if t := f.CostTracker(); t != nil {
 			t.Qualify(n.id)
 		}
@@ -275,6 +278,9 @@ func (n *forNode) exec(f *interpreter.ExecutionFrame, s *state) ctrl {
 	case traits.Lister:
 		size := int(t.Size().(types.Int))
 		for i := 0; i < size; i++ {
+			if interrupted() {
+				return ctrlReturn
+			}
 			e := t.Get(types.Int(i))
 			k, v := e, ref.Val(nil)
 			if n.value != "" {
@@ -286,6 +292,9 @@ func (n *forNode) exec(f *interpreter.ExecutionFrame, s *state) ctrl {
 		}
 	case traits.Mapper:
 		for _, k := range sortedKeys(t) {
+			if interrupted() {
+				return ctrlReturn
+			}
 			var v ref.Val
 			if n.value != "" {
 				v = t.Get(k)
@@ -296,7 +305,18 @@ func (n *forNode) exec(f *interpreter.ExecutionFrame, s *state) ctrl {
 		}
 	case traits.Iterable:
 		it := t.Iterator()
-		for i := 0; it.HasNext() == types.True; i++ {
+		for i := 0; ; i++ {
+			// Checked before HasNext, because a host iterator may block or do I/O in either call.
+			if interrupted() {
+				return ctrlReturn
+			}
+			more := it.HasNext()
+			if fail(more, s) {
+				return ctrlReturn
+			}
+			if more != types.True {
+				break
+			}
 			e := it.Next()
 			if fail(e, s) {
 				return ctrlReturn
