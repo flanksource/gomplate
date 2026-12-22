@@ -12,7 +12,7 @@ import (
 	"github.com/flanksource/gomplate/v4/celscript"
 )
 
-func run(src string, input map[string]any) (any, error) {
+func compile(src string, input map[string]any, options ...cel.ProgramOption) (cel.Program, error) {
 	prog, err := celscript.Transpile(src, slices.Collect(maps.Keys(input)))
 	if err != nil {
 		return nil, err
@@ -27,8 +27,16 @@ func run(src string, input map[string]any) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	program, err := env.Program(ast)
+	program, err := env.Program(ast, options...)
 	Expect(err).NotTo(HaveOccurred())
+	return program, nil
+}
+
+func run(src string, input map[string]any) (any, error) {
+	program, err := compile(src, input)
+	if err != nil {
+		return nil, err
+	}
 	out, _, err := program.Eval(input)
 	if err != nil {
 		return nil, err

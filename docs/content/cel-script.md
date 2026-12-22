@@ -62,7 +62,7 @@ Statements end at a newline or `;`. A `let` or assignment continues onto the nex
 
 Every path through the script must end in `return` or a final expression. There is no `while`: loops always run over a collection, for example `for i in lists.range(10) { … }`.
 
-A program that embeds Gomplate can also supply an iterator, for example over database rows. `for` reads it one element at a time and stops reading at `break` or `return`. An iterator has no size or index. `map` and `filter` over it return an ordinary list.
+A program that embeds Gomplate can also supply an iterator, for example over database rows. `for` reads it one element at a time and stops reading at `break` or `return`. An iterator has no size or index. `map` and `filter` over it return an ordinary list. `for` checks for cancellation between reads and cannot interrupt a read in progress, and Gomplate never closes the iterator, so the program that supplies it must set read deadlines and release its resources.
 
 ### How it runs
 
