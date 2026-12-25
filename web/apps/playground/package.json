@@ -5,10 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "build": "tsc --noEmit && vite build",
-    "build:pages": "tsc --noEmit && vite build --mode pages --base /gomplate/",
+    "build": "tsrs --noEmit && vite build",
+    "build:pages": "tsrs --noEmit && vite build --mode pages --base /gomplate/",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsrs --noEmit",
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
@@ -29,7 +29,7 @@
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "tailwindcss": "catalog:",
-    "typescript": "catalog:",
+    "tsrs": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"
   }
