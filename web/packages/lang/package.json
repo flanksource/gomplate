@@ -38,11 +38,11 @@
     "registry": "https://registry.npmjs.org"
   },
   "scripts": {
-    "build": "vite build && tsc --project tsconfig.build.json",
+    "build": "vite build && tsrs --project tsconfig.build.json",
     "postbuild": "cp ../../../LICENSE dist/LICENSE",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsrs --noEmit"
   },
   "peerDependencies": {
     "@flanksource/clicky-ui": "^0.3.58",
@@ -64,7 +64,7 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "tailwindcss": "catalog:",
-    "typescript": "catalog:",
+    "tsrs": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"
   }
